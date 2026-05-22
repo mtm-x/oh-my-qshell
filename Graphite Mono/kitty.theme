@@ -1,42 +1,44 @@
 $HOME/.config/kitty/theme.conf|killall -SIGUSR1 kitty
+foreground              #FFFFFF
+background              #131311
+selection_foreground    #131311
+selection_background    #FFFFFF
+cursor                  #8B6F56
+cursor_text_color       #FFFFFF
 
-# Nord Colorscheme for Kitty
-
-foreground            #D8DEE9
-background            #2E3440
-selection_foreground  #000000
-selection_background  #FFFACD
-url_color             #0087BD
-cursor                #81A1C1
+active_tab_foreground     #131311
+active_tab_background     #FFFFFF
+inactive_tab_foreground   #FFFFFF
+inactive_tab_background   #131311
 
 # black
-color0   #3B4252
-color8   #4C566A
+color0      #525229
+color8      #757575
 
 # red
-color1   #BF616A
-color9   #BF616A
+color1      #FFE4CC
+color9      #F0CBAA
 
 # green
-color2   #A3BE8C
-color10  #A3BE8C
+color2      #FFE1CC
+color10     #F0C7AA
 
 # yellow
-color3   #EBCB8B
-color11  #EBCB8B
+color3      #FFE1CC
+color11     #F0C7AA
 
 # blue
-color4  #81A1C1
-color12 #81A1C1
+color4      #E6E69A
+color12     #E6E69A
 
 # magenta
-color5   #B48EAD
-color13  #B48EAD
+color5      #E6B99A
+color13     #E6B99A
 
 # cyan
-color6   #88C0D0
-color14  #8FBCBB
+color6      #E6B99A
+color14     #E6B99A
 
 # white
-color7   #E5E9F0
-color15  #ECEFF4
+color7      #FFE4CC
+color15     #F0CBAA
