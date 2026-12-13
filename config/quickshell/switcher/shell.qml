@@ -89,12 +89,12 @@ ShellRoot {
             name: "Matcha",
             jp: "茶",
             style: "matcha",
-            barBg: "#111613",
-            winBg: "#19211c",
+            barBg: "#090c0a",
+            winBg: "#111613",
             winRadius: 7,
-            accent: "#8fb596",
-            fg: "#e6e2d3",
-            swatches: ["#111613", "#1d2621", "#e6e2d3", "#8fb596"]
+            accent: "#a3c962",
+            fg: "#f1efe6",
+            swatches: ["#090c0a", "#161d18", "#f1efe6", "#a3c962"]
         },
         {
             id: "terracotta",
@@ -102,12 +102,12 @@ ShellRoot {
             name: "Terracotta",
             jp: "陶",
             style: "terracotta",
-            barBg: "#140f0c",
-            winBg: "#1e1612",
-            winRadius: 8,
-            accent: "#d97757",
-            fg: "#f2e9df",
-            swatches: ["#140f0c", "#261b15", "#e8b88a", "#d97757"]
+            barBg: "#0a0807",
+            winBg: "#14100e",
+            winRadius: 5,
+            accent: "#e05a33",
+            fg: "#f5ede4",
+            swatches: ["#0a0807", "#14100e", "#e6c296", "#e05a33"]
         },
         {
             id: "yozakura",
@@ -132,17 +132,17 @@ ShellRoot {
     function applyThemePreset(id) {
         if (id === "terracotta") {
             root.activeThemeId = "terracotta";
-            root.themeAccent = "#d97757";
-            root.themeAccentAlt = "#8a4630";
-            root.themeAccentAura = "#34d97757";
-            root.themeAccentPill = "#EBd97757";
-            root.themeFgOnAccent = "#140f0c";
-            root.themeBg = "#E6140F0C";
-            root.themeCardBg = "#FF1E1612";
-            root.themeCardIdleBg = "#CC16100D";
-            root.themeBorder = "#2CD97757";
-            root.themeOsdTop = 52;
-            root.themeRadius = 12;
+            root.themeAccent = "#e05a33";
+            root.themeAccentAlt = "#8a3319";
+            root.themeAccentAura = "#34e05a33";
+            root.themeAccentPill = "#EBe05a33";
+            root.themeFgOnAccent = "#0a0807";
+            root.themeBg = "#EC0A0807";
+            root.themeCardBg = "#FF14100E";
+            root.themeCardIdleBg = "#CC0D0A09";
+            root.themeBorder = "#30E05A33";
+            root.themeOsdTop = 18;
+            root.themeRadius = 8;
         } else if (id === "yozakura") {
             root.activeThemeId = "yozakura";
             root.themeAccent = "#dfa3b7";
@@ -171,17 +171,17 @@ ShellRoot {
             root.themeRadius = 12;
         } else if (id === "matcha") {
             root.activeThemeId = "matcha";
-            root.themeAccent = "#8fb596";
-            root.themeAccentAlt = "#4c6954";
-            root.themeAccentAura = "#308fb596";
-            root.themeAccentPill = "#EB8fb596";
-            root.themeFgOnAccent = "#111613";
-            root.themeBg = "#E6111613";
-            root.themeCardBg = "#FF18201B";
-            root.themeCardIdleBg = "#CC131915";
-            root.themeBorder = "#288FB596";
-            root.themeOsdTop = 54;
-            root.themeRadius = 14;
+            root.themeAccent = "#a3c962";
+            root.themeAccentAlt = "#4a6630";
+            root.themeAccentAura = "#30a3c962";
+            root.themeAccentPill = "#EBa3c962";
+            root.themeFgOnAccent = "#090c0a";
+            root.themeBg = "#EA090C0A";
+            root.themeCardBg = "#FF111613";
+            root.themeCardIdleBg = "#CC0C100D";
+            root.themeBorder = "#2AA3C962";
+            root.themeOsdTop = 52;
+            root.themeRadius = 12;
         } else if (id === "kintsugi") {
             root.activeThemeId = "kintsugi";
             root.themeAccent = "#9a8ec2";
@@ -2021,17 +2021,29 @@ ShellRoot {
                                                 }
                                             }
 
-                                            // Theme 5 (Matcha: top floating sage bar + warm moss windows)
+                                            // Theme 5 (Matcha: sumi-pine obsidian + 3-pod ceremonial jade bento bar)
                                             Item {
                                                 anchors.fill: parent
                                                 visible: modelData.style === "matcha"
 
                                                 Rectangle {
                                                     anchors.fill: parent
-                                                    color: "#0e1310"
+                                                    color: "#090c0a"
                                                 }
 
+                                                // Subtle diagonal ceremonial matcha ambient wash
                                                 Rectangle {
+                                                    anchors.fill: parent
+                                                    gradient: Gradient {
+                                                        orientation: Gradient.Vertical
+                                                        GradientStop { position: 0.0; color: "#14A3C962" }
+                                                        GradientStop { position: 0.45; color: "#00090C0A" }
+                                                        GradientStop { position: 1.0; color: "#10090C0A" }
+                                                    }
+                                                }
+
+                                                // 3-Pod Zen Bento Top Bar
+                                                Item {
                                                     anchors.top: parent.top
                                                     anchors.left: parent.left
                                                     anchors.right: parent.right
@@ -2039,27 +2051,51 @@ ShellRoot {
                                                     anchors.leftMargin: 8
                                                     anchors.rightMargin: 8
                                                     height: 15
-                                                    radius: 6
-                                                    color: "#18211c"
-                                                    border.width: 1
-                                                    border.color: "#388FB596"
 
+                                                    // Left Pod
                                                     Rectangle {
-                                                        x: 6; anchors.verticalCenter: parent.verticalCenter
-                                                        width: 10; height: 6; radius: 3; color: "#8fb596"
+                                                        anchors.left: parent.left
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: 52; height: 15; radius: 5
+                                                        color: "#111613"
+                                                        border.width: 1; border.color: "#22F1EFE6"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 3
+                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#a3c962" }
+                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#28A3C962" }
+                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#1AF1EFE6" }
+                                                        }
                                                     }
-                                                    Row {
+
+                                                    // Center Dock Pod
+                                                    Rectangle {
                                                         anchors.centerIn: parent
-                                                        spacing: 4
-                                                        Rectangle { width: 8; height: 8; radius: 3; color: "#368FB596" }
-                                                        Rectangle { width: 8; height: 8; radius: 3; color: "#8fb596" }
-                                                        Rectangle { width: 8; height: 8; radius: 3; color: "#24E6E2D3" }
+                                                        width: 50; height: 15; radius: 5
+                                                        color: "#111613"
+                                                        border.width: 1; border.color: "#38A3C962"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 4
+                                                            Rectangle { width: 7; height: 7; radius: 2; color: "#a3c962" }
+                                                            Rectangle { width: 7; height: 7; radius: 2; color: "#36F1EFE6" }
+                                                            Rectangle { width: 12; height: 5; radius: 2; color: "#2CA3C962"; anchors.verticalCenter: parent.verticalCenter }
+                                                        }
                                                     }
+
+                                                    // Right Telemetry Pod
                                                     Rectangle {
                                                         anchors.right: parent.right
-                                                        anchors.rightMargin: 6
                                                         anchors.verticalCenter: parent.verticalCenter
-                                                        width: 14; height: 5; radius: 2; color: "#66e6e2d3"
+                                                        width: 44; height: 15; radius: 5
+                                                        color: "#111613"
+                                                        border.width: 1; border.color: "#22F1EFE6"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 4
+                                                            Rectangle { width: 14; height: 4; radius: 2; color: "#78F1EFE6"; anchors.verticalCenter: parent.verticalCenter }
+                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#a3c962" }
+                                                        }
                                                     }
                                                 }
 
@@ -2076,13 +2112,14 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 108
                                                         radius: 7
-                                                        color: "#161d19"
+                                                        color: "#111613"
                                                         border.width: 1
-                                                        border.color: "#888fb596"
+                                                        border.color: "#99a3c962"
 
-                                                        Rectangle { x: 10; y: 12; width: 44; height: 4; radius: 2; color: "#8fb596" }
-                                                        Rectangle { x: 10; y: 22; width: 66; height: 3; radius: 1; color: "#38e6e2d3" }
-                                                        Rectangle { x: 10; y: 30; width: 48; height: 3; radius: 1; color: "#22e6e2d3" }
+                                                        Rectangle { x: 8; y: 11; width: 3; height: 14; radius: 1.5; color: "#a3c962" }
+                                                        Rectangle { x: 16; y: 12; width: 42; height: 4; radius: 2; color: "#f1efe6" }
+                                                        Rectangle { x: 16; y: 21; width: 62; height: 3; radius: 1; color: "#44cde0a0" }
+                                                        Rectangle { x: 16; y: 29; width: 46; height: 3; radius: 1; color: "#22f1efe6" }
                                                     }
 
                                                     Rectangle {
@@ -2090,14 +2127,14 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 70
                                                         radius: 7
-                                                        color: "#121814"
+                                                        color: "#0e1310"
                                                         border.width: 1
-                                                        border.color: "#1CE6E2D3"
+                                                        border.color: "#1AF1EFE6"
                                                     }
                                                 }
                                             }
 
-                                            // Theme 6 (Terracotta: warm kiln-clay wallpaper + Roman rail top bar)
+                                            // Theme 6 (Terracotta: volcanic obsidian left vertical studio rail over arches)
                                             Item {
                                                 anchors.fill: parent
                                                 visible: modelData.style === "terracotta"
@@ -2107,71 +2144,94 @@ ShellRoot {
                                                     source: "file:///home/mtm/.config/hypr-themes/terracotta/banner.jpg"
                                                     fillMode: Image.PreserveAspectCrop
                                                     asynchronous: true
-                                                    opacity: 0.72
+                                                    opacity: 0.80
                                                 }
 
+                                                // Left Vertical Volcanic Obsidian Studio Rail
                                                 Rectangle {
-                                                    anchors.top: parent.top
                                                     anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.topMargin: 6
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    height: 14
-                                                    radius: 5
-                                                    color: "#E4140F0C"
+                                                    anchors.top: parent.top
+                                                    anchors.bottom: parent.bottom
+                                                    anchors.leftMargin: 7
+                                                    anchors.topMargin: 7
+                                                    anchors.bottomMargin: 7
+                                                    width: 15
+                                                    radius: 4
+                                                    color: "#F00A0807"
                                                     border.width: 1
-                                                    border.color: "#44D97757"
+                                                    border.color: "#22F5EDE4"
 
-                                                    Row {
-                                                        x: 6; anchors.verticalCenter: parent.verticalCenter
+                                                    // Top molten seal
+                                                    Rectangle {
+                                                        anchors.top: parent.top
+                                                        anchors.topMargin: 4
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 9; height: 9; radius: 2
+                                                        color: "#e05a33"
+                                                    }
+
+                                                    // Vertical Roman workspace indicators
+                                                    Column {
+                                                        anchors.top: parent.top
+                                                        anchors.topMargin: 18
+                                                        anchors.horizontalCenter: parent.horizontalCenter
                                                         spacing: 3
-                                                        Rectangle { width: 10; height: 6; radius: 2; color: "#d97757" }
-                                                        Rectangle { width: 6; height: 6; radius: 2; color: "#36E8B88A" }
+                                                        Rectangle { width: 9; height: 7; radius: 2; color: "#36E05A33"; border.width: 1; border.color: "#e05a33" }
+                                                        Rectangle { width: 7; height: 5; radius: 1; color: "#55E6C296"; anchors.horizontalCenter: parent.horizontalCenter }
+                                                        Rectangle { width: 7; height: 5; radius: 1; color: "#22F5EDE4"; anchors.horizontalCenter: parent.horizontalCenter }
                                                     }
-                                                    Rectangle {
+
+                                                    // Stacked HH/MM clock ticks in center
+                                                    Column {
                                                         anchors.centerIn: parent
-                                                        width: 30; height: 7; radius: 3
-                                                        color: "#22E8B88A"
+                                                        anchors.verticalCenterOffset: 8
+                                                        spacing: 2
+                                                        Rectangle { width: 8; height: 3; radius: 1; color: "#ccf5ede4" }
+                                                        Rectangle { width: 6; height: 1; color: "#e05a33"; anchors.horizontalCenter: parent.horizontalCenter }
+                                                        Rectangle { width: 8; height: 3; radius: 1; color: "#cce6c296" }
                                                     }
+
+                                                    // Bottom bell dot
                                                     Rectangle {
-                                                        anchors.right: parent.right
-                                                        anchors.rightMargin: 6
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 10; height: 6; radius: 2; color: "#d97757"
+                                                        anchors.bottom: parent.bottom
+                                                        anchors.bottomMargin: 4
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 8; height: 8; radius: 2
+                                                        color: "#e05a33"
                                                     }
                                                 }
 
                                                 RowLayout {
                                                     anchors.fill: parent
-                                                    anchors.topMargin: 26
-                                                    anchors.leftMargin: 8
+                                                    anchors.leftMargin: 28
+                                                    anchors.topMargin: 7
                                                     anchors.rightMargin: 8
-                                                    anchors.bottomMargin: 8
+                                                    anchors.bottomMargin: 7
                                                     spacing: 6
 
                                                     Rectangle {
                                                         Layout.fillWidth: true
                                                         Layout.fillHeight: true
-                                                        Layout.preferredWidth: 108
-                                                        radius: 6
-                                                        color: "#CC18120E"
+                                                        Layout.preferredWidth: 102
+                                                        radius: 5
+                                                        color: "#DD0A0807"
                                                         border.width: 1
-                                                        border.color: "#88d97757"
+                                                        border.color: "#e05a33"
 
-                                                        Rectangle { x: 9; y: 11; width: 40; height: 4; radius: 2; color: "#d97757" }
-                                                        Rectangle { x: 9; y: 21; width: 60; height: 3; radius: 1; color: "#38f2e9df" }
-                                                        Rectangle { x: 9; y: 29; width: 44; height: 3; radius: 1; color: "#28e8b88a" }
+                                                        Rectangle { x: 8; y: 12; width: 40; height: 4; radius: 1; color: "#f5ede4" }
+                                                        Rectangle { x: 8; y: 20; width: 22; height: 2; color: "#e05a33" }
+                                                        Rectangle { x: 8; y: 28; width: 56; height: 3; radius: 1; color: "#44e6c296" }
+                                                        Rectangle { x: 8; y: 36; width: 42; height: 3; radius: 1; color: "#22f5ede4" }
                                                     }
 
                                                     Rectangle {
                                                         Layout.fillWidth: true
                                                         Layout.fillHeight: true
-                                                        Layout.preferredWidth: 64
-                                                        radius: 6
-                                                        color: "#B8140F0C"
+                                                        Layout.preferredWidth: 56
+                                                        radius: 5
+                                                        color: "#C40A0807"
                                                         border.width: 1
-                                                        border.color: "#22E8B88A"
+                                                        border.color: "#22F5EDE4"
                                                     }
                                                 }
                                             }

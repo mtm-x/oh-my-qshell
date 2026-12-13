@@ -34,8 +34,8 @@ Item {
         if (themeId === "sumi-ink") return "#F209090B";
         if (themeId === "kintsugi") return "#F20B0B0F";
         if (themeId === "nordic") return "#F20F131A";
-        if (themeId === "matcha") return "#F2111613";
-        if (themeId === "terracotta") return "#F2140F0C";
+        if (themeId === "matcha") return "#F4090C0A";
+        if (themeId === "terracotta") return "#F50A0807";
         if (themeId === "yozakura") return "#F20E0B10";
         return "#F20A0A0D";
     }

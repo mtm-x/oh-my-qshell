@@ -1,46 +1,48 @@
 /* =====================================================================
- * Terracotta (陶) — Warm Espresso Clay & Burnt Sienna Wlogout
+ * Terracotta (陶) — Volcanic Obsidian & Molten Terracotta Wlogout
  * ===================================================================== */
 
 * {
     background-image: none;
     box-shadow: none;
-    font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+    font-family: "IBM Plex Sans", "JetBrainsMono Nerd Font", sans-serif;
 }
 
 window {
-    background-color: rgba(16, 11, 8, 0.78);
+    background-color: rgba(7, 5, 4, 0.84);
 }
 
 button {
-    background-color: rgba(28, 21, 16, 0.90);
+    background-color: rgba(18, 14, 12, 0.94);
     background-repeat: no-repeat;
     background-position: center 36%;
     background-size: 28%;
-    color: #b5a392;
+    color: #bfaea0;
     font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.6px;
-    border: 1px solid rgba(217, 119, 87, 0.18);
-    border-radius: 14px;
+    letter-spacing: 0.8px;
+    border: 1px solid rgba(245, 237, 228, 0.12);
+    border-bottom: 2px solid rgba(224, 90, 51, 0.42);
+    border-radius: 7px;
     padding-top: 94px;
-    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 button:hover,
 button:focus {
-    background-color: rgba(217, 119, 87, 0.24);
-    background-size: 33%;
-    color: #f2e9df;
-    border: 1px solid rgba(232, 184, 138, 0.80);
+    background-color: rgba(224, 90, 51, 0.22);
+    color: #f5ede4;
+    border: 1px solid rgba(224, 90, 51, 0.88);
+    border-bottom: 2px solid #e6c296;
     outline: none;
 }
 
 #shutdown:hover,
 #shutdown:focus {
-    background-color: rgba(217, 87, 87, 0.86);
-    color: #140f0c;
-    border: 1px solid #eb8686;
+    background-color: rgba(224, 72, 64, 0.90);
+    color: #0a0807;
+    border: 1px solid #f08a85;
+    border-bottom: 2px solid #f5ede4;
 }
 
 #lock      { background-image: image(url("/home/mtm/.config/wlogout/icons/lock_white.png")); }

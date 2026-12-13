@@ -56,8 +56,8 @@ Item {
         if (themeId === "sumi-ink") return "#F407070A";
         if (themeId === "kintsugi") return "#F40A0A10";
         if (themeId === "nordic") return "#F40D121A";
-        if (themeId === "matcha") return "#F40E1410";
-        if (themeId === "terracotta") return "#F4130E0B";
+        if (themeId === "matcha") return "#F5090C0A";
+        if (themeId === "terracotta") return "#F50A0807";
         if (themeId === "yozakura") return "#F40D0910";
         return "#F409090D";
     }
@@ -66,8 +66,8 @@ Item {
         if (themeId === "sumi-ink") return "#CC07070A";
         if (themeId === "kintsugi") return "#CC0A0A10";
         if (themeId === "nordic") return "#CC0D121A";
-        if (themeId === "matcha") return "#CC0E1410";
-        if (themeId === "terracotta") return "#CC130E0B";
+        if (themeId === "matcha") return "#CC090C0A";
+        if (themeId === "terracotta") return "#CC0A0807";
         if (themeId === "yozakura") return "#CC0D0910";
         return "#CC09090D";
     }
@@ -76,8 +76,8 @@ Item {
         if (themeId === "sumi-ink") return "#FA0B0B0F";
         if (themeId === "kintsugi") return "#FA101018";
         if (themeId === "nordic") return "#FA121823";
-        if (themeId === "matcha") return "#FA121915";
-        if (themeId === "terracotta") return "#FA19120E";
+        if (themeId === "matcha") return "#FA111613";
+        if (themeId === "terracotta") return "#FA14100E";
         if (themeId === "yozakura") return "#FA150F18";
         return "#FA0E0E13";
     }
@@ -85,8 +85,8 @@ Item {
     readonly property color textPrimary: {
         if (themeId === "kintsugi") return "#f2f0f8";
         if (themeId === "nordic") return "#edf2f9";
-        if (themeId === "matcha") return "#eeeae0";
-        if (themeId === "terracotta") return "#f7efe6";
+        if (themeId === "matcha") return "#f1efe6";
+        if (themeId === "terracotta") return "#f5ede4";
         if (themeId === "yozakura") return "#f9f2f6";
         return "#f6f3ec";
     }
@@ -94,8 +94,8 @@ Item {
     readonly property color textSub: {
         if (themeId === "kintsugi") return "#c3bfd2";
         if (themeId === "nordic") return "#b7c7dc";
-        if (themeId === "matcha") return "#c1cbc0";
-        if (themeId === "terracotta") return "#d2c0b0";
+        if (themeId === "matcha") return "#b9c0b4";
+        if (themeId === "terracotta") return "#bfaea0";
         if (themeId === "yozakura") return "#d0beca";
         return "#c6c1b8";
     }
@@ -103,8 +103,8 @@ Item {
     readonly property color textMuted: {
         if (themeId === "kintsugi") return "#7e798f";
         if (themeId === "nordic") return "#75889e";
-        if (themeId === "matcha") return "#7d8a7d";
-        if (themeId === "terracotta") return "#988473";
+        if (themeId === "matcha") return "#6e786b";
+        if (themeId === "terracotta") return "#75665b";
         if (themeId === "yozakura") return "#927c8b";
         return "#7b7670";
     }
