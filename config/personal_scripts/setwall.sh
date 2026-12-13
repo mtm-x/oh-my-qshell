@@ -52,5 +52,9 @@ if ! swww query &>/dev/null; then
 fi
 
 # Apply the same wallpaper cleanly to all connected monitors
-swww img "$WALLPAPER" --transition-type fade --transition-duration 0.8
+if [[ "${1:-}" == "--restore" ]]; then
+    swww img "$WALLPAPER" --transition-type fade --transition-duration 0.55 --transition-fps 120
+else
+    swww img "$WALLPAPER" --transition-type random --transition-duration 0.78 --transition-fps 120 --transition-bezier 0.16,1,0.3,1
+fi
 echo "Wallpaper set on all monitors: $WALLPAPER"
