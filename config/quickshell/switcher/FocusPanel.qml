@@ -70,6 +70,7 @@ Item {
         if (themeId === "matcha") return "#F8090C0A";
         if (themeId === "terracotta") return "#F80A0807";
         if (themeId === "yozakura") return "#F80F0B12";
+        if (themeId === "saffron") return "#F80B0A07";
         return "#F80B0B0E";
     }
 
@@ -80,6 +81,7 @@ Item {
         if (themeId === "matcha") return "#FF070A08";
         if (themeId === "terracotta") return "#FF070504";
         if (themeId === "yozakura") return "#FF0B080E";
+        if (themeId === "saffron") return "#FF080705";
         return "#FF08080B";
     }
 

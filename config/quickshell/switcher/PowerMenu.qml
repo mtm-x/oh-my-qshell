@@ -42,6 +42,7 @@ Item {
         if (pm.themeId === "matcha") return "茶";
         if (pm.themeId === "terracotta") return "陶";
         if (pm.themeId === "yozakura") return "桜";
+        if (pm.themeId === "saffron") return "黄";
         return "墨";
     }
 

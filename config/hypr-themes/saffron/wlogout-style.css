@@ -1,0 +1,51 @@
+/* =====================================================================
+ * Saffron (黄) — Charcoal Obsidian & Saffron Gold Wlogout
+ * ===================================================================== */
+
+* {
+    background-image: none;
+    box-shadow: none;
+    font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+}
+
+window {
+    background-color: rgba(11, 10, 7, 0.84);
+}
+
+button {
+    background-color: rgba(20, 18, 12, 0.92);
+    background-repeat: no-repeat;
+    background-position: center 36%;
+    background-size: 28%;
+    color: #c9c1ad;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    border: 1px solid rgba(247, 243, 230, 0.10);
+    border-radius: 12px;
+    padding-top: 94px;
+    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+button:hover,
+button:focus {
+    background-color: rgba(244, 196, 48, 0.18);
+    background-size: 33%;
+    color: #f7f3e6;
+    border: 1px solid rgba(244, 196, 48, 0.86);
+    outline: none;
+}
+
+#shutdown:hover,
+#shutdown:focus {
+    background-color: rgba(224, 108, 90, 0.90);
+    color: #0b0a07;
+    border: 1px solid #f08775;
+}
+
+#lock      { background-image: image(url("/home/mtm/.config/wlogout/icons/lock_white.png")); }
+#logout    { background-image: image(url("/home/mtm/.config/wlogout/icons/logout_white.png")); }
+#suspend   { background-image: image(url("/home/mtm/.config/wlogout/icons/suspend_white.png")); }
+#hibernate { background-image: image(url("/home/mtm/.config/wlogout/icons/hibernate_white.png")); }
+#reboot    { background-image: image(url("/home/mtm/.config/wlogout/icons/reboot_white.png")); }
+#shutdown  { background-image: image(url("/home/mtm/.config/wlogout/icons/shutdown_white.png")); }
