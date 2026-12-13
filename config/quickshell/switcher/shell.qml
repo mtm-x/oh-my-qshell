@@ -342,7 +342,7 @@ ShellRoot {
         if (idx < 0 || idx >= root.themeCatalog.length)
             return;
         var chosen = root.themeCatalog[idx];
-        root.pickerOpen = false;
+        // Keep picker visible until the opaque curtain covers it (closed in onPeakReached)
         switchThemeProc.running = false;
         switchThemeProc.command = [
             "sh", "-c",
@@ -2769,11 +2769,13 @@ ShellRoot {
             veilColor: root.transitionVeil
             textColor: root.transitionText
             onPeakReached: {
+                root.pickerOpen = false;
                 if (root.pendingThemeId !== "") {
                     root.applyThemePreset(root.pendingThemeId);
                 }
             }
             onFinished: {
+                root.pickerOpen = false;
                 root.transitionActive = false;
             }
         }

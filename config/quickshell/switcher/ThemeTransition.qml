@@ -17,9 +17,9 @@ Item {
     signal peakReached()
     signal finished()
 
-    // 0.0 -> 1.0: fast opaque dip (160ms)
-    // hold at 1.0: swap bar + Hyprland + kitty completely hidden behind 100% opaque veil (440ms)
-    // 1.0 -> 2.0: clean reveal into settled theme (360ms)
+    // 0.0 -> 1.0: smooth opaque dip (260ms)
+    // settle (60ms) -> peakReached() -> hold at 1.0 (540ms): swap bar + Hyprland + kitty + wall completely hidden
+    // 1.0 -> 2.0: slow, smooth reveal into settled theme (540ms)
     property real progress: 0.0
     property bool animStarted: false
 
@@ -48,8 +48,13 @@ Item {
             property: "progress"
             from: 0.0
             to: 1.0
-            duration: 160
+            duration: 260
             easing.type: Easing.OutCubic
+        }
+
+        // Guarantee 100% opaque frame is committed on-screen before any swap runs
+        PauseAnimation {
+            duration: 60
         }
 
         ScriptAction {
@@ -57,7 +62,7 @@ Item {
         }
 
         PauseAnimation {
-            duration: 440
+            duration: 540
         }
 
         NumberAnimation {
@@ -65,8 +70,8 @@ Item {
             property: "progress"
             from: 1.0
             to: 2.0
-            duration: 360
-            easing.type: Easing.OutExpo
+            duration: 540
+            easing.type: Easing.InOutCubic
         }
 
         ScriptAction {
