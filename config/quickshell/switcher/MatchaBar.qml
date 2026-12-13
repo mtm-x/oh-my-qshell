@@ -192,20 +192,16 @@ Item {
         execSh("hyprctl eval \"hl.dispatch(hl.dsp.focus({ window = 'address:" + a + "' }))\"");
     }
 
-    function focusWorkspace(wsId) {
-        execSh("hyprctl eval 'hl.dispatch(hl.dsp.focus({ workspace = " + wsId + " }))'");
+    function closeWindow(addr) {
+        var a = normalizeAddr(addr);
+        if (!a) return;
+        execSh("hyprctl eval \"hl.dispatch(hl.dsp.window.close('address:" + a + "'))\"");
     }
 
-    function workspaceHasWindows(wsId) {
-        var wins = Hyprland.toplevels ? Hyprland.toplevels.values : [];
-        for (var i = 0; i < wins.length; i++) {
-            if (wins[i] && wins[i].workspace && wins[i].workspace.id === wsId) return true;
-        }
-        return false;
-    }
-
-    function activeWorkspaceId() {
-        return Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1;
+    function fullscreenWindow(addr) {
+        var a = normalizeAddr(addr);
+        if (!a) return;
+        execSh("hyprctl eval \"hl.dispatch(hl.dsp.focus({ window = 'address:" + a + "' })); hl.dispatch(hl.dsp.window.fullscreen(0))\"");
     }
 
     property date now: new Date()
@@ -267,27 +263,33 @@ Item {
                 }
                 implicitHeight: 36
 
-                // ── LEFT POD: Ceremonial 茶 Seal · Bamboo-Stem Workspaces ──
+                // ── LEFT POD: Ceremonial 茶 Seal · Live Open App Icons (Sumi/Monolith style) ──
                 Rectangle {
                     id: mLeftPod
+                    readonly property var winList: mb.validWindows()
+                    readonly property real maxLeftW: Math.max(48, mCenterPod.x - 14)
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
                     height: 36
-                    width: mLeftRow.implicitWidth + 14
+                    width: Math.min(maxLeftW, mLeftRow.implicitWidth + 14)
                     radius: 10
                     color: "#EC090C0A"
                     border.width: 1
                     border.color: "#1AF1EFE6"
+                    clip: true
 
-                    RowLayout {
+                    Row {
                         id: mLeftRow
-                        anchors.centerIn: parent
-                        spacing: 7
+                        anchors.left: parent.left
+                        anchors.leftMargin: 7
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 6
 
                         // Ceremonial Matcha Seal
                         Rectangle {
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 24
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 26
+                            height: 24
                             radius: 7
                             color: mLaunchMa.containsMouse ? "#a3c962" : "#18A3C962"
                             border.width: 1
@@ -318,98 +320,21 @@ Item {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: 1
-                            Layout.preferredHeight: 14
+                            visible: mLeftPod.winList.length > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 1
+                            height: 14
                             color: "#1AF1EFE6"
                         }
 
-                        // Bamboo-Stem Workspaces (1..5+)
+                        // Live App Taskbar (Left: focus · Mid: close · Right: fullscreen)
                         Row {
-                            spacing: 4
-                            Layout.alignment: Qt.AlignVCenter
-
-                            Repeater {
-                                model: [1, 2, 3, 4, 5, 6, 7]
-
-                                delegate: Rectangle {
-                                    id: mWsBtn
-                                    required property int modelData
-                                    readonly property bool act: mb.activeWorkspaceId() === modelData
-                                    readonly property bool occ: mb.workspaceHasWindows(modelData)
-                                    visible: modelData <= 5 || act || occ
-                                    width: visible ? (act ? 28 : (occ ? 24 : 20)) : 0
-                                    height: 24
-                                    radius: 6
-                                    color: act ? "#a3c962" : (mWsMa.containsMouse ? "#1AA3C962" : (occ ? "#FF131915" : "transparent"))
-                                    border.width: (!act && occ) ? 1 : 0
-                                    border.color: "#18F1EFE6"
-                                    Behavior on color { ColorAnimation { duration: 130 } }
-
-                                    // Vertical bamboo-stem occupancy notch
-                                    Rectangle {
-                                        visible: !mWsBtn.act && mWsBtn.occ
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 3
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 2
-                                        height: 10
-                                        radius: 1
-                                        color: "#a3c962"
-                                    }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        anchors.horizontalCenterOffset: (!mWsBtn.act && mWsBtn.occ) ? 2 : 0
-                                        text: String(mWsBtn.modelData)
-                                        color: mWsBtn.act ? "#090c0a" : (mWsBtn.occ ? "#f1efe6" : "#646e62")
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
-                                        font.bold: mWsBtn.act
-                                    }
-
-                                    MouseArea {
-                                        id: mWsMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: mb.focusWorkspace(mWsBtn.modelData)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ── CENTER POD: Floating App Icon Dock & Live Media Sanctuary ──
-                Rectangle {
-                    id: mCenterPod
-                    readonly property var winList: mb.validWindows()
-                    readonly property bool hasWins: winList.length > 0
-                    readonly property var pl: mb.activePlayer()
-                    readonly property bool mediaActive: pl !== null && (pl.trackTitle || "") !== ""
-                    readonly property real maxAllowedW: Math.max(0, matchaWin.width - 2 * Math.max(mLeftPod.width, mRightPod.width) - 24)
-                    visible: (hasWins || mediaActive) && maxAllowedW >= 48
-                    anchors.centerIn: parent
-                    height: 36
-                    width: Math.min(maxAllowedW, mCenterRow.implicitWidth + 16)
-                    radius: 10
-                    color: "#EC090C0A"
-                    border.width: 1
-                    border.color: mCenterPod.mediaActive ? "#2CA3C962" : "#1AF1EFE6"
-                    clip: true
-
-                    Row {
-                        id: mCenterRow
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        Row {
-                            visible: mCenterPod.hasWins
+                            visible: mLeftPod.winList.length > 0
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 3
 
                             Repeater {
-                                model: mCenterPod.winList
+                                model: mLeftPod.winList
 
                                 delegate: Item {
                                     id: mWin
@@ -421,7 +346,7 @@ Item {
                                     readonly property string fallbackChar: cls.length > 0 ? cls.charAt(0).toUpperCase() : "•"
 
                                     width: 30
-                                    height: 28
+                                    height: 26
 
                                     Rectangle {
                                         anchors.fill: parent
@@ -436,7 +361,7 @@ Item {
                                             visible: mWin.ico !== "" && status === Image.Ready
                                             source: mWin.ico
                                             implicitSize: 18
-                                            opacity: mWin.focused ? 1.0 : (mWinMa.containsMouse ? 0.94 : 0.62)
+                                            opacity: mWin.focused ? 1.0 : (mWinMa.containsMouse ? 0.96 : 0.62)
                                             mipmap: true
                                             Behavior on opacity { NumberAnimation { duration: 120 } }
                                         }
@@ -455,8 +380,8 @@ Item {
                                         Rectangle {
                                             anchors.bottom: parent.bottom
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.bottomMargin: 2
-                                            width: mWin.focused ? 12 : 0
+                                            anchors.bottomMargin: 1
+                                            width: mWin.focused ? 14 : 0
                                             height: 2
                                             radius: 1
                                             color: "#a3c962"
@@ -467,11 +392,77 @@ Item {
                                             id: mWinMa
                                             anchors.fill: parent
                                             hoverEnabled: true
+                                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: if (mWin.modelData) mb.focusWindow(mWin.modelData.address)
+                                            onClicked: function(ev) {
+                                                if (!mWin.modelData) return;
+                                                if (ev.button === Qt.MiddleButton) mb.closeWindow(mWin.modelData.address);
+                                                else if (ev.button === Qt.RightButton) mb.fullscreenWindow(mWin.modelData.address);
+                                                else mb.focusWindow(mWin.modelData.address);
+                                            }
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // ── CENTER POD: Sculpted Clock · Date · Live Media Pill ──
+                Rectangle {
+                    id: mCenterPod
+                    readonly property var pl: mb.activePlayer()
+                    readonly property bool mediaActive: pl !== null && (pl.trackTitle || "") !== ""
+                    anchors.centerIn: parent
+                    height: 36
+                    width: mCenterRow.implicitWidth + 24
+                    radius: 10
+                    color: "#EC090C0A"
+                    border.width: 1
+                    border.color: mCenterPod.mediaActive ? "#2CA3C962" : "#1AF1EFE6"
+
+                    Row {
+                        id: mCenterRow
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        // Clock + Date
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: mClockRow.implicitWidth + 10
+                            height: 24
+                            radius: 7
+                            color: mClockMa.containsMouse ? "#18A3C962" : "transparent"
+
+                            Row {
+                                id: mClockRow
+                                anchors.centerIn: parent
+                                spacing: 7
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: mb.formatTime()
+                                    color: "#f1efe6"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: mb.formatShortDate()
+                                    color: "#899486"
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                }
+                            }
+
+                            MouseArea {
+                                id: mClockMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mb.toggleClock()
                             }
                         }
 
@@ -480,10 +471,9 @@ Item {
                             id: mMedia
                             visible: mCenterPod.mediaActive
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 6
+                            spacing: 8
 
                             Rectangle {
-                                visible: mCenterPod.hasWins
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 1
                                 height: 14
@@ -549,7 +539,7 @@ Item {
                     }
                 }
 
-                // ── RIGHT POD: Quiet Washi Telemetry · Clock · Theme Seal · Bell ──
+                // ── RIGHT POD: Quiet Washi Telemetry · Theme Seal · Bell ──
                 Rectangle {
                     id: mRightPod
                     anchors.right: parent.right
@@ -756,45 +746,6 @@ Item {
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 14
                             color: "#1AF1EFE6"
-                        }
-
-                        // Clock (HH:MM · MMM DD)
-                        Rectangle {
-                            Layout.preferredWidth: mClockRow.implicitWidth + 14
-                            Layout.preferredHeight: 24
-                            radius: 7
-                            color: mClockMa.containsMouse ? "#18A3C962" : "transparent"
-
-                            Row {
-                                id: mClockRow
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: mb.formatTime()
-                                    color: "#f1efe6"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: mb.formatShortDate()
-                                    color: "#899486"
-                                    font.family: "Inter"
-                                    font.pixelSize: 11
-                                }
-                            }
-
-                            MouseArea {
-                                id: mClockMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: mb.toggleClock()
-                            }
                         }
 
                         // Theme Mark 茶
