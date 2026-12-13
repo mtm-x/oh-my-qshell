@@ -453,7 +453,7 @@ Item {
                                             source: slot.modelData.thumbUrl
                                             fillMode: Image.PreserveAspectCrop
                                             asynchronous: true
-                                            cache: true
+                                            cache: false
                                             smooth: true
                                             sourceSize.width: 400
                                             sourceSize.height: 250

@@ -75,7 +75,7 @@ qs_call() {
     if ! qs -c switcher ipc call "$@" >/dev/null 2>&1; then
         qs kill -c switcher >/dev/null 2>&1 || pkill -x quickshell >/dev/null 2>&1 || true
         sleep 0.18
-        setsid -f qs -c switcher -d >/dev/null 2>&1 || true
+        setsid -f env MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 qs -c switcher -d >/dev/null 2>&1 || true
         sleep 0.48
         qs -c switcher ipc call "$@" >/dev/null 2>&1 || true
     fi

@@ -50,7 +50,7 @@ local browser  = "zen-browser"
 ---- AUTOSTART ----
 -------------------
 hl.on("hyprland.start", function()
-    hl.exec_cmd("qs -c switcher -d")
+    hl.exec_cmd("env MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 qs -c switcher -d")
     hl.exec_cmd("/usr/lib/hyprpolkitagent/hyprpolkitagent")
     hl.exec_cmd(home .. "/.config/personal_scripts/bt-notify.sh")
     hl.exec_cmd("clipse --listen")

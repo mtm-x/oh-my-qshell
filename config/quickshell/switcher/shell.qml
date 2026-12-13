@@ -2747,6 +2747,23 @@ ShellRoot {
             }
         }
 
+    // Quiet post-overlay GC (fires 1.8s after heavy overlays close, never mid-animation)
+    Timer {
+        id: idleGcTimer
+        interval: 1800
+        repeat: false
+        onTriggered: gc()
+    }
+
+    onPickerOpenChanged: if (!pickerOpen) idleGcTimer.restart()
+    onTransitionActiveChanged: if (!transitionActive) idleGcTimer.restart()
+
+    Connections { target: wallpaperPicker; function onOpenChanged() { if (!wallpaperPicker.open) idleGcTimer.restart(); } }
+    Connections { target: mediaStudio; function onOpenChanged() { if (!mediaStudio.open) idleGcTimer.restart(); } }
+    Connections { target: appLauncher; function onOpenChanged() { if (!appLauncher.open) idleGcTimer.restart(); } }
+    Connections { target: fileManagerWindow; function onOpenChanged() { if (!fileManagerWindow.open) idleGcTimer.restart(); } }
+    Connections { target: fileChooserPanel; function onOpenChanged() { if (!fileChooserPanel.open) idleGcTimer.restart(); } }
+
     // Multi-Style Architectural Theme Transition Overlay (LazyLoaded = 0 KB RAM when idle)
     LazyLoader {
         active: root.transitionActive
