@@ -9,11 +9,14 @@ Item {
     id: cb
 
     property string themeId: "sumi-ink"
+    property color panelBg: "#EE0B0B0E"
+    property color accentColor: "#dc2626"
+    property color fgOnAccent: "#ffffff"
     property color borderColor: "#1AFFFFFF"
-    property int panelRadius: 18
+    property int panelRadius: 14
 
-    readonly property color uiAccent: themeId === "kintsugi" ? "#9a8ec2" : "#f5f5f7"
-    readonly property color uiAccentFg: themeId === "kintsugi" ? "#0b0b0f" : "#09090b"
+    readonly property color uiAccent: cb.accentColor
+    readonly property color uiAccentFg: cb.fgOnAccent
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
@@ -214,10 +217,10 @@ Item {
                     anchors.centerIn: parent
                     width: 684
                     height: 560
-                    radius: 20
-                    color: "#EE0B0B0E"
+                    radius: cb.themeId === "sumi-ink" ? 4 : Math.min(cb.panelRadius + 6, 20)
+                    color: cb.panelBg
                     border.width: 1
-                    border.color: "#1BFFFFFF"
+                    border.color: cb.borderColor
                     scale: 0.95
 
                     Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
@@ -240,7 +243,7 @@ Item {
                                 radius: 13
                                 color: "#12FFFFFF"
                                 border.width: 1
-                                border.color: searchInput.activeFocus ? "#2EFFFFFF" : "#12FFFFFF"
+                                border.color: searchInput.activeFocus ? cb.uiAccent : "#16FFFFFF"
 
                                 RowLayout {
                                     anchors.fill: parent
