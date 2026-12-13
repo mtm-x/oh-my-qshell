@@ -5,27 +5,26 @@ import QtQuick
 Item {
     id: tx
 
-    property string style: "shoji-split"
+    // Reveal styles (all enter via clean opaque matte dip so bar/terminal/Hyprland swaps are 100% hidden):
+    //   "curtain-fade" | "shutter-part" | "lift-up" | "slide-right"
+    property string style: "shutter-part"
     property string mark: "墨"
     property string themeName: "Sumi-Ink"
     property color accentColor: "#dc2626"
-    property color accentAlt: "#991b1b"
-    property color veilColor: "#E407070A"
-    property color veilDeep: "#F5050507"
+    property color veilColor: "#FF07070A"
     property color textColor: "#f4f1ea"
 
     signal peakReached()
     signal finished()
 
-    // Single normalized timeline: 0.0 -> 1.0 (enter), hold at 1.0, 1.0 -> 2.0 (exit)
-    // Driven purely by SequentialAnimation (no Behavior on x/y/width/height) so
-    // Wayland's initial 0x0 -> WxH surface configure never triggers resize glitches.
+    // 0.0 -> 1.0: fast opaque dip (160ms)
+    // hold at 1.0: swap bar + Hyprland + kitty completely hidden behind 100% opaque veil (440ms)
+    // 1.0 -> 2.0: clean reveal into settled theme (360ms)
     property real progress: 0.0
     property bool animStarted: false
 
     readonly property real enterT: Math.max(0.0, Math.min(1.0, progress))
     readonly property real exitT: Math.max(0.0, Math.min(1.0, progress - 1.0))
-    readonly property real coverT: enterT * (1.0 - exitT)
 
     function tryStart() {
         if (!tx.animStarted) {
@@ -34,9 +33,8 @@ Item {
         }
     }
 
-    // Fallback safety in case screen configure signal arrives before binding
     Timer {
-        interval: 60
+        interval: 40
         running: !tx.animStarted
         repeat: false
         onTriggered: tx.tryStart()
@@ -50,8 +48,8 @@ Item {
             property: "progress"
             from: 0.0
             to: 1.0
-            duration: 360
-            easing.type: Easing.OutExpo
+            duration: 160
+            easing.type: Easing.OutCubic
         }
 
         ScriptAction {
@@ -59,7 +57,7 @@ Item {
         }
 
         PauseAnimation {
-            duration: 420
+            duration: 440
         }
 
         NumberAnimation {
@@ -67,8 +65,8 @@ Item {
             property: "progress"
             from: 1.0
             to: 2.0
-            duration: 440
-            easing.type: Easing.InOutCubic
+            duration: 360
+            easing.type: Easing.OutExpo
         }
 
         ScriptAction {
@@ -90,8 +88,6 @@ Item {
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 exclusionMode: ExclusionMode.Ignore
                 color: "transparent"
-
-                // Click-through overlay so user input is never blocked mid-transition
                 mask: Region {}
 
                 anchors {
@@ -108,34 +104,41 @@ Item {
 
                     readonly property real w: width
                     readonly property real h: height
-                    readonly property color glowEdge: Qt.rgba(tx.accentColor.r, tx.accentColor.g, tx.accentColor.b, 0.92)
-                    readonly property color softAccent: Qt.rgba(tx.accentColor.r, tx.accentColor.g, tx.accentColor.b, 0.28)
 
                     onWidthChanged: if (width > 0 && height > 0) tx.tryStart()
                     onHeightChanged: if (width > 0 && height > 0) tx.tryStart()
 
-                    // ── 01. SHOJI-SPLIT: Dual Smoked-Glass Shutters Meeting & Parting ──
+                    // ── 01. CURTAIN-FADE: Pure Solid Matte Dip & Smooth Reveal ──
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: tx.style === "curtain-fade" && stage.w > 0
+                        color: tx.veilColor
+                        opacity: tx.enterT * (1.0 - tx.exitT)
+                    }
+
+                    // ── 02. SHUTTER-PART: Solid Veil Parts Cleanly Outward from Center ──
                     Item {
                         anchors.fill: parent
-                        visible: tx.style === "shoji-split" && stage.w > 0
+                        visible: tx.style === "shutter-part" && stage.w > 0
+                        opacity: tx.enterT
 
                         readonly property real halfW: Math.ceil(stage.w / 2)
-                        readonly property real offset: halfW * (1.0 - tx.enterT + tx.exitT)
+                        readonly property real openPx: Math.round(halfW * tx.exitT)
 
                         Rectangle {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             width: parent.halfW
-                            x: -parent.offset
+                            x: -parent.openPx
                             color: tx.veilColor
 
                             Rectangle {
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
                                 anchors.right: parent.right
-                                width: 2
-                                color: stage.glowEdge
-                                opacity: tx.coverT
+                                width: 1
+                                color: tx.accentColor
+                                opacity: tx.exitT > 0.01 ? (1.0 - tx.exitT * 0.7) : 0.0
                             }
                         }
 
@@ -143,320 +146,79 @@ Item {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             width: parent.halfW
-                            x: Math.floor(stage.w / 2) + parent.offset
+                            x: Math.floor(stage.w / 2) + parent.openPx
                             color: tx.veilColor
 
                             Rectangle {
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
                                 anchors.left: parent.left
-                                width: 2
-                                color: stage.glowEdge
-                                opacity: tx.coverT
+                                width: 1
+                                color: tx.accentColor
+                                opacity: tx.exitT > 0.01 ? (1.0 - tx.exitT * 0.7) : 0.0
                             }
                         }
                     }
 
-                    // ── 02. INK-SLASH: Diagonal Blade Sweep Across Screen ──
-                    Item {
-                        anchors.fill: parent
-                        visible: tx.style === "ink-slash" && stage.w > 0
-
-                        readonly property real bandW: Math.ceil(stage.w * 1.35)
-                        readonly property real bandH: Math.ceil(stage.h * 1.65)
-                        readonly property real travel: stage.w * 1.35
-
-                        Rectangle {
-                            width: parent.bandW
-                            height: parent.bandH
-                            anchors.verticalCenter: parent.verticalCenter
-                            rotation: -16
-                            x: Math.round((stage.w - width) / 2) + (-parent.travel * (1.0 - tx.enterT)) + (parent.travel * tx.exitT)
-                            color: tx.veilColor
-
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                anchors.right: parent.right
-                                width: 3
-                                color: stage.glowEdge
-                            }
-
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                anchors.left: parent.left
-                                width: 2
-                                color: stage.glowEdge
-                            }
-                        }
-                    }
-
-                    // ── 03. IRIS-BLOOM: Expanding Organic Obsidian Aperture ──
-                    Item {
-                        anchors.fill: parent
-                        visible: tx.style === "iris-bloom" && stage.w > 0
-
-                        readonly property real fullDiam: Math.ceil(Math.hypot(stage.w, stage.h)) + 60
-
-                        Rectangle {
-                            width: parent.fullDiam
-                            height: parent.fullDiam
-                            radius: parent.fullDiam / 2
-                            anchors.centerIn: parent
-                            color: tx.veilColor
-                            border.width: 2
-                            border.color: stage.glowEdge
-                            scale: 0.04 + 0.96 * tx.enterT + 0.14 * tx.exitT
-                            opacity: Math.min(1.0, tx.enterT * 1.4) * (1.0 - tx.exitT)
-                        }
-
-                        Rectangle {
-                            width: 210
-                            height: 210
-                            radius: 105
-                            anchors.centerIn: parent
-                            color: "transparent"
-                            border.width: 1
-                            border.color: stage.glowEdge
-                            scale: 0.45 + 0.55 * tx.enterT + 0.55 * tx.exitT
-                            opacity: 0.65 * tx.coverT
-                        }
-                    }
-
-                    // ── 04. HORIZON-CURTAIN: Top-Docked Crown Veil Drop & Lift ──
-                    Item {
-                        anchors.fill: parent
-                        visible: tx.style === "horizon-curtain" && stage.h > 0
+                    // ── 03. LIFT-UP: Solid Veil Lifts Smoothly Up Into Top Edge ──
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: stage.h
+                        visible: tx.style === "lift-up" && stage.h > 0
+                        y: -Math.round(stage.h * tx.exitT)
+                        color: tx.veilColor
+                        opacity: tx.enterT
 
                         Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            height: stage.h
-                            y: -stage.h * (1.0 - tx.enterT + tx.exitT)
-                            color: tx.veilColor
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 3
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "transparent" }
-                                    GradientStop { position: 0.25; color: tx.accentColor }
-                                    GradientStop { position: 0.50; color: tx.textColor }
-                                    GradientStop { position: 0.75; color: tx.accentColor }
-                                    GradientStop { position: 1.0; color: "transparent" }
-                                }
-                            }
-                        }
-                    }
-
-                    // ── 05. RAIL-SWEEP: Left-to-Right Studio Curtain Sweep ──
-                    Item {
-                        anchors.fill: parent
-                        visible: tx.style === "rail-sweep" && stage.w > 0
-
-                        Rectangle {
-                            anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            width: stage.w
-                            x: (-stage.w * (1.0 - tx.enterT)) + (stage.w * tx.exitT)
-                            color: tx.veilColor
-
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                anchors.right: parent.right
-                                width: 3
-                                color: stage.glowEdge
-                            }
-
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                anchors.left: parent.left
-                                width: 2
-                                color: stage.glowEdge
-                            }
+                            height: 2
+                            color: tx.accentColor
+                            opacity: tx.exitT > 0.01 ? 0.9 : 0.0
                         }
                     }
 
-                    // ── 06. VENETIAN-SLATS: 6 Staggered Architectural Louvers ──
-                    Item {
-                        anchors.fill: parent
-                        visible: tx.style === "venetian-slats" && stage.h > 0
+                    // ── 04. SLIDE-RIGHT: Solid Veil Sweeps Cleanly Off to the Right ──
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: stage.w
+                        visible: tx.style === "slide-right" && stage.w > 0
+                        x: Math.round(stage.w * tx.exitT)
+                        color: tx.veilColor
+                        opacity: tx.enterT
 
-                        Repeater {
-                            model: 6
-
-                            delegate: Item {
-                                id: slatHost
-                                required property int index
-                                readonly property real slatH: Math.ceil(stage.h / 6) + 1
-                                // Smooth per-slat stagger computed purely from enterT / exitT
-                                readonly property real inFrac: Math.max(0.0, Math.min(1.0, (tx.enterT - index * 0.06) / 0.68))
-                                readonly property real outFrac: Math.max(0.0, Math.min(1.0, (tx.exitT - (5 - index) * 0.06) / 0.68))
-                                x: 0
-                                y: index * Math.floor(stage.h / 6)
-                                width: stage.w
-                                height: slatH
-                                clip: true
-
-                                Rectangle {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    height: parent.height
-                                    y: parent.height * (1.0 - slatHost.inFrac) - parent.height * slatHost.outFrac
-                                    color: (slatHost.index % 2 === 0) ? tx.veilColor : tx.veilDeep
-
-                                    Rectangle {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        height: 1
-                                        color: stage.softAccent
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // ── 07. FRAME-COLLAPSE: 4-Edge Cinema Letterbox Aperture ──
-                    Item {
-                        anchors.fill: parent
-                        visible: tx.style === "frame-collapse" && stage.w > 0
-
-                        readonly property real f: tx.coverT
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: tx.veilColor
-                            opacity: 0.72 * parent.f
-                        }
-
-                        // Top bar
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            height: Math.round(stage.h * 0.30 * parent.f)
-                            color: tx.veilDeep
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 1
-                                color: stage.glowEdge
-                                opacity: parent.f
-                            }
-                        }
-
-                        // Bottom bar
-                        Rectangle {
-                            anchors.bottom: parent.bottom
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            height: Math.round(stage.h * 0.30 * parent.f)
-                            color: tx.veilDeep
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                height: 1
-                                color: stage.glowEdge
-                                opacity: parent.f
-                            }
-                        }
-
-                        // Left wing
                         Rectangle {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
-                            width: Math.round(stage.w * 0.24 * parent.f)
-                            color: tx.veilDeep
-                        }
-
-                        // Right wing
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.right: parent.right
-                            width: Math.round(stage.w * 0.24 * parent.f)
-                            color: tx.veilDeep
+                            width: 2
+                            color: tx.accentColor
+                            opacity: tx.exitT > 0.01 ? 0.9 : 0.0
                         }
                     }
 
-                    // ── 08. DIAGONAL-RIBBON: 3 Staggered Tilted Silk-Glass Bands ──
-                    Item {
-                        anchors.fill: parent
-                        visible: tx.style === "diagonal-ribbon" && stage.w > 0
-
-                        Repeater {
-                            model: 3
-
-                            delegate: Rectangle {
-                                id: ribbon
-                                required property int index
-                                readonly property real bandW: Math.ceil(stage.w * 0.54)
-                                readonly property real bandH: Math.ceil(stage.h * 1.55)
-                                readonly property real inFrac: Math.max(0.0, Math.min(1.0, (tx.enterT - index * 0.09) / 0.80))
-                                readonly property real outFrac: Math.max(0.0, Math.min(1.0, (tx.exitT - (2 - index) * 0.09) / 0.80))
-                                readonly property real targetX: (index - 1) * Math.round(stage.w * 0.33) + Math.round((stage.w - bandW) / 2)
-                                readonly property real travel: stage.w * 1.05
-
-                                width: bandW
-                                height: bandH
-                                anchors.verticalCenter: parent.verticalCenter
-                                rotation: -14
-                                x: targetX - travel * (1.0 - inFrac) + travel * outFrac
-                                color: index === 1 ? tx.veilDeep : tx.veilColor
-
-                                Rectangle {
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    anchors.right: parent.right
-                                    width: ribbon.index === 1 ? 2 : 1
-                                    color: stage.glowEdge
-                                    opacity: 0.78
-                                }
-                            }
-                        }
-                    }
-
-                    // ── CENTER EDITORIAL EMBLEM (Kanji Seal · Expanding Rule · Name) ──
+                    // ── MINIMAL CENTER EMBLEM (Fades Out Cleanly Before/As Reveal Starts) ──
                     Column {
                         anchors.centerIn: parent
-                        spacing: 11
-                        opacity: Math.max(0.0, Math.min(1.0, (tx.enterT - 0.15) / 0.75)) * (1.0 - Math.min(1.0, tx.exitT * 1.45))
-                        scale: 0.90 + 0.10 * tx.enterT + 0.06 * tx.exitT
+                        spacing: 10
+                        opacity: tx.enterT * Math.max(0.0, 1.0 - tx.exitT * 3.2)
+                        scale: 0.94 + 0.06 * tx.enterT
 
-                        Rectangle {
+                        Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: 74
-                            height: 74
-                            radius: tx.themeName === "Sumi-Ink" ? 4 : 18
-                            color: tx.veilDeep
-                            border.width: 1
-                            border.color: stage.glowEdge
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: tx.mark
-                                color: tx.accentColor
-                                font.family: "Noto Sans CJK JP"
-                                font.pixelSize: 34
-                                font.bold: true
-                            }
+                            text: tx.mark
+                            color: tx.accentColor
+                            font.family: "Noto Sans CJK JP"
+                            font.pixelSize: 42
+                            font.bold: true
                         }
 
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: Math.round(88 * tx.coverT)
+                            width: Math.round(56 * tx.enterT)
                             height: 2
                             radius: 1
                             color: tx.accentColor
@@ -467,9 +229,9 @@ Item {
                             text: tx.themeName.toUpperCase()
                             color: tx.textColor
                             font.family: "Inter"
-                            font.pixelSize: 12
+                            font.pixelSize: 11
                             font.bold: true
-                            font.letterSpacing: 3.2
+                            font.letterSpacing: 3.4
                         }
                     }
                 }
