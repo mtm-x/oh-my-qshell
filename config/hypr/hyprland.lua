@@ -574,11 +574,10 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
-    name         = "quickshell-transition",
-    match        = { namespace = "^quickshell-transition$" },
-    blur         = true,
-    ignore_alpha = 0.05,
-    no_anim      = true,
+    name    = "quickshell-transition",
+    match   = { namespace = "^quickshell-transition$" },
+    blur    = false,
+    no_anim = true,
 })
 
 hl.layer_rule({

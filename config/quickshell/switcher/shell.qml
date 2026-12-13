@@ -139,33 +139,31 @@ ShellRoot {
         }
     ]
 
-    // Multi-style choreographed theme transition overlay (LazyLoaded = 0 KB RAM when idle)
+    // Clean opaque matte theme transition overlay (LazyLoaded = 0 KB RAM when idle)
     property bool transitionActive: false
     property string pendingThemeId: ""
     property string transitionMark: ""
     property string transitionThemeName: "Sumi-Ink"
-    property string transitionStyle: "ink-slash"
+    property string transitionStyle: "shutter-part"
     property color transitionAccent: "#dc2626"
-    property color transitionAccentAlt: "#991b1b"
-    property color transitionVeil: "#E407070A"
-    property color transitionVeilDeep: "#F5050507"
+    property color transitionVeil: "#FF07070A"
     property color transitionText: "#f4f1ea"
     property string lastTransitionStyle: ""
     property var transitionCounters: ({})
 
     readonly property var themeTransitionPools: ({
-        "sumi-ink":   ["ink-slash", "shoji-split", "frame-collapse"],
-        "monolith":   ["shoji-split", "rail-sweep", "frame-collapse"],
-        "kintsugi":   ["iris-bloom", "frame-collapse", "diagonal-ribbon"],
-        "nordic":     ["horizon-curtain", "venetian-slats", "shoji-split"],
-        "matcha":     ["iris-bloom", "venetian-slats", "diagonal-ribbon"],
-        "terracotta": ["rail-sweep", "frame-collapse", "ink-slash"],
-        "yozakura":   ["diagonal-ribbon", "iris-bloom", "horizon-curtain"],
-        "saffron":    ["horizon-curtain", "venetian-slats", "diagonal-ribbon"]
+        "sumi-ink":   ["shutter-part", "curtain-fade"],
+        "monolith":   ["shutter-part", "slide-right", "curtain-fade"],
+        "kintsugi":   ["curtain-fade", "shutter-part"],
+        "nordic":     ["lift-up", "shutter-part", "curtain-fade"],
+        "matcha":     ["lift-up", "curtain-fade", "shutter-part"],
+        "terracotta": ["slide-right", "shutter-part", "curtain-fade"],
+        "yozakura":   ["curtain-fade", "lift-up", "shutter-part"],
+        "saffron":    ["lift-up", "shutter-part", "curtain-fade"]
     })
 
     function pickThemeTransitionStyle(id) {
-        var pool = root.themeTransitionPools[id] || ["shoji-split", "iris-bloom", "diagonal-ribbon"];
+        var pool = root.themeTransitionPools[id] || ["shutter-part", "curtain-fade"];
         var idx = root.transitionCounters[id] || 0;
         var chosen = pool[idx % pool.length];
         if (chosen === root.lastTransitionStyle && pool.length > 1) {
@@ -367,35 +365,30 @@ ShellRoot {
         var defaultMark = "墨";
         var tName = "Sumi-Ink";
         var tAccent = "#dc2626";
-        var tAccentAlt = "#991b1b";
-        var tVeil = "#E407070A";
-        var tDeep = "#F5050507";
+        var tVeil = "#FF07070A";
         var tText = "#ece7df";
         if (id === "monolith") {
-            defaultMark = "零"; tName = "Monolith"; tAccent = "#f4f1ea"; tAccentAlt = "#a8a49c"; tVeil = "#E40A0A0D"; tDeep = "#F5060608"; tText = "#f4f1ea";
+            defaultMark = "零"; tName = "Monolith"; tAccent = "#f4f1ea"; tVeil = "#FF09090B"; tText = "#f4f1ea";
         } else if (id === "kintsugi") {
-            defaultMark = "紫"; tName = "Velvet"; tAccent = "#9a8ec2"; tAccentAlt = "#5a5378"; tVeil = "#E60B0B10"; tDeep = "#F508080D"; tText = "#f2f0f8";
+            defaultMark = "紫"; tName = "Velvet"; tAccent = "#9a8ec2"; tVeil = "#FF0B0B0F"; tText = "#f2f0f8";
         } else if (id === "nordic") {
-            defaultMark = "霜"; tName = "Nordic"; tAccent = "#7aa2c4"; tAccentAlt = "#44627e"; tVeil = "#E60E131B"; tDeep = "#F50A0E15"; tText = "#edf3fa";
+            defaultMark = "霜"; tName = "Nordic"; tAccent = "#7aa2c4"; tVeil = "#FF0E131B"; tText = "#edf3fa";
         } else if (id === "matcha") {
-            defaultMark = "茶"; tName = "Matcha"; tAccent = "#a3c962"; tAccentAlt = "#4a6630"; tVeil = "#E8090C0A"; tDeep = "#F5060907"; tText = "#f1efe6";
+            defaultMark = "茶"; tName = "Matcha"; tAccent = "#a3c962"; tVeil = "#FF090C0A"; tText = "#f1efe6";
         } else if (id === "terracotta") {
-            defaultMark = "陶"; tName = "Terracotta"; tAccent = "#e05a33"; tAccentAlt = "#8a3319"; tVeil = "#E80A0807"; tDeep = "#F5070504"; tText = "#f5ede4";
+            defaultMark = "陶"; tName = "Terracotta"; tAccent = "#e05a33"; tVeil = "#FF0A0807"; tText = "#f5ede4";
         } else if (id === "yozakura") {
-            defaultMark = "桜"; tName = "Yozakura"; tAccent = "#dfa3b7"; tAccentAlt = "#6e4556"; tVeil = "#E60E0A10"; tDeep = "#F50A070C"; tText = "#f8f1f5";
+            defaultMark = "桜"; tName = "Yozakura"; tAccent = "#dfa3b7"; tVeil = "#FF0E0A10"; tText = "#f8f1f5";
         } else if (id === "saffron") {
-            defaultMark = "黄"; tName = "Saffron"; tAccent = "#f4c430"; tAccentAlt = "#8c6b14"; tVeil = "#E80B0A07"; tDeep = "#F5080705"; tText = "#f7f3e6";
+            defaultMark = "黄"; tName = "Saffron"; tAccent = "#f4c430"; tVeil = "#FF0B0A07"; tText = "#f7f3e6";
         }
         root.pendingThemeId = id;
         root.transitionMark = mark || defaultMark;
         root.transitionThemeName = tName;
         root.transitionAccent = tAccent;
-        root.transitionAccentAlt = tAccentAlt;
         root.transitionVeil = tVeil;
-        root.transitionVeilDeep = tDeep;
         root.transitionText = tText;
         root.transitionStyle = pickThemeTransitionStyle(id);
-        // Remount fresh for clean timeline start (0 -> 1 -> 2)
         root.transitionActive = false;
         root.transitionActive = true;
     }
@@ -2764,7 +2757,7 @@ ShellRoot {
     Connections { target: fileManagerWindow; function onOpenChanged() { if (!fileManagerWindow.open) idleGcTimer.restart(); } }
     Connections { target: fileChooserPanel; function onOpenChanged() { if (!fileChooserPanel.open) idleGcTimer.restart(); } }
 
-    // Multi-Style Architectural Theme Transition Overlay (LazyLoaded = 0 KB RAM when idle)
+    // Clean Opaque Matte Theme Transition Overlay (LazyLoaded = 0 KB RAM when idle)
     LazyLoader {
         active: root.transitionActive
 
@@ -2773,9 +2766,7 @@ ShellRoot {
             mark: root.transitionMark
             themeName: root.transitionThemeName
             accentColor: root.transitionAccent
-            accentAlt: root.transitionAccentAlt
             veilColor: root.transitionVeil
-            veilDeep: root.transitionVeilDeep
             textColor: root.transitionText
             onPeakReached: {
                 if (root.pendingThemeId !== "") {
