@@ -118,6 +118,7 @@ Item {
 
                     // ── 02. SHUTTER-PART: Solid Veil Parts Cleanly Outward from Center ──
                     Item {
+                        id: shutterGroup
                         anchors.fill: parent
                         visible: tx.style === "shutter-part" && stage.w > 0
                         opacity: tx.enterT
@@ -128,8 +129,8 @@ Item {
                         Rectangle {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            width: parent.halfW
-                            x: -parent.openPx
+                            width: shutterGroup.halfW
+                            x: -shutterGroup.openPx
                             color: tx.veilColor
 
                             Rectangle {
@@ -145,8 +146,8 @@ Item {
                         Rectangle {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            width: parent.halfW
-                            x: Math.floor(stage.w / 2) + parent.openPx
+                            width: shutterGroup.halfW
+                            x: Math.floor(stage.w / 2) + shutterGroup.openPx
                             color: tx.veilColor
 
                             Rectangle {
