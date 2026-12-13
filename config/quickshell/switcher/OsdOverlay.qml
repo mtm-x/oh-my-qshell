@@ -58,7 +58,9 @@ Item {
 
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-osd"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
+            mask: Region {}
             color: "transparent"
 
             anchors {

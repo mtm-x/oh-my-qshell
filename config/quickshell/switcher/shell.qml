@@ -141,12 +141,14 @@ ShellRoot {
 
     // Multi-style choreographed theme transition overlay (LazyLoaded = 0 KB RAM when idle)
     property bool transitionActive: false
-    property bool transitionClosing: false
+    property string pendingThemeId: ""
     property string transitionMark: ""
     property string transitionThemeName: "Sumi-Ink"
     property string transitionStyle: "ink-slash"
-    property color transitionVeil: "#D807070A"
-    property color transitionVeilDeep: "#EE050507"
+    property color transitionAccent: "#dc2626"
+    property color transitionAccentAlt: "#991b1b"
+    property color transitionVeil: "#E407070A"
+    property color transitionVeilDeep: "#F5050507"
     property color transitionText: "#f4f1ea"
     property string lastTransitionStyle: ""
     property var transitionCounters: ({})
@@ -361,60 +363,41 @@ ShellRoot {
         running: false
     }
 
-    Timer {
-        id: transitionHoldTimer
-        interval: 460
-        repeat: false
-        onTriggered: {
-            root.transitionClosing = true;
-            transitionUnloadTimer.restart();
-        }
-    }
-
-    Timer {
-        id: transitionUnloadTimer
-        interval: 340
-        repeat: false
-        onTriggered: {
-            root.transitionActive = false;
-            root.transitionClosing = false;
-        }
-    }
-
     function playThemeTransition(id, mark) {
-        applyThemePreset(id);
         var defaultMark = "墨";
         var tName = "Sumi-Ink";
-        var tVeil = "#D807070A";
-        var tDeep = "#EE050507";
+        var tAccent = "#dc2626";
+        var tAccentAlt = "#991b1b";
+        var tVeil = "#E407070A";
+        var tDeep = "#F5050507";
         var tText = "#ece7df";
         if (id === "monolith") {
-            defaultMark = "零"; tName = "Monolith"; tVeil = "#D80A0A0D"; tDeep = "#EE060608"; tText = "#f4f1ea";
+            defaultMark = "零"; tName = "Monolith"; tAccent = "#f4f1ea"; tAccentAlt = "#a8a49c"; tVeil = "#E40A0A0D"; tDeep = "#F5060608"; tText = "#f4f1ea";
         } else if (id === "kintsugi") {
-            defaultMark = "紫"; tName = "Velvet"; tVeil = "#DA0B0B10"; tDeep = "#F008080D"; tText = "#f2f0f8";
+            defaultMark = "紫"; tName = "Velvet"; tAccent = "#9a8ec2"; tAccentAlt = "#5a5378"; tVeil = "#E60B0B10"; tDeep = "#F508080D"; tText = "#f2f0f8";
         } else if (id === "nordic") {
-            defaultMark = "霜"; tName = "Nordic"; tVeil = "#DA0E131B"; tDeep = "#F00A0E15"; tText = "#edf3fa";
+            defaultMark = "霜"; tName = "Nordic"; tAccent = "#7aa2c4"; tAccentAlt = "#44627e"; tVeil = "#E60E131B"; tDeep = "#F50A0E15"; tText = "#edf3fa";
         } else if (id === "matcha") {
-            defaultMark = "茶"; tName = "Matcha"; tVeil = "#DC090C0A"; tDeep = "#F0060907"; tText = "#f1efe6";
+            defaultMark = "茶"; tName = "Matcha"; tAccent = "#a3c962"; tAccentAlt = "#4a6630"; tVeil = "#E8090C0A"; tDeep = "#F5060907"; tText = "#f1efe6";
         } else if (id === "terracotta") {
-            defaultMark = "陶"; tName = "Terracotta"; tVeil = "#DC0A0807"; tDeep = "#F0070504"; tText = "#f5ede4";
+            defaultMark = "陶"; tName = "Terracotta"; tAccent = "#e05a33"; tAccentAlt = "#8a3319"; tVeil = "#E80A0807"; tDeep = "#F5070504"; tText = "#f5ede4";
         } else if (id === "yozakura") {
-            defaultMark = "桜"; tName = "Yozakura"; tVeil = "#DA0E0A10"; tDeep = "#F00A070C"; tText = "#f8f1f5";
+            defaultMark = "桜"; tName = "Yozakura"; tAccent = "#dfa3b7"; tAccentAlt = "#6e4556"; tVeil = "#E60E0A10"; tDeep = "#F50A070C"; tText = "#f8f1f5";
         } else if (id === "saffron") {
-            defaultMark = "黄"; tName = "Saffron"; tVeil = "#DC0B0A07"; tDeep = "#F0080705"; tText = "#f7f3e6";
+            defaultMark = "黄"; tName = "Saffron"; tAccent = "#f4c430"; tAccentAlt = "#8c6b14"; tVeil = "#E80B0A07"; tDeep = "#F5080705"; tText = "#f7f3e6";
         }
+        root.pendingThemeId = id;
         root.transitionMark = mark || defaultMark;
         root.transitionThemeName = tName;
+        root.transitionAccent = tAccent;
+        root.transitionAccentAlt = tAccentAlt;
         root.transitionVeil = tVeil;
         root.transitionVeilDeep = tDeep;
         root.transitionText = tText;
         root.transitionStyle = pickThemeTransitionStyle(id);
-        root.transitionClosing = false;
-        transitionUnloadTimer.stop();
-        // Force fresh remount if switching mid-transition
+        // Remount fresh for clean timeline start (0 -> 1 -> 2)
         root.transitionActive = false;
         root.transitionActive = true;
-        transitionHoldTimer.restart();
     }
 
     Process {
@@ -426,6 +409,18 @@ ShellRoot {
                 var id = line.trim();
                 if (id !== "")
                     root.applyThemePreset(id);
+            }
+        }
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (!event) return;
+            var n = event.name || "";
+            if (n === "fullscreen" || n === "workspace" || n === "workspacev2" || n === "focusedmon" || n === "moveworkspace") {
+                Hyprland.refreshWorkspaces();
+                Hyprland.refreshMonitors();
             }
         }
     }
@@ -2757,15 +2752,22 @@ ShellRoot {
         active: root.transitionActive
 
         ThemeTransition {
-            closing: root.transitionClosing
             style: root.transitionStyle
             mark: root.transitionMark
             themeName: root.transitionThemeName
-            accentColor: root.themeAccent
-            accentAlt: root.themeAccentAlt
+            accentColor: root.transitionAccent
+            accentAlt: root.transitionAccentAlt
             veilColor: root.transitionVeil
             veilDeep: root.transitionVeilDeep
             textColor: root.transitionText
+            onPeakReached: {
+                if (root.pendingThemeId !== "") {
+                    root.applyThemePreset(root.pendingThemeId);
+                }
+            }
+            onFinished: {
+                root.transitionActive = false;
+            }
         }
     }
 }

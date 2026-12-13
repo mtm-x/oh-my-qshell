@@ -209,6 +209,9 @@ Item {
                 id: nordWin
                 required property var modelData
                 screen: modelData
+                readonly property var hyprMon: Hyprland.monitorFor(modelData)
+                readonly property bool screenFullscreen: !!(hyprMon && hyprMon.activeWorkspace && hyprMon.activeWorkspace.hasFullscreen)
+                visible: !screenFullscreen
 
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "quickshell-topbar"
