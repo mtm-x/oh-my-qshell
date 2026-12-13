@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Services.Pipewire
@@ -15,7 +16,7 @@ Item {
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
     property color fgOnAccent: "#ffffff"
-    property color borderColor: "#24FFFFFF"
+    property color borderColor: "#20FFFFFF"
     property int panelRadius: 12
 
     signal hoveredOpened()
@@ -29,7 +30,7 @@ Item {
 
     property string mode: "clock"        // "clock" | "audio" | "wifi" | "battery"
     property string pendingMode: "clock"
-    property int slideDir: 1             // +1 sliding from right, -1 sliding from left
+    property int slideDir: 1
     property var targetScreen: null
     property int anchorX: 960
     property int anchorY: 44
@@ -38,7 +39,7 @@ Item {
     property int monthOffset: 0
     property date now: new Date()
 
-    // Live telemetry (probed only while mounted)
+    // Live telemetry (polled only while mounted)
     property string batWatts: "—"
     property string batHealth: "—"
     property string batExtraLabel: "Cycles"
@@ -54,12 +55,15 @@ Item {
     readonly property int padX: 8
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : Math.min(panelRadius + 4, 18)
+    readonly property int cardRadius: isSumi ? 6 : 22
+    readonly property int trayRadius: isSumi ? 4 : 14
+    readonly property int innerRadius: isSumi ? 3 : 10
 
-    // Unified footprint across audio / wifi / battery so Wayland NEVER resizes or stutters when gliding between them
     readonly property bool isCluster: mode === "audio" || mode === "wifi" || mode === "battery"
-    readonly property int cardWidth: mode === "clock" ? 344 : 368
-    readonly property int cardHeight: mode === "clock" ? 204 : 166
+    readonly property int cardWidth: mode === "clock" ? 292 : 316
+
+    // Fixed Wayland surface ceiling so audio <-> wifi <-> battery NEVER reallocates the surface
+    readonly property int maxClusterHeight: 348
 
     function modeOrder(k) {
         if (k === "clock") return 0;
@@ -68,29 +72,45 @@ Item {
         return 3;
     }
 
+    // Theme-pigmented tonal ladder (no washed-out neutral grey boxes)
     readonly property color surfaceBase: {
-        if (themeId === "sumi-ink") return "#F408080B";
-        if (themeId === "kintsugi") return "#F40B0B10";
-        if (themeId === "nordic") return "#F40E131B";
-        if (themeId === "matcha") return "#F5090C0A";
-        if (themeId === "terracotta") return "#F50A0807";
-        if (themeId === "yozakura") return "#F40E0A10";
-        return "#F40A0A0E";
+        if (themeId === "sumi-ink") return "#F209090C";
+        if (themeId === "kintsugi") return "#F20C0C12";
+        if (themeId === "nordic") return "#F20E141E";
+        if (themeId === "matcha") return "#F30A0E0B";
+        if (themeId === "terracotta") return "#F30C0908";
+        if (themeId === "yozakura") return "#F2100B12";
+        return "#F20B0B0F";
     }
 
-    readonly property color stageTint: {
-        if (themeId === "sumi-ink") return "#FF0C0C11";
-        if (themeId === "kintsugi") return "#FF101018";
-        if (themeId === "nordic") return "#FF131A26";
-        if (themeId === "matcha") return "#FF0E1410";
-        if (themeId === "terracotta") return "#FF110D0A";
-        if (themeId === "yozakura") return "#FF140E19";
-        return "#FF0E0E14";
+    readonly property color tonalBg: {
+        if (themeId === "sumi-ink") return "#131318";
+        if (themeId === "kintsugi") return "#161621";
+        if (themeId === "nordic") return "#17202E";
+        if (themeId === "matcha") return "#131B15";
+        if (themeId === "terracotta") return "#1A1411";
+        if (themeId === "yozakura") return "#1B131E";
+        return "#15151C";
     }
+
+    readonly property color tonalHover: {
+        if (themeId === "sumi-ink") return "#1B1B22";
+        if (themeId === "kintsugi") return "#1F1F2D";
+        if (themeId === "nordic") return "#202C3E";
+        if (themeId === "matcha") return "#1C271F";
+        if (themeId === "terracotta") return "#251D19";
+        if (themeId === "yozakura") return "#261B2B";
+        return "#1E1E28";
+    }
+
+    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property color accentSoftHover: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.24)
+    readonly property color cardBorder: "#1AFFFFFF"
+    readonly property color hairline: "#12FFFFFF"
 
     readonly property color textPrimary: {
-        if (themeId === "kintsugi") return "#f0eef7";
-        if (themeId === "nordic") return "#ebf1f8";
+        if (themeId === "kintsugi") return "#f2f0f8";
+        if (themeId === "nordic") return "#edf3fa";
         if (themeId === "matcha") return "#f1efe6";
         if (themeId === "terracotta") return "#f5ede4";
         if (themeId === "yozakura") return "#f8f1f5";
@@ -98,7 +118,7 @@ Item {
     }
 
     readonly property color textSub: {
-        if (themeId === "kintsugi") return "#c3bfd2";
+        if (themeId === "kintsugi") return "#c2bed2";
         if (themeId === "nordic") return "#b7c7dc";
         if (themeId === "matcha") return "#b9c0b4";
         if (themeId === "terracotta") return "#bfaea0";
@@ -115,8 +135,6 @@ Item {
         return "#7d7973";
     }
 
-    readonly property color ruleColor: "#14FFFFFF"
-
     // PipeWire default sink
     PwObjectTracker {
         objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
@@ -132,12 +150,19 @@ Item {
     readonly property bool batCharging: (bat && bat.ready) ? !UPower.onBattery : false
     readonly property bool batFull: batCharging && batPct >= 98
 
+    readonly property color batFillColor: {
+        if (!batCharging && batPct >= 0 && batPct <= 15) return "#e56b64";
+        if (batCharging) return "#8ec47a";
+        if (!batCharging && batPct > 15 && batPct <= 25) return "#e5b567";
+        return hc.accentColor;
+    }
+
     readonly property string batEtaText: {
         if (!bat || !bat.ready) return "";
         if (batFull) return "Fully charged";
         var sec = batCharging ? bat.timeToFull : bat.timeToEmpty;
         if (!sec || isNaN(sec) || sec < 60 || sec > 172800)
-            return batCharging ? "AC power" : "On battery";
+            return batCharging ? "Connected to AC" : "On battery";
         var mins = Math.round(sec / 60);
         var h = Math.floor(mins / 60);
         var m = mins % 60;
@@ -145,39 +170,94 @@ Item {
         return batCharging ? (span + " to full") : (span + " remaining");
     }
 
-    // Live Networking
+    // Live Networking + sorted nearby/saved networks
+    readonly property var wifiDevice: {
+        var devs = Networking.devices ? Networking.devices.values : [];
+        for (var i = 0; i < devs.length; i++) {
+            if (devs[i] && devs[i].type === DeviceType.Wifi)
+                return devs[i];
+        }
+        return null;
+    }
+
     readonly property var liveNet: {
         var devs = Networking.devices ? Networking.devices.values : [];
-        var wifiDev = null;
         for (var i = 0; i < devs.length; i++) {
-            var d = devs[i];
-            if (!d) continue;
-            if (d.type === DeviceType.Wired && d.connected)
+            if (devs[i] && devs[i].type === DeviceType.Wired && devs[i].connected)
                 return { kind: "wired", connected: true, ssid: "Ethernet", signal: 100 };
-            if (d.type === DeviceType.Wifi)
-                wifiDev = d;
         }
-        if (wifiDev && Networking.wifiEnabled && wifiDev.connected) {
-            var nets = wifiDev.networks ? wifiDev.networks.values : [];
+        if (hc.wifiDevice && Networking.wifiEnabled && hc.wifiDevice.connected) {
+            var nets = hc.wifiDevice.networks ? hc.wifiDevice.networks.values : [];
             var ssid = "";
             var pct = 0;
             for (var j = 0; j < nets.length; j++) {
                 if (nets[j] && nets[j].connected) {
                     ssid = nets[j].name || "";
-                    var s = nets[j].signalStrength;
-                    pct = (s <= 1.0) ? Math.round(s * 100) : Math.round(s);
+                    pct = hc.netSignalPct(nets[j]);
                     break;
                 }
             }
             return { kind: "wifi", connected: true, ssid: ssid || hc.netSsid || "Wi-Fi", signal: pct };
         }
         if (!Networking.wifiEnabled)
-            return { kind: "off", connected: false, ssid: "Wi-Fi off", signal: 0 };
+            return { kind: "off", connected: false, ssid: "Wi-Fi Off", signal: 0 };
         return { kind: "disconnected", connected: false, ssid: "Disconnected", signal: 0 };
     }
 
-    // Pin the audio/wifi/battery cluster to a single rock-solid right-aligned window position on top bars
-    // so gliding across Speaker <-> Wi-Fi <-> Battery has ZERO Wayland geometry jump
+    readonly property var topNetworks: {
+        if (!hc.wifiDevice || !Networking.wifiEnabled) return [];
+        var raw = hc.wifiDevice.networks ? hc.wifiDevice.networks.values : [];
+        var byName = {};
+        for (var i = 0; i < raw.length; i++) {
+            var n = raw[i];
+            if (!n || !n.name || n.name.trim() === "") continue;
+            var cur = byName[n.name];
+            if (!cur || n.connected || (!cur.connected && hc.netSignalPct(n) > hc.netSignalPct(cur))) {
+                byName[n.name] = n;
+            }
+        }
+        var arr = [];
+        for (var k in byName) arr.push(byName[k]);
+        arr.sort(function(a, b) {
+            if (a.connected !== b.connected) return a.connected ? -1 : 1;
+            if (a.known !== b.known) return a.known ? -1 : 1;
+            return hc.netSignalPct(b) - hc.netSignalPct(a);
+        });
+        return arr.slice(0, 3);
+    }
+
+    function netSignalPct(net) {
+        if (!net) return 0;
+        var s = net.signalStrength;
+        var p = (s <= 1.0) ? Math.round(s * 100) : Math.round(s);
+        return Math.max(0, Math.min(100, p));
+    }
+
+    function netSignalIcon(pct) {
+        if (pct < 20) return "󰤯";
+        if (pct < 40) return "󰤟";
+        if (pct < 65) return "󰤢";
+        if (pct < 85) return "󰤥";
+        return "󰤨";
+    }
+
+    function netIsSecured(net) {
+        if (!net) return false;
+        return net.security !== WifiSecurityType.Open && net.security !== WifiSecurityType.Owe;
+    }
+
+    function activateWifiNetwork(net) {
+        if (!net) return;
+        if (net.connected || net.state === ConnectionState.Connecting) {
+            try { net.disconnect(); } catch (e) {}
+            return;
+        }
+        if (net.known || !hc.netIsSecured(net)) {
+            try { net.connect(); } catch (e) {}
+        }
+    }
+
+    // Rock-solid Wayland coordinates (right cluster stays pinned so gliding has 0 window jitter)
     readonly property int clampedLeft: {
         var sw = (hc.targetScreen && hc.targetScreen.width > 0) ? hc.targetScreen.width : 1920;
         if (hc.sideMode) {
@@ -194,16 +274,10 @@ Item {
     readonly property int clampedTop: {
         var sh = (hc.targetScreen && hc.targetScreen.height > 0) ? hc.targetScreen.height : 1080;
         if (hc.sideMode) {
-            if (hc.isCluster) return Math.max(12, sh - hc.cardHeight - 96);
-            return Math.max(12, Math.min(sh - hc.cardHeight - 16, hc.anchorY));
+            if (hc.isCluster) return Math.max(12, sh - hc.maxClusterHeight - 28);
+            return Math.max(12, Math.min(sh - 320, hc.anchorY));
         }
         return hc.anchorY;
-    }
-
-    // Smoothly tracked locator beam X inside the card pointing directly at the hovered bar pill
-    readonly property int pointerLocalX: {
-        var local = hc.anchorX - hc.clampedLeft - hc.padX;
-        return Math.max(24, Math.min(hc.cardWidth - 24, local));
     }
 
     function enterItem(kind, scr, ax, ay, isSide) {
@@ -254,7 +328,7 @@ Item {
 
     Timer {
         id: openTimer
-        interval: 185
+        interval: 170
         repeat: false
         onTriggered: {
             if (hc.barHovered) {
@@ -271,7 +345,7 @@ Item {
 
     Timer {
         id: closeTimer
-        interval: 260
+        interval: 250
         repeat: false
         onTriggered: {
             if (!hc.barHovered && !hc.popupHovered && !hc.dragging) {
@@ -283,7 +357,7 @@ Item {
 
     Timer {
         id: unloadTimer
-        interval: 170
+        interval: 165
         repeat: false
         onTriggered: {
             if (hc.closing) {
@@ -328,6 +402,13 @@ Item {
         hc.defaultSink.audio.muted = !hc.defaultSink.audio.muted;
     }
 
+    function volIcon(muted, pct) {
+        if (muted || pct === 0) return "󰝟";
+        if (pct < 35) return "󰕿";
+        if (pct < 70) return "󰖀";
+        return "󰕾";
+    }
+
     function cleanSinkName(node) {
         if (!node) return "No Output";
         var props = node.properties || {};
@@ -360,11 +441,27 @@ Item {
         return "Built-in";
     }
 
+    function signalQuality(pct) {
+        if (pct >= 80) return "Excellent";
+        if (pct >= 60) return "Good";
+        if (pct >= 35) return "Fair";
+        return "Weak";
+    }
+
+    function isoWeekNumber(dt) {
+        var d = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+        var dayNum = d.getUTCDay() || 7;
+        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+        var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
     function calendarData() {
         var base = new Date(hc.now.getFullYear(), hc.now.getMonth() + hc.monthOffset, 1);
         var year = base.getFullYear();
         var month = base.getMonth();
         var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        var shortMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
         var firstDow = (base.getDay() + 6) % 7;
         var daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -372,11 +469,6 @@ Item {
         var todayY = hc.now.getFullYear();
         var todayM = hc.now.getMonth();
         var todayD = hc.now.getDate();
-
-        var startOfYear = new Date(todayY, 0, 0);
-        var dayOfYear = Math.floor((hc.now - startOfYear) / 86400000);
-        var isLeap = (todayY % 4 === 0 && todayY % 100 !== 0) || (todayY % 400 === 0);
-        var yearFrac = Math.max(0, Math.min(1, dayOfYear / (isLeap ? 366.0 : 365.0)));
 
         var cells = [];
         for (var i = firstDow - 1; i >= 0; i--) {
@@ -396,21 +488,11 @@ Item {
             cells.push({ day: nextD++, cur: false, today: false, wknd: false });
         }
         return {
-            monthName: months[month],
-            yearStr: String(year),
-            weekday: days[hc.now.getDay()],
-            dayStr: (todayD < 10 ? "0" : "") + todayD,
-            yearPct: Math.round(yearFrac * 100),
-            yearFrac: yearFrac,
+            monthYear: months[month] + " " + year,
+            todayLine: days[hc.now.getDay()] + ", " + todayD + " " + shortMonths[todayM],
+            weekLabel: "W" + hc.isoWeekNumber(hc.now),
             cells: cells
         };
-    }
-
-    function signalQuality(pct) {
-        if (pct >= 80) return "Excellent";
-        if (pct >= 60) return "Good";
-        if (pct >= 35) return "Fair";
-        return "Weak";
     }
 
     Process {
@@ -451,7 +533,7 @@ Item {
         }
     }
 
-    // ── ZERO-RAM LAZYLOADED MORPHING HARDWARE DECK ──
+    // ── ZERO-RAM LAZYLOADED LIQUID-MORPHING POPOUT ──
     LazyLoader {
         active: hc.mounted
 
@@ -474,9 +556,16 @@ Item {
                 left: hc.clampedLeft
             }
 
+            // Fixed transparent canvas for right cluster -> zero Wayland buffer reallocation while card.height morphs!
             implicitWidth: hc.cardWidth + (hc.sideMode ? (hc.bridgeLeft + 8) : (hc.padX * 2))
-            implicitHeight: hc.cardHeight + (hc.sideMode ? 16 : (hc.bridgeTop + 14))
+            implicitHeight: hc.maxClusterHeight + (hc.sideMode ? 12 : (hc.bridgeTop + 12))
 
+            // Input mask tracks exact animated card + hover bridge so clicks outside the card pass straight through
+            mask: Region {
+                item: hoverZone
+            }
+
+            // Root item owns HoverHandler so child MouseAreas never steal hover; Region mask clips events to hoverZone
             Item {
                 anchors.fill: parent
 
@@ -493,1117 +582,526 @@ Item {
                     }
                 }
 
-                Rectangle {
+                Item {
+                    id: hoverZone
+                    x: hc.sideMode ? 0 : card.x
+                    y: hc.sideMode ? card.y : 0
+                    width: hc.sideMode ? (card.x + card.width) : card.width
+                    height: hc.sideMode ? card.height : (Math.max(0, card.y) + card.height)
+                }
+
+                // Dynamic height morphing inside fixed PanelWindow
+                readonly property int activeContentHeight: {
+                    if (hc.mode === "clock") return Math.ceil(calCol.implicitHeight) + 32;
+                    if (hc.mode === "audio") return Math.ceil(audioCol.implicitHeight) + 32;
+                    if (hc.mode === "wifi") return Math.ceil(wifiCol.implicitHeight) + 32;
+                    return Math.ceil(batCol.implicitHeight) + 32;
+                }
+
+                ClippingRectangle {
                     id: card
                     property bool entered: false
                     x: hc.sideMode ? (hc.closing ? (hc.bridgeLeft - 10) : (entered ? hc.bridgeLeft : (hc.bridgeLeft - 14))) : hc.padX
-                    y: hc.sideMode ? 4 : (hc.closing ? (hc.bridgeTop - 10) : (entered ? hc.bridgeTop : (hc.bridgeTop - 14)))
+                    y: {
+                        if (hc.sideMode) {
+                            if (hc.isCluster) return Math.max(4, popWin.implicitHeight - card.height - 8);
+                            return 4;
+                        }
+                        return hc.closing ? (hc.bridgeTop - 8) : (entered ? hc.bridgeTop : (hc.bridgeTop - 12));
+                    }
                     width: hc.cardWidth
-                    height: hc.cardHeight
+                    height: Math.max(72, Math.min(hc.maxClusterHeight, parent.activeContentHeight))
                     radius: hc.cardRadius
                     color: hc.surfaceBase
                     border.width: 1
-                    border.color: hc.borderColor
-                    clip: true
+                    border.color: hc.cardBorder
 
                     opacity: hc.closing ? 0.0 : (entered ? 1.0 : 0.0)
-                    scale: hc.closing ? 0.95 : (entered ? 1.0 : 0.94)
+                    scale: hc.closing ? 0.96 : (entered ? 1.0 : 0.95)
                     transformOrigin: hc.sideMode ? Item.Left : Item.Top
 
                     Component.onCompleted: entered = true
 
+                    Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
                     Behavior on opacity { NumberAnimation { duration: hc.closing ? 130 : 185; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 210; easing.type: Easing.OutExpo } }
+                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
                     Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
                     Behavior on y { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
 
-                    // Soft ambient radial light wash behind left hardware stage (morphs color smoothly)
-                    readonly property color stageGlowCol: {
-                        if (hc.mode === "audio" && hc.volMuted) return "#e0524c";
-                        if (hc.mode === "battery") {
-                            if (!hc.batCharging && hc.batPct >= 0 && hc.batPct <= 15) return "#e0524c";
-                            if (hc.batCharging) return "#8ec47a";
-                            if (!hc.batCharging && hc.batPct > 15 && hc.batPct <= 25) return "#e5b567";
-                        }
-                        return hc.accentColor;
+                // Subtle top edge glass catchlight
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: hc.cardRadius
+                    anchors.rightMargin: hc.cardRadius
+                    height: 1
+                    color: "#18FFFFFF"
+                    z: 20
+                }
+
+                // =====================================================
+                // 1. CALENDAR (Calm Editorial Month Sheet — No Clock)
+                // =====================================================
+                Item {
+                    id: calView
+                    readonly property bool active: hc.mode === "clock"
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: calCol.implicitHeight + 32
+                    opacity: active ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    enabled: active
+                    transform: Translate {
+                        x: calView.active ? 0 : (-12 * hc.slideDir)
+                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
                     }
+                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
 
-                    // Top gliding locator beam tracking the hovered bar pill (top-bar mode)
-                    Rectangle {
-                        visible: !hc.sideMode
-                        y: 0
-                        x: Math.max(16, Math.min(card.width - width - 16, hc.pointerLocalX - width / 2))
-                        width: 44
-                        height: 2
-                        radius: 1
-                        z: 20
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: 0.5; color: card.stageGlowCol }
-                            GradientStop { position: 1.0; color: "transparent" }
-                        }
-                        Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
-                    }
+                    readonly property var cal: hc.calendarData()
 
-                    // =====================================================
-                    // 1. EDITORIAL DESK CALENDAR (Pure Date + Year Progress)
-                    // =====================================================
-                    Item {
-                        id: calView
-                        readonly property bool active: hc.mode === "clock"
-                        anchors.fill: parent
-                        opacity: active ? 1.0 : 0.0
-                        visible: opacity > 0.01
-                        enabled: active
-                        transform: Translate {
-                            x: calView.active ? 0 : (-14 * hc.slideDir)
-                            Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
-                        }
-                        Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                    ColumnLayout {
+                        id: calCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 16
+                        spacing: 10
 
-                        readonly property var cal: hc.calendarData()
+                        // Month Header + Subtle Step Controls
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
 
-                        // Left Date Monolith (108px)
-                        Rectangle {
-                            id: calLeft
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: 108
-                            color: hc.stageTint
-
-                            // Subtle ambient corner radiance
-                            Rectangle {
-                                x: -24; y: -24; width: 110; height: 110; radius: 55
-                                color: hc.accentColor
-                                opacity: 0.09
+                            Text {
+                                Layout.fillWidth: true
+                                text: calView.cal.monthYear
+                                color: hc.textPrimary
+                                font.family: "Inter"
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
                             }
 
-                            Column {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                anchors.margins: 15
-                                spacing: 2
+                            Rectangle {
+                                visible: hc.monthOffset !== 0
+                                Layout.preferredWidth: todayTxt.implicitWidth + 16
+                                Layout.preferredHeight: 26
+                                radius: hc.isSumi ? 4 : 13
+                                color: todayMa.containsMouse ? hc.accentSoftHover : hc.accentSoft
+                                Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
-                                    text: calView.cal.dayStr
-                                    color: hc.monthOffset === 0 ? hc.accentColor : hc.textPrimary
-                                    font.family: "Georgia"
-                                    font.pixelSize: 44
-                                    font.bold: true
-                                    lineHeight: 0.9
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: hc.monthOffset !== 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        onClicked: hc.monthOffset = 0
-                                    }
-                                }
-
-                                Text {
-                                    text: calView.cal.weekday
-                                    color: hc.textPrimary
-                                    font.family: "IBM Plex Sans"
-                                    font.pixelSize: 12
+                                    id: todayTxt
+                                    anchors.centerIn: parent
+                                    text: "Today"
+                                    color: hc.accentColor
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
                                     font.weight: Font.DemiBold
                                 }
 
-                                Text {
-                                    text: calView.cal.monthName.slice(0, 3) + " " + calView.cal.yearStr
-                                    color: hc.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
+                                MouseArea {
+                                    id: todayMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: hc.monthOffset = 0
                                 }
                             }
 
-                            // Subtle year progress hairline + month steppers at bottom
-                            Column {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                anchors.bottomMargin: 12
-                                spacing: 8
+                            Rectangle {
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                radius: hc.isSumi ? 4 : 14
+                                color: prevM.containsMouse ? hc.tonalHover : hc.tonalBg
+                                scale: prevM.pressed ? 0.92 : 1.0
+                                Behavior on color { ColorAnimation { duration: 110 } }
+                                Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
 
-                                Column {
-                                    width: parent.width
-                                    spacing: 3
-                                    Text {
-                                        text: calView.cal.yearPct + "% of " + calView.cal.yearStr
-                                        color: hc.textMuted
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 9
-                                    }
-                                    Rectangle {
-                                        width: parent.width; height: 3; radius: 1.5; color: "#1AFFFFFF"
-                                        Rectangle {
-                                            width: Math.round(parent.width * calView.cal.yearFrac)
-                                            height: parent.height; radius: 1.5; color: hc.accentColor
-                                        }
-                                    }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "‹"
+                                    color: prevM.containsMouse ? hc.textPrimary : hc.textSub
+                                    font.family: "Inter"
+                                    font.pixelSize: 16
                                 }
+                                MouseArea {
+                                    id: prevM
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: hc.monthOffset -= 1
+                                }
+                            }
 
-                                Row {
-                                    spacing: 6
-                                    Rectangle {
-                                        width: 26; height: 22; radius: 5
-                                        color: prevMoMa.containsMouse ? "#1EFFFFFF" : "#0DFFFFFF"
-                                        border.width: 1; border.color: hc.ruleColor
-                                        Text { anchors.centerIn: parent; text: "‹"; color: hc.textSub; font.family: "Inter"; font.pixelSize: 14 }
-                                        MouseArea { id: prevMoMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hc.monthOffset -= 1 }
-                                    }
-                                    Rectangle {
-                                        width: 26; height: 22; radius: 5
-                                        color: nextMoMa.containsMouse ? "#1EFFFFFF" : "#0DFFFFFF"
-                                        border.width: 1; border.color: hc.ruleColor
-                                        Text { anchors.centerIn: parent; text: "›"; color: hc.textSub; font.family: "Inter"; font.pixelSize: 14 }
-                                        MouseArea { id: nextMoMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hc.monthOffset += 1 }
+                            Rectangle {
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                radius: hc.isSumi ? 4 : 14
+                                color: nextM.containsMouse ? hc.tonalHover : hc.tonalBg
+                                scale: nextM.pressed ? 0.92 : 1.0
+                                Behavior on color { ColorAnimation { duration: 110 } }
+                                Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "›"
+                                    color: nextM.containsMouse ? hc.textPrimary : hc.textSub
+                                    font.family: "Inter"
+                                    font.pixelSize: 16
+                                }
+                                MouseArea {
+                                    id: nextM
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: hc.monthOffset += 1
+                                }
+                            }
+                        }
+
+                        // Weekday Strip
+                        Grid {
+                            Layout.fillWidth: true
+                            columns: 7
+                            Repeater {
+                                model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                                delegate: Item {
+                                    required property string modelData
+                                    required property int index
+                                    width: Math.floor((hc.cardWidth - 32) / 7)
+                                    height: 20
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: parent.modelData
+                                        color: parent.index >= 5 ? hc.textMuted : hc.textSub
+                                        opacity: parent.index >= 5 ? 0.72 : 0.82
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
                                     }
                                 }
                             }
                         }
 
-                        Rectangle { anchors.left: calLeft.right; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 1; color: hc.ruleColor }
+                        // 6×7 Day Matrix
+                        Grid {
+                            Layout.fillWidth: true
+                            columns: 7
+                            Repeater {
+                                model: calView.cal.cells
+                                delegate: Item {
+                                    required property var modelData
+                                    width: Math.floor((hc.cardWidth - 32) / 7)
+                                    height: 30
 
-                        // Right Day Matrix
-                        Column {
-                            anchors.left: calLeft.right
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: 13
-                            anchors.rightMargin: 13
-                            spacing: 5
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 28
+                                        height: 28
+                                        radius: hc.isSumi ? 4 : 14
+                                        color: parent.modelData.today
+                                            ? hc.accentColor
+                                            : (dayMa.containsMouse && parent.modelData.cur ? hc.tonalHover : "transparent")
+                                        Behavior on color { ColorAnimation { duration: 110 } }
+                                    }
 
-                            Grid {
-                                width: parent.width
-                                columns: 7
-                                columnSpacing: 2
-
-                                Repeater {
-                                    model: ["M", "T", "W", "T", "F", "S", "S"]
-                                    delegate: Item {
-                                        required property string modelData
-                                        required property int index
-                                        width: Math.floor((parent.width - 12) / 7)
-                                        height: 16
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: modelData
-                                            color: index >= 5 ? hc.accentColor : hc.textMuted
-                                            opacity: index >= 5 ? 0.82 : 0.9
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
-                                            font.bold: true
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: parent.modelData.day
+                                        color: {
+                                            if (parent.modelData.today) return hc.fgOnAccent;
+                                            if (!parent.modelData.cur) return hc.textMuted;
+                                            return parent.modelData.wknd ? hc.textSub : hc.textPrimary;
                                         }
+                                        opacity: parent.modelData.cur ? 1.0 : 0.30
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.weight: parent.modelData.today ? Font.Bold : Font.Medium
+                                    }
+
+                                    MouseArea {
+                                        id: dayMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
                                     }
                                 }
                             }
+                        }
 
-                            Grid {
-                                width: parent.width
-                                columns: 7
-                                columnSpacing: 2
-                                rowSpacing: 2
+                        // Quiet Footer Line
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: hc.hairline
+                        }
 
-                                Repeater {
-                                    model: calView.cal.cells
-                                    delegate: Rectangle {
-                                        id: dCell
-                                        required property var modelData
-                                        width: Math.floor((parent.width - 12) / 7)
-                                        height: 24
-                                        radius: 6
-                                        color: modelData.today ? hc.accentColor : (dCellMa.containsMouse && modelData.cur ? "#14FFFFFF" : "transparent")
-                                        Behavior on color { ColorAnimation { duration: 90 } }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: String(dCell.modelData.day)
-                                            color: dCell.modelData.today
-                                                ? hc.fgOnAccent
-                                                : (dCell.modelData.cur ? (dCell.modelData.wknd ? hc.textSub : hc.textPrimary) : hc.textMuted)
-                                            opacity: (dCell.modelData.cur || dCell.modelData.today) ? 1.0 : 0.24
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 11
-                                            font.bold: dCell.modelData.today
-                                        }
-
-                                        MouseArea { id: dCellMa; anchors.fill: parent; hoverEnabled: true }
-                                    }
-                                }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                Layout.fillWidth: true
+                                text: calView.cal.todayLine
+                                color: hc.textSub
+                                font.family: "Inter"
+                                font.pixelSize: 11.5
+                                font.weight: Font.Medium
+                            }
+                            Text {
+                                text: calView.cal.weekLabel
+                                color: hc.textMuted
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 10.5
                             }
                         }
                     }
+                }
 
-                    // =====================================================
-                    // 2. SPEAKER — MACHINED ROTARY KNOB + 0–100% LADDER + PRESETS
-                    // =====================================================
-                    Item {
-                        id: audioView
-                        readonly property bool active: hc.mode === "audio"
-                        anchors.fill: parent
-                        opacity: active ? 1.0 : 0.0
-                        visible: opacity > 0.01
-                        enabled: active
-                        transform: Translate {
-                            x: audioView.active ? 0 : (-14 * hc.slideDir)
-                            Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
+                // =====================================================
+                // 2. SPEAKER (Tactile Capsule Slider + Clean Output Switcher)
+                // =====================================================
+                Item {
+                    id: audioView
+                    readonly property bool active: hc.mode === "audio"
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: audioCol.implicitHeight + 32
+                    opacity: active ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    enabled: active
+                    transform: Translate {
+                        x: audioView.active ? 0 : (hc.modeOrder(hc.mode) > 1 ? -14 : 14)
+                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
+
+                    readonly property var allNodes: Pipewire.nodes ? Pipewire.nodes.values : []
+                    readonly property var sinks: {
+                        var out = [];
+                        for (var i = 0; i < allNodes.length; i++) {
+                            var n = allNodes[i];
+                            if (n && n.audio && n.type === PwNodeType.AudioSink)
+                                out.push(n);
                         }
-                        Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                        var actId = hc.defaultSink ? hc.defaultSink.id : -1;
+                        out.sort(function(a, b) {
+                            if (a.id === actId) return -1;
+                            if (b.id === actId) return 1;
+                            return hc.cleanSinkName(a).localeCompare(hc.cleanSinkName(b));
+                        });
+                        return out.slice(0, 3);
+                    }
 
-                        readonly property var allNodes: Pipewire.nodes ? Pipewire.nodes.values : []
-                        readonly property var sinks: {
-                            var out = [];
-                            for (var i = 0; i < allNodes.length; i++) {
-                                var n = allNodes[i];
-                                if (n && n.audio && n.type === PwNodeType.AudioSink)
-                                    out.push(n);
-                            }
-                            var actId = hc.defaultSink ? hc.defaultSink.id : -1;
-                            out.sort(function(a, b) {
-                                if (a.id === actId) return -1;
-                                if (b.id === actId) return 1;
-                                return hc.cleanSinkName(a).localeCompare(hc.cleanSinkName(b));
-                            });
-                            return out.slice(0, 2);
+                    // Wheel adjusts volume anywhere inside the speaker card
+                    WheelHandler {
+                        onWheel: function(ev) {
+                            hc.setVol((hc.volPct / 100.0) + (ev.angleDelta.y > 0 ? 0.05 : -0.05));
                         }
+                    }
 
-                        // Left Machined Rotary Encoder Stage (134px)
-                        Rectangle {
-                            id: audioLeft
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: 134
-                            color: hc.stageTint
+                    ColumnLayout {
+                        id: audioCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 16
+                        spacing: 14
 
-                            // Soft ambient breathing glow behind encoder
+                        // Header: Mute Squircle + Output Label + Clean %
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+
                             Rectangle {
-                                anchors.centerIn: parent
-                                width: 114; height: 114; radius: 57
-                                color: hc.volMuted ? "#e0524c" : hc.accentColor
-                                opacity: hc.volMuted ? 0.09 : (0.06 + 0.10 * Math.min(1.0, hc.volPct / 100.0))
-                                Behavior on opacity { NumberAnimation { duration: 220 } }
-                                Behavior on color { ColorAnimation { duration: 220 } }
-                            }
+                                Layout.preferredWidth: 38
+                                Layout.preferredHeight: 38
+                                radius: hc.isSumi ? 4 : 13
+                                color: hc.volMuted
+                                    ? (muteMa.containsMouse ? "#38E56B64" : "#24E56B64")
+                                    : (muteMa.containsMouse ? hc.accentSoftHover : hc.accentSoft)
+                                scale: muteMa.pressed ? 0.93 : 1.0
+                                Behavior on color { ColorAnimation { duration: 130 } }
+                                Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
 
-                            // Illuminated 21-LED 270° Bezel + 0–100% Arc
-                            Canvas {
-                                id: volCanvas
-                                anchors.centerIn: parent
-                                width: 112
-                                height: 112
-                                antialiasing: true
-
-                                property real frac: Math.max(0, Math.min(1, hc.volPct / 100.0))
-                                property bool muted: hc.volMuted
-                                property color colAccent: hc.accentColor
-                                onFracChanged: requestPaint()
-                                onMutedChanged: requestPaint()
-                                onColAccentChanged: requestPaint()
-                                Component.onCompleted: requestPaint()
-
-                                onPaint: {
-                                    var ctx = getContext("2d");
-                                    ctx.clearRect(0, 0, width, height);
-                                    var cx = width / 2, cy = height / 2;
-                                    var r = 45;
-                                    var startA = Math.PI * 0.75;
-                                    var sweep = Math.PI * 1.5;
-
-                                    // 21 radial LED ticks around bezel (0% to 100% exact!)
-                                    for (var i = 0; i <= 20; i++) {
-                                        var t = i / 20.0;
-                                        var a = startA + sweep * t;
-                                        var lit = !muted && frac >= (t - 0.02);
-                                        var r0 = r + 3;
-                                        var r1 = r + (i % 5 === 0 ? 8.5 : 6.5);
-                                        ctx.beginPath();
-                                        ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-                                        ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-                                        ctx.lineWidth = (i % 5 === 0) ? 2.0 : 1.5;
-                                        ctx.lineCap = "round";
-                                        ctx.strokeStyle = lit ? String(colAccent) : "rgba(255,255,255,0.12)";
-                                        ctx.stroke();
-                                    }
-
-                                    // Precision track groove
-                                    ctx.beginPath();
-                                    ctx.arc(cx, cy, r - 3, startA, startA + sweep, false);
-                                    ctx.lineWidth = 3.2;
-                                    ctx.lineCap = "round";
-                                    ctx.strokeStyle = "rgba(255,255,255,0.09)";
-                                    ctx.stroke();
-
-                                    // Active filled arc (100% = full 270°)
-                                    if (frac > 0.004) {
-                                        ctx.beginPath();
-                                        ctx.arc(cx, cy, r - 3, startA, startA + sweep * frac, false);
-                                        ctx.lineWidth = 3.2;
-                                        ctx.lineCap = "round";
-                                        ctx.strokeStyle = muted ? "#e0524c" : String(colAccent);
-                                        ctx.stroke();
-                                    }
-                                }
-                            }
-
-                            // Machined Anodized Physical Knob Cap with Brushed Sheen + Rotating Pip
-                            Rectangle {
-                                id: knobCap
-                                anchors.centerIn: parent
-                                width: 70
-                                height: 70
-                                radius: 35
-                                color: "#111115"
-                                border.width: 1
-                                border.color: knobMa.containsMouse ? "#38FFFFFF" : "#20FFFFFF"
-                                scale: knobMa.pressed ? 0.95 : 1.0
-                                Behavior on scale { NumberAnimation { duration: 100 } }
-                                Behavior on border.color { ColorAnimation { duration: 140 } }
-
-                                // Brushed metallic diagonal light sheen
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: 35
-                                    gradient: Gradient {
-                                        GradientStop { position: 0.0; color: "#1EFFFFFF" }
-                                        GradientStop { position: 0.45; color: "transparent" }
-                                        GradientStop { position: 1.0; color: "#12000000" }
-                                    }
-                                }
-
-                                // Rotating indicator pip (135° at 0% -> 405° at 100%)
-                                Item {
-                                    anchors.fill: parent
-                                    rotation: 135 + 270 * Math.max(0, Math.min(1, hc.volPct / 100.0))
-                                    Behavior on rotation { NumberAnimation { duration: 140; easing.type: Easing.OutExpo } }
-
-                                    Rectangle {
-                                        x: parent.width - 10
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 5; height: 2.5; radius: 1.25
-                                        color: hc.volMuted ? "#e0524c" : hc.accentColor
-                                    }
-                                }
-
-                                Column {
+                                Text {
                                     anchors.centerIn: parent
-                                    spacing: 0
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: hc.volMuted ? "󰝟" : String(hc.volPct)
-                                        color: hc.volMuted ? "#e0524c" : hc.textPrimary
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: hc.volMuted ? 18 : 19
-                                        font.bold: true
-                                    }
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: hc.volMuted ? "MUTE" : "dB"
-                                        visible: hc.volMuted
-                                        color: "#e0524c"
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 8
-                                        font.bold: true
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: knobMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: hc.toggleMute()
-                                onWheel: function(w) {
-                                    hc.setVol((hc.volPct / 100.0) + (w.angleDelta.y > 0 ? 0.05 : -0.05));
-                                }
-                            }
-                        }
-
-                        Rectangle { anchors.left: audioLeft.right; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 1; color: hc.ruleColor }
-
-                        // Right Studio Deck (Zero dead void: Header + 0–100% Scrubber + Detents/Outputs)
-                        ColumnLayout {
-                            anchors.left: audioLeft.right
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.margins: 14
-                            spacing: 10
-
-                            // Output Header + Kind Badge
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 1
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: hc.cleanSinkName(hc.defaultSink)
-                                        color: hc.textPrimary
-                                        font.family: "IBM Plex Sans"
-                                        font.pixelSize: 13
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        text: hc.sinkKind(hc.defaultSink) + (hc.volMuted ? " · Muted" : "")
-                                        color: hc.volMuted ? "#e0524c" : hc.textMuted
-                                        font.family: "Inter"
-                                        font.pixelSize: 11
-                                    }
-                                }
-
-                                // Live mute pill
-                                Rectangle {
-                                    Layout.preferredWidth: 26
-                                    Layout.preferredHeight: 26
-                                    radius: 7
-                                    color: hc.volMuted ? "#2CE0524C" : (audMuteMa.containsMouse ? "#1CFFFFFF" : "#0EFFFFFF")
-                                    border.width: 1
-                                    border.color: hc.volMuted ? "#66E0524C" : hc.ruleColor
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: hc.volMuted ? "󰝟" : "󰕾"
-                                        color: hc.volMuted ? "#e0524c" : hc.accentColor
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 12
-                                    }
-                                    MouseArea {
-                                        id: audMuteMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: hc.toggleMute()
-                                    }
-                                }
-                            }
-
-                            // Exact 0–100% 20-Bar Tactile Gain Scrubber (100% fills ALL 20 bars!)
-                            Item {
-                                id: gainLadder
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 36
-
-                                Row {
-                                    anchors.fill: parent
-                                    spacing: 4
-
-                                    Repeater {
-                                        model: 20
-                                        delegate: Item {
-                                            required property int index
-                                            readonly property real norm: (index + 1) / 20.0
-                                            readonly property real curFrac: Math.max(0, Math.min(1, hc.volPct / 100.0))
-                                            readonly property bool lit: !hc.volMuted && curFrac >= (norm - 0.02)
-                                            width: Math.max(4, Math.floor((gainLadder.width - 19 * 4) / 20))
-                                            height: gainLadder.height
-
-                                            Rectangle {
-                                                anchors.bottom: parent.bottom
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                width: parent.width
-                                                height: Math.round(8 + (parent.height - 10) * (0.26 + 0.74 * parent.norm))
-                                                radius: 2
-                                                color: parent.lit ? hc.accentColor : "#19FFFFFF"
-                                                opacity: parent.lit ? (0.72 + 0.28 * parent.norm) : 1.0
-                                                Behavior on color { ColorAnimation { duration: 75 } }
-                                            }
-                                        }
-                                    }
+                                    text: hc.volIcon(hc.volMuted, hc.volPct)
+                                    color: hc.volMuted ? "#e56b64" : hc.accentColor
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 16
+                                    Behavior on color { ColorAnimation { duration: 130 } }
                                 }
 
                                 MouseArea {
+                                    id: muteMa
                                     anchors.fill: parent
+                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    function applyX(mx) {
-                                        if (gainLadder.width <= 0) return;
-                                        hc.setVol(Math.max(0.0, Math.min(1.0, mx / gainLadder.width)));
-                                    }
-                                    onPressed: function(ev) { hc.dragging = true; applyX(ev.x); }
-                                    onPositionChanged: function(ev) { if (pressed) applyX(ev.x); }
-                                    onReleased: hc.dragging = false
-                                    onWheel: function(w) {
-                                        hc.setVol((hc.volPct / 100.0) + (w.angleDelta.y > 0 ? 0.05 : -0.05));
-                                    }
+                                    onClicked: hc.toggleMute()
                                 }
                             }
-
-                            Item { Layout.fillHeight: true }
-
-                            // Bottom Row: Multi-sink switcher if 2+ sinks, otherwise 4 tactile gain detents (25 · 50 · 75 · 100)
-                            RowLayout {
-                                visible: audioView.sinks.length <= 1
-                                Layout.fillWidth: true
-                                spacing: 5
-
-                                Repeater {
-                                    model: [25, 50, 75, 100]
-                                    delegate: Rectangle {
-                                        id: detBtn
-                                        required property int modelData
-                                        readonly property bool act: !hc.volMuted && Math.abs(hc.volPct - modelData) <= 3
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 26
-                                        radius: 6
-                                        color: act ? hc.accentColor : (detMa.containsMouse ? "#1CFFFFFF" : "#0DFFFFFF")
-                                        border.width: 1
-                                        border.color: act ? hc.accentColor : hc.ruleColor
-                                        Behavior on color { ColorAnimation { duration: 110 } }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: detBtn.modelData + "%"
-                                            color: detBtn.act ? hc.fgOnAccent : hc.textSub
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
-                                            font.bold: detBtn.act
-                                        }
-
-                                        MouseArea {
-                                            id: detMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: hc.setVol(detBtn.modelData / 100.0)
-                                        }
-                                    }
-                                }
-                            }
-
-                            RowLayout {
-                                visible: audioView.sinks.length > 1
-                                Layout.fillWidth: true
-                                spacing: 5
-
-                                Repeater {
-                                    model: audioView.sinks
-                                    delegate: Rectangle {
-                                        id: sPill
-                                        required property var modelData
-                                        readonly property bool act: hc.defaultSink && modelData && hc.defaultSink.id === modelData.id
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 26
-                                        radius: 6
-                                        color: act ? hc.accentAura : (sPillMa.containsMouse ? "#18FFFFFF" : "#0DFFFFFF")
-                                        border.width: 1
-                                        border.color: act ? hc.accentColor : hc.ruleColor
-                                        Behavior on color { ColorAnimation { duration: 110 } }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            width: parent.width - 12
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: hc.cleanSinkName(sPill.modelData)
-                                            color: sPill.act ? hc.textPrimary : hc.textMuted
-                                            font.family: "Inter"
-                                            font.pixelSize: 10
-                                            font.weight: sPill.act ? Font.DemiBold : Font.Normal
-                                            elide: Text.ElideRight
-                                        }
-
-                                        MouseArea {
-                                            id: sPillMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: if (sPill.modelData) Pipewire.preferredDefaultAudioSink = sPill.modelData
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // =====================================================
-                    // 3. WI-FI — LIVE SWEEPING RADAR DISH + SIGNAL DECK
-                    // =====================================================
-                    Item {
-                        id: wifiView
-                        readonly property bool active: hc.mode === "wifi"
-                        anchors.fill: parent
-                        opacity: active ? 1.0 : 0.0
-                        visible: opacity > 0.01
-                        enabled: active
-                        transform: Translate {
-                            x: wifiView.active ? 0 : (-14 * hc.slideDir)
-                            Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
-                        }
-                        Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-
-                        // Left Radar Instrument Stage (134px)
-                        Rectangle {
-                            id: wifiLeft
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: 134
-                            color: hc.stageTint
-
-                            // Soft ambient signal glow
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 108; height: 108; radius: 54
-                                color: hc.accentColor
-                                opacity: hc.liveNet.connected ? 0.12 : 0.03
-                                Behavior on opacity { NumberAnimation { duration: 260 } }
-                            }
-
-                            // Concentric radar dish + rotating live sweep beam
-                            Item {
-                                anchors.centerIn: parent
-                                anchors.verticalCenterOffset: -6
-                                width: 92
-                                height: 92
-
-                                // Outer precision radar rings
-                                Repeater {
-                                    model: [90, 68, 46, 24]
-                                    delegate: Rectangle {
-                                        required property int modelData
-                                        required property int index
-                                        readonly property int thresh: (3 - index) * 25 + 10
-                                        readonly property bool lit: hc.liveNet.connected && hc.liveNet.signal >= thresh
-                                        anchors.centerIn: parent
-                                        width: modelData; height: modelData; radius: modelData / 2
-                                        color: "transparent"
-                                        border.width: lit ? 1.4 : 1
-                                        border.color: lit ? hc.accentColor : "#1AFFFFFF"
-                                        opacity: lit ? (0.40 + (3 - index) * 0.14) : 0.65
-                                    }
-                                }
-
-                                // Crosshair hairline axes
-                                Rectangle { anchors.centerIn: parent; width: 88; height: 1; color: "#10FFFFFF" }
-                                Rectangle { anchors.centerIn: parent; width: 1; height: 88; color: "#10FFFFFF" }
-
-                                // Live sweeping radar beam (runs gently only while wifi card is visible & connected)
-                                Canvas {
-                                    id: sweepBeam
-                                    anchors.fill: parent
-                                    visible: hc.liveNet.connected
-                                    antialiasing: true
-
-                                    property color colAccent: hc.accentColor
-                                    onColAccentChanged: requestPaint()
-                                    Component.onCompleted: requestPaint()
-
-                                    onPaint: {
-                                        var ctx = getContext("2d");
-                                        ctx.clearRect(0, 0, width, height);
-                                        var cx = width / 2, cy = height / 2;
-                                        ctx.beginPath();
-                                        ctx.moveTo(cx, cy);
-                                        ctx.arc(cx, cy, 43, -Math.PI * 0.68, -Math.PI * 0.48, false);
-                                        ctx.closePath();
-                                        ctx.fillStyle = String(colAccent);
-                                        ctx.globalAlpha = 0.22;
-                                        ctx.fill();
-
-                                        ctx.globalAlpha = 0.85;
-                                        ctx.beginPath();
-                                        ctx.moveTo(cx, cy);
-                                        ctx.lineTo(cx + Math.cos(-Math.PI * 0.48) * 43, cy + Math.sin(-Math.PI * 0.48) * 43);
-                                        ctx.lineWidth = 1.5;
-                                        ctx.strokeStyle = String(colAccent);
-                                        ctx.stroke();
-                                    }
-
-                                    RotationAnimation on rotation {
-                                        from: 0
-                                        to: 360
-                                        duration: 4200
-                                        loops: Animation.Infinite
-                                        running: hc.mounted && !hc.closing && wifiView.active && hc.liveNet.connected
-                                    }
-                                }
-
-                                // Center core emitter node
-                                Rectangle {
-                                    anchors.centerIn: parent
-                                    width: 10; height: 10; radius: 5
-                                    color: hc.liveNet.connected ? hc.accentColor : "#36FFFFFF"
-                                    border.width: 2; border.color: hc.stageTint
-                                }
-                            }
-
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 10
-                                text: hc.liveNet.connected
-                                    ? (hc.liveNet.kind === "wired" ? "WIRED" : (hc.liveNet.signal + "% SIGNAL"))
-                                    : (Networking.wifiEnabled ? "SCANNING" : "RADIO OFF")
-                                color: hc.liveNet.connected ? hc.textSub : hc.textMuted
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 0.6
-                            }
-                        }
-
-                        Rectangle { anchors.left: wifiLeft.right; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 1; color: hc.ruleColor }
-
-                        // Right Clean Network Deck
-                        ColumnLayout {
-                            anchors.left: wifiLeft.right
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.margins: 14
-                            spacing: 10
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 1
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: hc.liveNet.ssid
-                                        color: hc.textPrimary
-                                        font.family: "IBM Plex Sans"
-                                        font.pixelSize: 14
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        text: hc.liveNet.connected
-                                            ? (hc.liveNet.kind === "wired" ? "Gigabit Ethernet" : (hc.signalQuality(hc.liveNet.signal) + (hc.netBand !== "" ? (" · " + hc.netBand) : "")))
-                                            : (Networking.wifiEnabled ? "Not connected" : "Wi-Fi disabled")
-                                        color: hc.liveNet.connected ? hc.accentColor : hc.textMuted
-                                        font.family: "Inter"
-                                        font.pixelSize: 11
-                                    }
-                                }
-
-                                // Hardware radio toggle
-                                Rectangle {
-                                    Layout.preferredWidth: 36
-                                    Layout.preferredHeight: 20
-                                    radius: 10
-                                    color: Networking.wifiEnabled ? hc.accentColor : "#22FFFFFF"
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        x: Networking.wifiEnabled ? (parent.width - width - 3) : 3
-                                        width: 14; height: 14; radius: 7
-                                        color: Networking.wifiEnabled ? hc.fgOnAccent : "#c8c4bc"
-                                        Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
-                                    }
-                                }
-                            }
-
-                            // 16-segment live signal bar
-                            Row {
-                                Layout.fillWidth: true
-                                spacing: 3
-
-                                Repeater {
-                                    model: 16
-                                    delegate: Rectangle {
-                                        required property int index
-                                        readonly property bool lit: hc.liveNet.connected && hc.liveNet.signal >= Math.round((index + 1) * (100.0 / 16.0) - 3)
-                                        width: Math.max(4, Math.floor((parent.width - 15 * 3) / 16))
-                                        height: 5
-                                        radius: 2
-                                        color: lit ? hc.accentColor : "#18FFFFFF"
-                                        opacity: lit ? (0.65 + 0.35 * (index / 15.0)) : 1.0
-                                        Behavior on color { ColorAnimation { duration: 120 } }
-                                    }
-                                }
-                            }
-
-                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: hc.ruleColor }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 5
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Text { text: "Address"; color: hc.textMuted; font.family: "Inter"; font.pixelSize: 11 }
-                                    Item { Layout.fillWidth: true }
-                                    Text {
-                                        text: hc.liveNet.connected ? hc.netIp : "—"
-                                        color: hc.textPrimary
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                    }
-                                }
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Text { text: "Link"; color: hc.textMuted; font.family: "Inter"; font.pixelSize: 11 }
-                                    Item { Layout.fillWidth: true }
-                                    Text {
-                                        text: hc.liveNet.connected ? (hc.liveNet.kind === "wired" ? "1000 Mb/s" : hc.netRate) : "Offline"
-                                        color: hc.textSub
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
-                                    }
-                                }
-                            }
-
-                            Item { Layout.fillHeight: true }
-                        }
-                    }
-
-                    // =====================================================
-                    // 4. BATTERY — 24-SEGMENT ILLUMINATED CORE + SLIDING ROCKER
-                    // =====================================================
-                    Item {
-                        id: batView
-                        readonly property bool active: hc.mode === "battery"
-                        anchors.fill: parent
-                        opacity: active ? 1.0 : 0.0
-                        visible: opacity > 0.01
-                        enabled: active
-                        transform: Translate {
-                            x: batView.active ? 0 : (-14 * hc.slideDir)
-                            Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
-                        }
-                        Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-
-                        readonly property bool crit: !hc.batCharging && hc.batPct >= 0 && hc.batPct <= 15
-                        readonly property bool warn: !hc.batCharging && hc.batPct > 15 && hc.batPct <= 25
-                        readonly property color tint: crit ? "#e0524c" : (hc.batCharging ? "#8ec47a" : (warn ? "#e5b567" : hc.accentColor))
-                        readonly property int profileIdx: hc.powerProfile === "power-saver" ? 0 : (hc.powerProfile === "performance" ? 2 : 1)
-
-                        // Left 24-Segment Illuminated Power Core (134px)
-                        Rectangle {
-                            id: batLeft
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            width: 134
-                            color: hc.stageTint
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 114; height: 114; radius: 57
-                                color: batView.tint
-                                opacity: 0.11
-                                Behavior on color { ColorAnimation { duration: 240 } }
-                            }
-
-                            Canvas {
-                                id: batCanvas
-                                anchors.centerIn: parent
-                                width: 112
-                                height: 112
-                                antialiasing: true
-
-                                property real pct: Math.max(0, Math.min(100, hc.batPct)) / 100.0
-                                property color gaugeCol: batView.tint
-                                onPctChanged: requestPaint()
-                                onGaugeColChanged: requestPaint()
-                                Component.onCompleted: requestPaint()
-
-                                onPaint: {
-                                    var ctx = getContext("2d");
-                                    ctx.clearRect(0, 0, width, height);
-                                    var cx = width / 2, cy = height / 2;
-                                    var segs = 24;
-                                    var startA = Math.PI * 0.75;
-                                    var sweep = Math.PI * 1.5;
-                                    var litCount = Math.round(pct * segs);
-
-                                    for (var i = 0; i < segs; i++) {
-                                        var a = startA + sweep * (i / (segs - 1));
-                                        var lit = i < litCount;
-                                        var r0 = 38;
-                                        var r1 = (i % 6 === 0) ? 50 : 48;
-                                        ctx.beginPath();
-                                        ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-                                        ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-                                        ctx.lineWidth = 3.0;
-                                        ctx.lineCap = "round";
-                                        ctx.strokeStyle = lit ? String(gaugeCol) : "rgba(255,255,255,0.11)";
-                                        ctx.stroke();
-                                    }
-                                }
-                            }
-
-                            // Brushed Metallic Core Hub
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 64; height: 64; radius: 32
-                                color: "#111115"
-                                border.width: 1; border.color: "#1EFFFFFF"
-
-                                Rectangle {
-                                    anchors.fill: parent; radius: 32
-                                    gradient: Gradient {
-                                        GradientStop { position: 0.0; color: "#1AFFFFFF" }
-                                        GradientStop { position: 0.5; color: "transparent" }
-                                        GradientStop { position: 1.0; color: "#12000000" }
-                                    }
-                                }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 0
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: hc.batPct >= 0 ? (hc.batPct + "%") : "—"
-                                        color: hc.textPrimary
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 17
-                                        font.bold: true
-                                    }
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: hc.batCharging ? "󰂄 AC" : "CELL"
-                                        color: batView.tint
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 8
-                                        font.bold: true
-                                    }
-                                }
-                            }
-                        }
-
-                        Rectangle { anchors.left: batLeft.right; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 1; color: hc.ruleColor }
-
-                        // Right Power Ledger + Smooth Sliding-Thumb Hardware Rocker
-                        ColumnLayout {
-                            anchors.left: batLeft.right
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.margins: 14
-                            spacing: 10
 
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 1
 
                                 Text {
-                                    text: hc.batFull ? "Fully Charged" : (hc.batCharging ? "Charging" : "On Battery")
+                                    Layout.fillWidth: true
+                                    text: hc.cleanSinkName(hc.defaultSink)
                                     color: hc.textPrimary
-                                    font.family: "IBM Plex Sans"
-                                    font.pixelSize: 14
+                                    font.family: "Inter"
+                                    font.pixelSize: 13.5
                                     font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
                                 }
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: hc.batEtaText
-                                    color: batView.tint
+                                    text: hc.sinkKind(hc.defaultSink) + (hc.volMuted ? " · Muted" : "")
+                                    color: hc.volMuted ? "#e56b64" : hc.textMuted
                                     font.family: "Inter"
                                     font.pixelSize: 11
-                                    elide: Text.ElideRight
                                 }
                             }
 
-                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: hc.ruleColor }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 14
-
-                                Column {
-                                    spacing: 1
-                                    Text { text: "Draw"; color: hc.textMuted; font.family: "Inter"; font.pixelSize: 10 }
-                                    Text { text: hc.batWatts; color: hc.textPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true }
-                                }
-
-                                Column {
-                                    spacing: 1
-                                    Text { text: "Health"; color: hc.textMuted; font.family: "Inter"; font.pixelSize: 10 }
-                                    Text { text: hc.batHealth; color: hc.textPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true }
-                                }
-
-                                Column {
-                                    spacing: 1
-                                    Text { text: hc.batExtraLabel; color: hc.textMuted; font.family: "Inter"; font.pixelSize: 10 }
-                                    Text { text: hc.batExtraVal; color: hc.textPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 12; font.bold: true }
-                                }
+                            Text {
+                                text: hc.volMuted ? "Muted" : (hc.volPct + "%")
+                                color: hc.volMuted ? hc.textMuted : hc.textPrimary
+                                font.family: "Inter"
+                                font.pixelSize: 16
+                                font.weight: Font.Bold
+                                font.features: ({ "tnum": 1 })
                             }
+                        }
 
-                            Item { Layout.fillHeight: true }
+                        // Lush Tactile Capsule Volume Slider (Exact 0–100%, Zero Extra Bars)
+                        ClippingRectangle {
+                            id: volTrack
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 36
+                            radius: hc.isSumi ? 4 : 18
+                            color: hc.tonalBg
 
-                            // Smooth Sliding-Thumb 3-Way Hardware Rocker
+                            readonly property real frac: Math.max(0.0, Math.min(1.0, hc.volPct / 100.0))
+
                             Rectangle {
-                                id: rockerTrack
-                                visible: hc.powerProfile !== ""
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 28
-                                radius: 7
-                                color: "#0DFFFFFF"
-                                border.width: 1
-                                border.color: hc.ruleColor
+                                id: volFill
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: volTrack.frac <= 0.005 ? 0 : Math.max(parent.height, Math.round(volTrack.width * volTrack.frac))
+                                radius: volTrack.radius
+                                color: hc.volMuted ? "#4AFFFFFF" : hc.accentColor
+                                opacity: hc.volMuted ? 0.35 : 1.0
 
-                                // Gliding active thumb pill
-                                Rectangle {
-                                    y: 2
-                                    height: parent.height - 4
-                                    width: Math.max(0, (parent.width - 4) / 3)
-                                    x: 2 + batView.profileIdx * width
-                                    radius: 5
-                                    color: hc.accentColor
-                                    Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
+                                Behavior on width {
+                                    NumberAnimation {
+                                        duration: hc.dragging ? 35 : 180
+                                        easing.type: Easing.OutCubic
+                                    }
                                 }
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on opacity { NumberAnimation { duration: 150 } }
 
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 2
-                                    spacing: 0
+                                // Subtle tactile vertical handle pill nestled inside active edge
+                                Rectangle {
+                                    visible: volFill.width >= 34
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 3
+                                    height: volDragMa.pressed ? 16 : 12
+                                    radius: 1.5
+                                    color: hc.fgOnAccent
+                                    opacity: hc.volMuted ? 0.5 : 0.72
+                                    Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                }
+                            }
 
-                                    Repeater {
-                                        model: [
-                                            { id: "power-saver", label: "Saver" },
-                                            { id: "balanced",    label: "Balanced" },
-                                            { id: "performance", label: "Perf" }
-                                        ]
+                            MouseArea {
+                                id: volDragMa
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                function applyX(mx) {
+                                    if (volTrack.width <= 0) return;
+                                    hc.setVol(Math.max(0.0, Math.min(1.0, mx / volTrack.width)));
+                                }
+                                onPressed: function(ev) { hc.dragging = true; applyX(ev.x); }
+                                onPositionChanged: function(ev) { if (pressed) applyX(ev.x); }
+                                onReleased: hc.dragging = false
+                                onWheel: function(w) {
+                                    hc.setVol((hc.volPct / 100.0) + (w.angleDelta.y > 0 ? 0.05 : -0.05));
+                                }
+                            }
+                        }
 
-                                        delegate: Item {
-                                            id: pSeg
-                                            required property var modelData
-                                            readonly property bool act: hc.powerProfile === modelData.id
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
+                        // Output Device Switcher (shown ONLY when 2+ output sinks exist)
+                        Rectangle {
+                            visible: audioView.sinks.length > 1
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: sinkCol.implicitHeight + 8
+                            radius: hc.trayRadius
+                            color: hc.tonalBg
+
+                            ColumnLayout {
+                                id: sinkCol
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                spacing: 2
+
+                                Repeater {
+                                    model: audioView.sinks
+                                    delegate: Rectangle {
+                                        id: sinkRow
+                                        required property var modelData
+                                        readonly property bool isAct: hc.defaultSink && modelData && hc.defaultSink.id === modelData.id
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 34
+                                        radius: hc.innerRadius
+                                        color: isAct
+                                            ? hc.accentSoft
+                                            : (sinkMa.containsMouse ? hc.tonalHover : "transparent")
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 8
 
                                             Text {
-                                                anchors.centerIn: parent
-                                                text: pSeg.modelData.label
-                                                color: pSeg.act ? hc.fgOnAccent : hc.textSub
-                                                font.family: "Inter"
-                                                font.pixelSize: 11
-                                                font.weight: pSeg.act ? Font.DemiBold : Font.Normal
-                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                text: hc.sinkKind(sinkRow.modelData) === "Bluetooth" ? "󰂯" : (hc.sinkKind(sinkRow.modelData) === "Display" ? "󰍹" : "󰕾")
+                                                color: sinkRow.isAct ? hc.accentColor : hc.textMuted
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 13
                                             }
 
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: hc.setPowerProfile(pSeg.modelData.id)
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: hc.cleanSinkName(sinkRow.modelData)
+                                                color: sinkRow.isAct ? hc.textPrimary : hc.textSub
+                                                font.family: "Inter"
+                                                font.pixelSize: 12
+                                                font.weight: sinkRow.isAct ? Font.DemiBold : Font.Normal
+                                                elide: Text.ElideRight
                                             }
+
+                                            Text {
+                                                visible: sinkRow.isAct
+                                                text: "󰄬"
+                                                color: hc.accentColor
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 13
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: sinkMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (sinkRow.modelData) Pipewire.preferredDefaultAudioSink = sinkRow.modelData
                                         }
                                     }
                                 }
@@ -1611,6 +1109,470 @@ Item {
                         }
                     }
                 }
+
+                // =====================================================
+                // 3. WI-FI (Clean Control Sheet + Live Network Switcher)
+                // =====================================================
+                Item {
+                    id: wifiView
+                    readonly property bool active: hc.mode === "wifi"
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: wifiCol.implicitHeight + 32
+                    opacity: active ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    enabled: active
+                    transform: Translate {
+                        x: wifiView.active ? 0 : (hc.modeOrder(hc.mode) > 2 ? -14 : 14)
+                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
+
+                    ColumnLayout {
+                        id: wifiCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 16
+                        spacing: 12
+
+                        // Header: Icon Squircle + SSID + Tactile Pill Toggle
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            Rectangle {
+                                Layout.preferredWidth: 38
+                                Layout.preferredHeight: 38
+                                radius: hc.isSumi ? 4 : 13
+                                color: hc.liveNet.connected ? hc.accentSoft : hc.tonalBg
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: hc.liveNet.kind === "wired"
+                                        ? "󰈀"
+                                        : (hc.liveNet.connected ? hc.netSignalIcon(hc.liveNet.signal) : "󰤭")
+                                    color: hc.liveNet.connected ? hc.accentColor : hc.textMuted
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 16
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: hc.liveNet.ssid
+                                    color: hc.textPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 13.5
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: {
+                                        if (!hc.liveNet.connected)
+                                            return Networking.wifiEnabled ? "Not connected" : "Radio off";
+                                        if (hc.liveNet.kind === "wired")
+                                            return "Ethernet · Connected";
+                                        var band = hc.netBand !== "" ? (hc.netBand + " · ") : "";
+                                        return band + hc.liveNet.signal + "% · " + hc.signalQuality(hc.liveNet.signal);
+                                    }
+                                    color: hc.liveNet.connected ? hc.textSub : hc.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            // Smooth M3-style tactile toggle switch
+                            Rectangle {
+                                Layout.preferredWidth: 44
+                                Layout.preferredHeight: 24
+                                radius: 12
+                                color: Networking.wifiEnabled ? hc.accentColor : hc.tonalHover
+                                Behavior on color { ColorAnimation { duration: 160 } }
+
+                                Rectangle {
+                                    y: 3
+                                    width: wifiToggleMa.pressed ? 21 : 18
+                                    height: 18
+                                    radius: 9
+                                    x: Networking.wifiEnabled ? (parent.width - width - 3) : 3
+                                    color: Networking.wifiEnabled ? hc.fgOnAccent : hc.textSub
+                                    Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
+                                    Behavior on width { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                }
+
+                                MouseArea {
+                                    id: wifiToggleMa
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+                                }
+                            }
+                        }
+
+                        // Quiet IP + Link Rate Pill (only when connected)
+                        Rectangle {
+                            visible: hc.liveNet.connected
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 32
+                            radius: hc.innerRadius
+                            color: hc.tonalBg
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 8
+
+                                Text {
+                                    text: hc.netIp
+                                    color: hc.textSub
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                Text {
+                                    text: hc.liveNet.kind === "wired" ? "1000 Mb/s" : hc.netRate
+                                    color: hc.textMuted
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                }
+                            }
+                        }
+
+                        // Live Nearby & Saved Networks (One-Click Connect/Disconnect)
+                        Rectangle {
+                            visible: Networking.wifiEnabled && hc.topNetworks.length > 0
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: netListCol.implicitHeight + 8
+                            radius: hc.trayRadius
+                            color: hc.tonalBg
+
+                            ColumnLayout {
+                                id: netListCol
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                spacing: 2
+
+                                Repeater {
+                                    model: hc.topNetworks
+                                    delegate: Rectangle {
+                                        id: netRow
+                                        required property var modelData
+                                        readonly property bool isConn: !!modelData && modelData.connected
+                                        readonly property bool isBusy: !!modelData && (modelData.state === ConnectionState.Connecting || modelData.state === ConnectionState.Disconnecting)
+                                        readonly property bool canClick: !!modelData && (isConn || modelData.known || !hc.netIsSecured(modelData))
+                                        readonly property int pct: hc.netSignalPct(modelData)
+
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 36
+                                        radius: hc.innerRadius
+                                        color: isConn
+                                            ? hc.accentSoft
+                                            : (netRowMa.containsMouse && canClick ? hc.tonalHover : "transparent")
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 8
+
+                                            Text {
+                                                text: hc.netSignalIcon(netRow.pct)
+                                                color: netRow.isConn ? hc.accentColor : hc.textSub
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 14
+                                            }
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: netRow.modelData ? netRow.modelData.name : ""
+                                                color: netRow.isConn ? hc.textPrimary : hc.textSub
+                                                font.family: "Inter"
+                                                font.pixelSize: 12
+                                                font.weight: netRow.isConn ? Font.DemiBold : Font.Normal
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Text {
+                                                visible: !netRow.isConn && hc.netIsSecured(netRow.modelData)
+                                                text: "󰌾"
+                                                color: hc.textMuted
+                                                opacity: 0.7
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 10
+                                            }
+
+                                            Text {
+                                                text: {
+                                                    if (netRow.isBusy) return "…";
+                                                    if (netRow.isConn) return "󰄬";
+                                                    if (netRow.modelData && netRow.modelData.known) return "Saved";
+                                                    return netRow.pct + "%";
+                                                }
+                                                color: netRow.isConn ? hc.accentColor : hc.textMuted
+                                                font.family: netRow.isConn ? "JetBrainsMono Nerd Font" : "Inter"
+                                                font.pixelSize: netRow.isConn ? 13 : 10.5
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: netRowMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: netRow.canClick ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                            onClicked: hc.activateWifiNetwork(netRow.modelData)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =====================================================
+                // 4. BATTERY (Sculpted Charge Pill + Tactile Profile Tiles)
+                // =====================================================
+                Item {
+                    id: batView
+                    readonly property bool active: hc.mode === "battery"
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: batCol.implicitHeight + 32
+                    opacity: active ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    enabled: active
+                    transform: Translate {
+                        x: batView.active ? 0 : 14
+                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
+
+                    readonly property int activeProfIdx: {
+                        if (hc.powerProfile === "power-saver") return 0;
+                        if (hc.powerProfile === "performance") return 2;
+                        return 1;
+                    }
+
+                    ColumnLayout {
+                        id: batCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 16
+                        spacing: 12
+
+                        // Header: Crisp Percentage + Status/ETA + Subtle Wattage Pill
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            RowLayout {
+                                spacing: 4
+                                Text {
+                                    text: hc.batPct >= 0 ? (hc.batPct + "%") : "—"
+                                    color: hc.textPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 26
+                                    font.weight: Font.Bold
+                                    font.features: ({ "tnum": 1 })
+                                }
+                                Text {
+                                    visible: hc.batCharging
+                                    text: "󱐋"
+                                    color: "#8ec47a"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 15
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: hc.batFull ? "Fully Charged" : (hc.batCharging ? "Charging" : "On Battery")
+                                    color: hc.batCharging ? "#8ec47a" : hc.textPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 12.5
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: hc.batEtaText
+                                    color: hc.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Rectangle {
+                                visible: hc.batWatts !== "—"
+                                Layout.preferredWidth: wattTxt.implicitWidth + 16
+                                Layout.preferredHeight: 24
+                                radius: hc.isSumi ? 4 : 12
+                                color: hc.tonalBg
+
+                                Text {
+                                    id: wattTxt
+                                    anchors.centerIn: parent
+                                    text: hc.batWatts
+                                    color: hc.textSub
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 10.5
+                                }
+                            }
+                        }
+
+                        // Sculpted Horizontal Energy Bar (Clean Capsule, Zero Ticks)
+                        ClippingRectangle {
+                            id: batTrack
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 10
+                            radius: hc.isSumi ? 2 : 5
+                            color: hc.tonalBg
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: hc.batPct >= 0 ? Math.max(parent.height, Math.round(batTrack.width * Math.min(1.0, hc.batPct / 100.0))) : 0
+                                radius: batTrack.radius
+                                color: hc.batFillColor
+                                Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutExpo } }
+                                Behavior on color { ColorAnimation { duration: 180 } }
+                            }
+                        }
+
+                        // Quiet Health & Cycles Inline Row
+                        RowLayout {
+                            visible: hc.batHealth !== "—" || hc.batExtraVal !== "—"
+                            Layout.fillWidth: true
+
+                            Text {
+                                text: "Health " + hc.batHealth
+                                color: hc.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 11
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Text {
+                                text: hc.batExtraLabel + " " + hc.batExtraVal
+                                color: hc.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 11
+                            }
+                        }
+
+                        // Tactile Power Profile Tray (Sliding Accent Pill + 3 Icon Tiles)
+                        Rectangle {
+                            id: profTray
+                            visible: hc.powerProfile !== ""
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 58
+                            radius: hc.trayRadius
+                            color: hc.tonalBg
+
+                            readonly property real segW: (width - 8) / 3.0
+
+                            // Fluid spring-sliding accent tile
+                            Rectangle {
+                                y: 4
+                                x: 4 + batView.activeProfIdx * profTray.segW
+                                width: profTray.segW
+                                height: profTray.height - 8
+                                radius: hc.innerRadius
+                                color: hc.accentColor
+                                Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+                                Behavior on color { ColorAnimation { duration: 160 } }
+                            }
+
+                            Row {
+                                anchors.fill: parent
+                                anchors.margins: 4
+
+                                Repeater {
+                                    model: [
+                                        { id: "power-saver", label: "Saver", ico: "󰌪" },
+                                        { id: "balanced", label: "Balanced", ico: "󰾅" },
+                                        { id: "performance", label: "Perf", ico: "󰓅" }
+                                    ]
+                                    delegate: Item {
+                                        id: pTile
+                                        required property var modelData
+                                        readonly property bool act: hc.powerProfile === modelData.id
+                                        width: profTray.segW
+                                        height: profTray.height - 8
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: hc.innerRadius
+                                            color: (!pTile.act && pTileMa.containsMouse) ? hc.tonalHover : "transparent"
+                                            Behavior on color { ColorAnimation { duration: 110 } }
+                                        }
+
+                                        Column {
+                                            anchors.centerIn: parent
+                                            spacing: 3
+                                            scale: pTileMa.pressed ? 0.94 : 1.0
+                                            Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: pTile.modelData.ico
+                                                color: pTile.act ? hc.fgOnAccent : (pTileMa.containsMouse ? hc.textPrimary : hc.textSub)
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 15
+                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                            }
+
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                text: pTile.modelData.label
+                                                color: pTile.act ? hc.fgOnAccent : (pTileMa.containsMouse ? hc.textPrimary : hc.textMuted)
+                                                font.family: "Inter"
+                                                font.pixelSize: 10.5
+                                                font.weight: pTile.act ? Font.DemiBold : Font.Medium
+                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: pTileMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: hc.setPowerProfile(pTile.modelData.id)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             }
         }
     }
