@@ -37,6 +37,7 @@ Item {
         if (themeId === "matcha") return "#F4090C0A";
         if (themeId === "terracotta") return "#F50A0807";
         if (themeId === "yozakura") return "#F20E0B10";
+        if (themeId === "saffron") return "#F40B0A07";
         return "#F20A0A0D";
     }
 

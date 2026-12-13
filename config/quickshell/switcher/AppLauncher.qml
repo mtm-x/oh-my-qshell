@@ -613,6 +613,7 @@ Item {
                         if (lp.themeId === "matcha") return matchaView;
                         if (lp.themeId === "terracotta") return terracottaView;
                         if (lp.themeId === "yozakura") return yozakuraView;
+                        if (lp.themeId === "saffron") return saffronView;
                         return sumiView;
                     }
                 }
@@ -2604,6 +2605,381 @@ Item {
                                             cursorShape: Qt.PointingHandCursor
                                             onEntered: lp.selectedIdx = index
                                             onClicked: function(ev) { lp.activateItem(modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =========================================================
+                // 08. SAFFRON — Top-Docked Obsidian Command Crown & 2-Col Grid
+                // =========================================================
+                Component {
+                    id: saffronView
+
+                    Item {
+                        anchors.fill: parent
+
+                        Rectangle {
+                            id: saffronCard
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top
+                            anchors.topMargin: 56
+                            width: Math.min(parent.width - 80, 720)
+                            height: Math.min(parent.height - 112, 468)
+                            radius: 20
+                            color: "#F50B0A07"
+                            border.width: 1
+                            border.color: "#1AF7F3E6"
+                            clip: true
+                            scale: 0.97
+                            opacity: 0
+
+                            Component.onCompleted: {
+                                scale = 1.0;
+                                opacity = 1.0;
+                                saffronInput.forceActiveFocus();
+                            }
+                            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
+                            Behavior on opacity { NumberAnimation { duration: 120 } }
+
+                            // Signature saffron crown top gradient edge
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: 36
+                                anchors.rightMargin: 36
+                                height: 2
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: "#00F4C430" }
+                                    GradientStop { position: 0.30; color: "#CCF4C430" }
+                                    GradientStop { position: 0.50; color: "#FFFDE68A" }
+                                    GradientStop { position: 0.70; color: "#CCF4C430" }
+                                    GradientStop { position: 1.0; color: "#00F4C430" }
+                                }
+                            }
+
+                            MouseArea { anchors.fill: parent }
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 16
+                                spacing: 12
+
+                                // Top Command Row: Search Bar + Segmented Mode Switcher
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 10
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 44
+                                        radius: 12
+                                        color: "#17150F"
+                                        border.width: 1
+                                        border.color: saffronInput.activeFocus ? "#f4c430" : "#1CF7F3E6"
+                                        Behavior on border.color { ColorAnimation { duration: 130 } }
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 12
+                                            spacing: 10
+
+                                            Rectangle {
+                                                Layout.preferredWidth: 26
+                                                Layout.preferredHeight: 26
+                                                radius: 8
+                                                color: "#f4c430"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "黄"
+                                                    color: "#0b0a07"
+                                                    font.family: "Noto Sans CJK JP"
+                                                    font.pixelSize: 13
+                                                    font.bold: true
+                                                }
+                                            }
+
+                                            TextInput {
+                                                id: saffronInput
+                                                Layout.fillWidth: true
+                                                color: "#f7f3e6"
+                                                selectionColor: "#f4c430"
+                                                selectedTextColor: "#0b0a07"
+                                                font.family: lp.uiFont
+                                                font.pixelSize: 14
+                                                clip: true
+                                                selectByMouse: true
+                                                Component.onCompleted: text = lp.query
+                                                Connections {
+                                                    target: lp
+                                                    function onQueryChanged() { if (saffronInput.text !== lp.query) saffronInput.text = lp.query; }
+                                                }
+                                                onTextChanged: if (lp.query !== text) { lp.query = text; lp.selectedIdx = 0; }
+                                                Keys.onPressed: function(ev) { lp.handleKey(ev, saffronInput, 2); }
+
+                                                Text {
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    visible: saffronInput.text === ""
+                                                    text: lp.effectiveMode === "windows" ? "Jump to window..." : (lp.effectiveMode === "run" ? "Run command..." : "Search applications...")
+                                                    color: "#7d7664"
+                                                    font.family: lp.uiFont
+                                                    font.pixelSize: 14
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                visible: lp.calcResult !== ""
+                                                Layout.preferredWidth: sCalcTxt.implicitWidth + 16
+                                                Layout.preferredHeight: 26
+                                                radius: 8
+                                                color: "#24F4C430"
+                                                border.width: 1
+                                                border.color: "#48F4C430"
+
+                                                Text {
+                                                    id: sCalcTxt
+                                                    anchors.centerIn: parent
+                                                    text: "= " + lp.calcResult
+                                                    color: "#fde68a"
+                                                    font.family: lp.monoFont
+                                                    font.pixelSize: 12
+                                                    font.weight: Font.DemiBold
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: lp.copyCalc()
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Segmented Mode Tray with Spring-Sliding Saffron Pill (240ms OutExpo)
+                                    Rectangle {
+                                        id: sModeTray
+                                        readonly property var modeList: [
+                                            { id: "apps", label: "Apps" },
+                                            { id: "windows", label: "Wins" },
+                                            { id: "run", label: "Run" }
+                                        ]
+                                        readonly property int activeIdx: lp.effectiveMode === "windows" ? 1 : (lp.effectiveMode === "run" ? 2 : 0)
+                                        readonly property int segW: 58
+
+                                        Layout.preferredWidth: segW * 3 + 6
+                                        Layout.preferredHeight: 44
+                                        radius: 12
+                                        color: "#17150F"
+                                        border.width: 1
+                                        border.color: "#16F7F3E6"
+
+                                        Rectangle {
+                                            x: 3 + sModeTray.activeIdx * sModeTray.segW
+                                            y: 3
+                                            width: sModeTray.segW
+                                            height: parent.height - 6
+                                            radius: 9
+                                            color: "#f4c430"
+                                            Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+                                        }
+
+                                        Row {
+                                            anchors.fill: parent
+                                            anchors.margins: 3
+
+                                            Repeater {
+                                                model: sModeTray.modeList
+
+                                                delegate: Item {
+                                                    required property var modelData
+                                                    required property int index
+                                                    readonly property bool isCur: index === sModeTray.activeIdx
+                                                    width: sModeTray.segW
+                                                    height: sModeTray.height - 6
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: modelData.label
+                                                        color: isCur ? "#0b0a07" : "#c9c1ad"
+                                                        font.family: lp.uiFont
+                                                        font.pixelSize: 12
+                                                        font.weight: isCur ? Font.DemiBold : Font.Medium
+                                                    }
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            lp.setMode(modelData.id);
+                                                            saffronInput.forceActiveFocus();
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // 2-Column Tactile App Grid
+                                GridView {
+                                    id: saffronGrid
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    model: lp.filteredItems
+                                    currentIndex: lp.selectedIdx
+                                    cellWidth: Math.floor((width - 10) / 2)
+                                    cellHeight: 56
+                                    clip: true
+                                    boundsBehavior: Flickable.StopAtBounds
+
+                                    Connections {
+                                        target: lp
+                                        function onKeyboardMoved() {
+                                            if (lp.selectedIdx >= 0) saffronGrid.positionViewAtIndex(lp.selectedIdx, GridView.Contain);
+                                        }
+                                    }
+                                    SlimScrollBar { target: saffronGrid }
+
+                                    delegate: Item {
+                                        id: sGridCell
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool isSel: index === lp.selectedIdx
+                                        width: saffronGrid.cellWidth
+                                        height: saffronGrid.cellHeight
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            anchors.margins: 3
+                                            radius: 12
+                                            color: sGridCell.isSel ? "#20F4C430" : (sCellMa.containsMouse ? "#17150F" : "transparent")
+                                            border.width: sGridCell.isSel ? 1 : 0
+                                            border.color: "#52F4C430"
+                                            Behavior on color { ColorAnimation { duration: 110 } }
+
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 12
+                                                spacing: 11
+
+                                                Rectangle {
+                                                    Layout.preferredWidth: 34
+                                                    Layout.preferredHeight: 34
+                                                    radius: 9
+                                                    color: sGridCell.isSel ? "#28F4C430" : "#17150F"
+                                                    border.width: 1
+                                                    border.color: sGridCell.isSel ? "#44F4C430" : "#12F7F3E6"
+
+                                                    IconImage {
+                                                        anchors.centerIn: parent
+                                                        visible: sGridCell.modelData.iconUrl !== ""
+                                                        source: sGridCell.modelData.iconUrl
+                                                        implicitSize: 22
+                                                        mipmap: true
+                                                    }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        visible: sGridCell.modelData.iconUrl === ""
+                                                        text: sGridCell.modelData.glyph || sGridCell.modelData.initial || "A"
+                                                        color: sGridCell.isSel ? "#fde68a" : "#c9c1ad"
+                                                        font.family: sGridCell.modelData.glyph ? lp.iconFont : lp.uiFont
+                                                        font.pixelSize: 13
+                                                        font.weight: Font.DemiBold
+                                                    }
+                                                }
+
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 1
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: sGridCell.modelData.name || ""
+                                                        color: sGridCell.isSel ? "#f7f3e6" : "#d8d1be"
+                                                        font.family: lp.uiFont
+                                                        font.pixelSize: 13
+                                                        font.weight: sGridCell.isSel ? Font.DemiBold : Font.Normal
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        visible: (sGridCell.modelData.subtitle || "") !== ""
+                                                        text: sGridCell.modelData.subtitle || ""
+                                                        color: sGridCell.isSel ? "#c9c1ad" : "#7d7664"
+                                                        font.family: lp.uiFont
+                                                        font.pixelSize: 11
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+
+                                                Text {
+                                                    visible: sGridCell.isSel
+                                                    text: "↵"
+                                                    color: "#f4c430"
+                                                    font.family: lp.monoFont
+                                                    font.pixelSize: 12
+                                                    font.bold: true
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                id: sCellMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onEntered: lp.selectedIdx = sGridCell.index
+                                                onClicked: function(ev) { lp.activateItem(sGridCell.modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Quiet Tonal Footer: Active Item Detail + Count
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 30
+                                    radius: 9
+                                    color: "#17150F"
+                                    border.width: 1
+                                    border.color: "#12F7F3E6"
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
+                                        spacing: 10
+
+                                        Rectangle {
+                                            Layout.preferredWidth: 6
+                                            Layout.preferredHeight: 6
+                                            radius: 3
+                                            color: "#f4c430"
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: lp.selectedItem ? ((lp.selectedItem.subtitle || lp.selectedItem.name || "")) : "No matching results"
+                                            color: "#c9c1ad"
+                                            font.family: lp.uiFont
+                                            font.pixelSize: 11
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            text: lp.filteredItems.length + (lp.filteredItems.length === 1 ? " item" : " items")
+                                            color: "#7d7664"
+                                            font.family: lp.monoFont
+                                            font.pixelSize: 11
                                         }
                                     }
                                 }

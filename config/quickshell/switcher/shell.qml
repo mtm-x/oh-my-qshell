@@ -121,6 +121,19 @@ ShellRoot {
             accent: "#dfa3b7",
             fg: "#f5eef2",
             swatches: ["#0e0b10", "#1e1624", "#f5eef2", "#dfa3b7"]
+        },
+        {
+            id: "saffron",
+            num: "08",
+            name: "Saffron",
+            jp: "黄",
+            style: "saffron",
+            barBg: "#0b0a07",
+            winBg: "#14120c",
+            winRadius: 10,
+            accent: "#f4c430",
+            fg: "#f7f3e6",
+            swatches: ["#0b0a07", "#17150f", "#fde68a", "#f4c430"]
         }
     ]
 
@@ -130,7 +143,20 @@ ShellRoot {
     property string transitionMark: ""
 
     function applyThemePreset(id) {
-        if (id === "terracotta") {
+        if (id === "saffron") {
+            root.activeThemeId = "saffron";
+            root.themeAccent = "#f4c430";
+            root.themeAccentAlt = "#8c6b14";
+            root.themeAccentAura = "#34f4c430";
+            root.themeAccentPill = "#EBf4c430";
+            root.themeFgOnAccent = "#0b0a07";
+            root.themeBg = "#EC0B0A07";
+            root.themeCardBg = "#FF14120C";
+            root.themeCardIdleBg = "#CC0F0D09";
+            root.themeBorder = "#2EF4C430";
+            root.themeOsdTop = 48;
+            root.themeRadius = 12;
+        } else if (id === "terracotta") {
             root.activeThemeId = "terracotta";
             root.themeAccent = "#e05a33";
             root.themeAccentAlt = "#8a3319";
@@ -292,6 +318,7 @@ ShellRoot {
         else if (id === "matcha") defaultMark = "茶";
         else if (id === "terracotta") defaultMark = "陶";
         else if (id === "yozakura") defaultMark = "桜";
+        else if (id === "saffron") defaultMark = "黄";
         root.transitionMark = mark || defaultMark;
         root.transitionClosing = false;
         root.transitionActive = true;
@@ -503,7 +530,8 @@ ShellRoot {
         }
 
         function toggleBar(): void {
-            if (terracottaBarLoader.item) terracottaBarLoader.item.toggleBar();
+            if (saffronBarLoader.item) saffronBarLoader.item.toggleBar();
+            else if (terracottaBarLoader.item) terracottaBarLoader.item.toggleBar();
             else if (yozakuraBarLoader.item) yozakuraBarLoader.item.toggleBar();
             else if (kintsugiBarLoader.item) kintsugiBarLoader.item.toggleBar();
             else if (nordicBarLoader.item) nordicBarLoader.item.toggleBar();
@@ -747,7 +775,46 @@ ShellRoot {
         }
     }
 
-    // Hover Media Quick-Controls Dropdown (LazyLoaded = 0 KB idle RAM, shared across all 7 themes)
+    // Theme 8: Saffron Recessed Top Crown Bar (LazyLoaded — 0 KB when inactive)
+    LazyLoader {
+        id: saffronBarLoader
+        active: root.activeThemeId === "saffron"
+
+        SaffronBar {
+            unreadCount: notifyCenter.history.length
+            dndActive: notifyCenter.dnd
+            noPopupsActive: notifyCenter.noPopups
+            caffeineActive: root.caffeineActive
+            onToggleCaffeine: root.toggleCaffeine()
+            focusLabel: focusPanel.barLabel
+            focusRunning: focusPanel.running
+            onToggleFocus: focusPanel.toggle()
+            onToggleFocusRun: focusPanel.toggleRun()
+            onToggleNotifications: notifyCenter.toggleDrawer()
+            onToggleDnd: notifyCenter.toggleDnd()
+            onToggleAudio: audioPanel.toggle()
+            onToggleWifi: wifiPanel.toggle()
+            onToggleClock: clockOverlay.toggle()
+            onToggleMusic: {
+                musicProc.running = false;
+                musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
+                musicProc.running = true;
+            }
+            onOpenThemePicker: root.openThemePicker()
+            onToggleTheme: {
+                switchThemeProc.running = false;
+                switchThemeProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/theme-switch.sh\" --toggle"];
+                switchThemeProc.running = true;
+            }
+            onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
+            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
+            onMediaHoverExit: mediaPopup.leaveBar()
+            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
+            onWidgetHoverExit: barHoverCard.leaveItem()
+        }
+    }
+
+    // Hover Media Quick-Controls Dropdown (LazyLoaded = 0 KB idle RAM, shared across all 8 themes)
     MediaPopup {
         id: mediaPopup
         themeId: root.activeThemeId
@@ -1595,6 +1662,12 @@ ShellRoot {
                 Keys.onRightPressed: {
                     root.pickerIndex = (root.pickerIndex + 1) % root.themeCatalog.length;
                 }
+                Keys.onUpPressed: {
+                    root.pickerIndex = (root.pickerIndex - 4 + root.themeCatalog.length) % root.themeCatalog.length;
+                }
+                Keys.onDownPressed: {
+                    root.pickerIndex = (root.pickerIndex + 4) % root.themeCatalog.length;
+                }
                 Keys.onTabPressed: {
                     root.pickerIndex = (root.pickerIndex + 1) % root.themeCatalog.length;
                 }
@@ -1608,6 +1681,12 @@ ShellRoot {
                     } else if (ev.key === Qt.Key_L) {
                         root.pickerIndex = (root.pickerIndex + 1) % root.themeCatalog.length;
                         ev.accepted = true;
+                    } else if (ev.key === Qt.Key_K) {
+                        root.pickerIndex = (root.pickerIndex - 4 + root.themeCatalog.length) % root.themeCatalog.length;
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_J) {
+                        root.pickerIndex = (root.pickerIndex + 4) % root.themeCatalog.length;
+                        ev.accepted = true;
                     } else if (ev.key === Qt.Key_Space) {
                         root.selectThemeFromPicker(root.pickerIndex);
                         ev.accepted = true;
@@ -1618,6 +1697,7 @@ ShellRoot {
                     else if (ev.key === Qt.Key_5) { root.selectThemeFromPicker(4); ev.accepted = true; }
                     else if (ev.key === Qt.Key_6) { root.selectThemeFromPicker(5); ev.accepted = true; }
                     else if (ev.key === Qt.Key_7) { root.selectThemeFromPicker(6); ev.accepted = true; }
+                    else if (ev.key === Qt.Key_8) { root.selectThemeFromPicker(7); ev.accepted = true; }
                 }
 
                 // Dimmed click-outside scrim
@@ -1631,12 +1711,12 @@ ShellRoot {
                     }
                 }
 
-                // Centered Visual Theme Deck (pure cards, zero hint slop)
+                // Centered Visual Theme Deck (4x2 gallery grid — pure cards, zero hint slop)
                 Rectangle {
                     id: pickerDeck
                     anchors.centerIn: parent
-                    width: Math.min(pickerWin.width - 64, 1680)
-                    height: 248
+                    width: Math.min(pickerWin.width - 80, 1140)
+                    height: 468
                     radius: 16
                     color: "#E80A0A0D"
                     border.width: 1
@@ -1652,11 +1732,13 @@ ShellRoot {
                         anchors.fill: parent
                     }
 
-                    // Side-by-side miniature desktop preview cards
-                    RowLayout {
+                    // 4x2 miniature desktop preview cards
+                    GridLayout {
                         anchors.fill: parent
                         anchors.margins: 14
-                        spacing: 12
+                        columns: 4
+                        columnSpacing: 12
+                        rowSpacing: 12
 
                             Repeater {
                                 model: root.themeCatalog
@@ -2347,6 +2429,136 @@ ShellRoot {
                                                         color: "#B80E0B10"
                                                         border.width: 1
                                                         border.color: "#22DFA3B7"
+                                                    }
+                                                }
+                                            }
+
+                                            // Theme 8 (Saffron: charcoal obsidian + flush top-edge crown & recessed wings)
+                                            Item {
+                                                anchors.fill: parent
+                                                visible: modelData.style === "saffron"
+
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    color: "#0b0a07"
+                                                }
+
+                                                // Subtle sunlit saffron top ambient wash
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    gradient: Gradient {
+                                                        orientation: Gradient.Vertical
+                                                        GradientStop { position: 0.0; color: "#1AF4C430" }
+                                                        GradientStop { position: 0.42; color: "#000B0A07" }
+                                                        GradientStop { position: 1.0; color: "#140B0A07" }
+                                                    }
+                                                }
+
+                                                // Flush Top-Edge Recessed Crown + Wings
+                                                Item {
+                                                    anchors.top: parent.top
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    height: 17
+
+                                                    // Left Wing
+                                                    Rectangle {
+                                                        anchors.top: parent.top
+                                                        anchors.left: parent.left
+                                                        width: 52; height: 14
+                                                        topLeftRadius: 0; topRightRadius: 0
+                                                        bottomLeftRadius: 6; bottomRightRadius: 6
+                                                        color: "#14120c"
+                                                        border.width: 1; border.color: "#22F7F3E6"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 3
+                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#f4c430" }
+                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#30F4C430" }
+                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#1EF7F3E6" }
+                                                        }
+                                                    }
+
+                                                    // Center Crown Notch with 2px saffron top crest
+                                                    Rectangle {
+                                                        anchors.top: parent.top
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 56; height: 17
+                                                        topLeftRadius: 0; topRightRadius: 0
+                                                        bottomLeftRadius: 7; bottomRightRadius: 7
+                                                        color: "#14120c"
+                                                        border.width: 1; border.color: "#44F4C430"
+
+                                                        Rectangle {
+                                                            anchors.top: parent.top
+                                                            anchors.left: parent.left
+                                                            anchors.right: parent.right
+                                                            anchors.leftMargin: 6
+                                                            anchors.rightMargin: 6
+                                                            height: 2
+                                                            color: "#f4c430"
+                                                        }
+
+                                                        Row {
+                                                            anchors.centerIn: parent
+                                                            anchors.verticalCenterOffset: 1
+                                                            spacing: 4
+                                                            Rectangle { width: 14; height: 4; radius: 2; color: "#f7f3e6"; anchors.verticalCenter: parent.verticalCenter }
+                                                            Rectangle { width: 16; height: 6; radius: 3; color: "#28F4C430"; anchors.verticalCenter: parent.verticalCenter }
+                                                        }
+                                                    }
+
+                                                    // Right Telemetry Wing
+                                                    Rectangle {
+                                                        anchors.top: parent.top
+                                                        anchors.right: parent.right
+                                                        width: 46; height: 14
+                                                        topLeftRadius: 0; topRightRadius: 0
+                                                        bottomLeftRadius: 6; bottomRightRadius: 6
+                                                        color: "#14120c"
+                                                        border.width: 1; border.color: "#22F7F3E6"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 4
+                                                            Rectangle { width: 16; height: 6; radius: 3; color: "#17150f"; border.width: 1; border.color: "#22F7F3E6" }
+                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#f4c430" }
+                                                        }
+                                                    }
+                                                }
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.topMargin: 25
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    anchors.bottomMargin: 8
+                                                    spacing: 6
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 108
+                                                        radius: 7
+                                                        color: "#14120c"
+                                                        border.width: 1
+                                                        border.color: "#99f4c430"
+
+                                                        Rectangle { x: 8; y: 10; width: 22; height: 2; radius: 1; color: "#f4c430" }
+                                                        Rectangle { x: 8; y: 17; width: 46; height: 4; radius: 2; color: "#f7f3e6" }
+                                                        Rectangle { x: 8; y: 26; width: 64; height: 3; radius: 1; color: "#44fde68a" }
+                                                        Rectangle { x: 8; y: 34; width: 44; height: 3; radius: 1; color: "#24f7f3e6" }
+                                                    }
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 70
+                                                        radius: 7
+                                                        color: "#110f0a"
+                                                        border.width: 1
+                                                        border.color: "#1AF7F3E6"
                                                     }
                                                 }
                                             }

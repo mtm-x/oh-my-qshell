@@ -33,7 +33,7 @@ get_current() {
 
 list_theme_ids() {
     local dir id
-    for preferred in sumi-ink monolith kintsugi nordic matcha terracotta yozakura; do
+    for preferred in sumi-ink monolith kintsugi nordic matcha terracotta yozakura saffron; do
         if [[ -f "$THEMES_DIR/$preferred/meta.conf" ]]; then
             echo "$preferred"
         fi
@@ -41,7 +41,7 @@ list_theme_ids() {
     for dir in "$THEMES_DIR"/*/; do
         [[ -f "${dir}meta.conf" ]] || continue
         id="$(basename "$dir")"
-        if [[ "$id" != "sumi-ink" && "$id" != "monolith" && "$id" != "kintsugi" && "$id" != "nordic" && "$id" != "matcha" && "$id" != "terracotta" && "$id" != "yozakura" ]]; then
+        if [[ "$id" != "sumi-ink" && "$id" != "monolith" && "$id" != "kintsugi" && "$id" != "nordic" && "$id" != "matcha" && "$id" != "terracotta" && "$id" != "yozakura" && "$id" != "saffron" ]]; then
             echo "$id"
         fi
     done

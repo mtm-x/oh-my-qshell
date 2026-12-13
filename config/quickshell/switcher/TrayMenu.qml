@@ -34,6 +34,7 @@ Item {
         if (themeId === "matcha") return "#F4090C0A";
         if (themeId === "terracotta") return "#F40A0807";
         if (themeId === "yozakura") return "#F20E0B10";
+        if (themeId === "saffron") return "#F40B0A07";
         return "#F20A0A0D";
     }
 
@@ -43,6 +44,7 @@ Item {
         if (themeId === "matcha") return "#f1efe6";
         if (themeId === "terracotta") return "#f5ede4";
         if (themeId === "yozakura") return "#f5eef2";
+        if (themeId === "saffron") return "#f7f3e6";
         return "#f4f1ea";
     }
 
@@ -52,6 +54,7 @@ Item {
         if (themeId === "matcha") return "#6e786b";
         if (themeId === "terracotta") return "#75665b";
         if (themeId === "yozakura") return "#988290";
+        if (themeId === "saffron") return "#7d7664";
         return "#7d7973";
     }
 
@@ -62,6 +65,7 @@ Item {
         if (themeId === "matcha") return "#22A3C962";
         if (themeId === "terracotta") return "#2AE05A33";
         if (themeId === "yozakura") return "#24DFA3B7";
+        if (themeId === "saffron") return "#26F4C430";
         return "#1AFFFFFF";
     }
 

@@ -48,6 +48,7 @@ Item {
         if (themeId === "matcha") return "#F5090C0A";
         if (themeId === "terracotta") return "#F50A0807";
         if (themeId === "yozakura") return "#F40E0A10";
+        if (themeId === "saffron") return "#F50B0A07";
         return "#F40A0A0E";
     }
 
@@ -58,6 +59,7 @@ Item {
         if (themeId === "matcha") return "#B8090C0A";
         if (themeId === "terracotta") return "#B80A0807";
         if (themeId === "yozakura") return "#B80E0A10";
+        if (themeId === "saffron") return "#B80B0A07";
         return "#B80A0A0E";
     }
 
@@ -68,6 +70,7 @@ Item {
         if (themeId === "matcha") return "#FF090C0A";
         if (themeId === "terracotta") return "#FF0A0807";
         if (themeId === "yozakura") return "#FF0E0A10";
+        if (themeId === "saffron") return "#FF0B0A07";
         return "#FF0A0A0E";
     }
 
@@ -78,6 +81,7 @@ Item {
         if (themeId === "matcha") return "#00090C0A";
         if (themeId === "terracotta") return "#000A0807";
         if (themeId === "yozakura") return "#000E0A10";
+        if (themeId === "saffron") return "#000B0A07";
         return "#000A0A0E";
     }
 
@@ -88,6 +92,7 @@ Item {
         if (themeId === "matcha") return "#24A3C962";
         if (themeId === "terracotta") return "#2AE05A33";
         if (themeId === "yozakura") return "#26DFA3B7";
+        if (themeId === "saffron") return "#28F4C430";
         return "#1FFFFFFF";
     }
 
@@ -97,6 +102,7 @@ Item {
         if (themeId === "matcha") return "#f1efe6";
         if (themeId === "terracotta") return "#f5ede4";
         if (themeId === "yozakura") return "#f8f1f5";
+        if (themeId === "saffron") return "#f7f3e6";
         return "#f6f3ec";
     }
 
@@ -106,6 +112,7 @@ Item {
         if (themeId === "matcha") return "#b9c0b4";
         if (themeId === "terracotta") return "#bfaea0";
         if (themeId === "yozakura") return "#d4c3ce";
+        if (themeId === "saffron") return "#c9c1ad";
         return "#ccc8c0";
     }
 
@@ -115,6 +122,7 @@ Item {
         if (themeId === "matcha") return "#6e786b";
         if (themeId === "terracotta") return "#75665b";
         if (themeId === "yozakura") return "#9d8795";
+        if (themeId === "saffron") return "#7d7664";
         return "#858079";
     }
 
