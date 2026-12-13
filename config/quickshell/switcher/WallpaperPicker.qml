@@ -8,6 +8,8 @@ import QtQuick.Layouts
 Item {
     id: wp
 
+    property string themeId: "sumi-ink"
+    property var themeCatalog: []
     property color accentColor: "#d4b16a"
     property color accentAlt: "#8a6a32"
     property color accentAura: "#38d4b16a"
@@ -21,9 +23,39 @@ Item {
     property int currentIndex: 0
     property string activePath: ""
     property var items: []
+    property var themePins: ({})
 
     property var _buf: []
     property string _curBuf: ""
+    property var _pinBuf: ({})
+
+    function themeInfo(tid) {
+        if (wp.themeCatalog && wp.themeCatalog.length > 0) {
+            for (var i = 0; i < wp.themeCatalog.length; i++) {
+                var t = wp.themeCatalog[i];
+                if (t && t.id === tid) return t;
+            }
+        }
+        return { id: tid, name: tid, jp: "✦", accent: wp.accentColor };
+    }
+
+    readonly property var activeThemeInfo: wp.themeInfo(wp.themeId)
+    readonly property string currentItemPath: (wp.items.length > 0 && wp.currentIndex >= 0 && wp.currentIndex < wp.items.length) ? wp.items[wp.currentIndex].path : ""
+    readonly property string activeThemePinPath: (wp.themePins && wp.themePins[wp.themeId]) ? wp.themePins[wp.themeId] : ""
+    readonly property bool currentItemPinnedHere: wp.currentItemPath !== "" && wp.activeThemePinPath === wp.currentItemPath
+
+    function pinsForPath(path) {
+        if (!path || !wp.themePins) return [];
+        var res = [];
+        var keys = Object.keys(wp.themePins);
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            if (wp.themePins[k] === path) {
+                res.push(wp.themeInfo(k));
+            }
+        }
+        return res;
+    }
 
     function toFileUrl(path) {
         if (!path || path === "") return "";
@@ -45,12 +77,13 @@ Item {
             return;
         }
         wp.applying = false;
-        // Open instantaneously if already cached, and refresh list silently in background
         if (wp.items.length > 0) {
             wp.open = true;
         }
         wp._buf = [];
         wp._curBuf = "";
+        wp._pinBuf = ({});
+        listProc.running = false;
         listProc.running = true;
     }
 
@@ -78,6 +111,7 @@ Item {
         wp.activePath = item.path;
         wp.applying = true;
 
+        applyProc.running = false;
         applyProc.command = [
             "sh", "-c",
             "\"$HOME/.config/personal_scripts/wall-apply.sh\" \"$1\"",
@@ -85,6 +119,48 @@ Item {
         ];
         applyProc.running = true;
         closeAfterApplyTimer.restart();
+    }
+
+    function togglePinCurrentToTheme() {
+        if (wp.applying || wp.items.length === 0) return;
+        var item = wp.items[wp.currentIndex];
+        if (!item || !item.path) return;
+
+        if (wp.activeThemePinPath === item.path) {
+            unpinActiveTheme();
+            return;
+        }
+
+        var nextPins = Object.assign({}, wp.themePins);
+        nextPins[wp.themeId] = item.path;
+        wp.themePins = nextPins;
+        wp.activePath = item.path;
+        wp.applying = true;
+
+        applyProc.running = false;
+        applyProc.command = [
+            "sh", "-c",
+            "\"$HOME/.config/personal_scripts/wall-apply.sh\" --pin \"$1\" \"$2\"",
+            "sh", wp.themeId, item.path
+        ];
+        applyProc.running = true;
+        closeAfterApplyTimer.restart();
+    }
+
+    function unpinActiveTheme() {
+        if (!wp.activeThemePinPath) return;
+
+        var nextPins = Object.assign({}, wp.themePins);
+        delete nextPins[wp.themeId];
+        wp.themePins = nextPins;
+
+        pinProc.running = false;
+        pinProc.command = [
+            "sh", "-c",
+            "\"$HOME/.config/personal_scripts/wall-apply.sh\" --unpin \"$1\"",
+            "sh", wp.themeId
+        ];
+        pinProc.running = true;
     }
 
     Timer {
@@ -103,27 +179,33 @@ Item {
     }
 
     Process {
+        id: pinProc
+        running: false
+    }
+
+    Process {
         id: listProc
         running: false
         command: ["sh", "-c", "\"$HOME/.config/personal_scripts/wall-list.sh\""]
         stdout: SplitParser {
             onRead: function(line) {
-                var tab = line.indexOf("\t");
-                if (tab < 0) return;
-                var left = line.substring(0, tab);
-                var right = line.substring(tab + 1);
-                if (left === "CUR") {
-                    wp._curBuf = right;
+                var parts = line.split("\t");
+                if (parts.length < 2) return;
+                if (parts[0] === "CUR") {
+                    wp._curBuf = parts[1];
+                } else if (parts[0] === "PIN" && parts.length >= 3) {
+                    wp._pinBuf[parts[1]] = parts[2];
                 } else {
                     wp._buf.push({
-                        path: left,
-                        thumbUrl: wp.toFileUrl(right),
-                        name: wp.prettyName(left)
+                        path: parts[0],
+                        thumbUrl: wp.toFileUrl(parts[1]),
+                        name: wp.prettyName(parts[0])
                     });
                 }
             }
         }
         onExited: function() {
+            wp.themePins = Object.assign({}, wp._pinBuf);
             if (wp._buf.length === 0) return;
             var wasOpen = wp.open;
             var changed = (wp._buf.length !== wp.items.length) || (wp._curBuf !== wp.activePath);
@@ -206,6 +288,12 @@ Item {
                     } else if (ev.key === Qt.Key_Space) {
                         wp.applyCurrent();
                         ev.accepted = true;
+                    } else if (ev.key === Qt.Key_T) {
+                        wp.togglePinCurrentToTheme();
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_U) {
+                        wp.unpinActiveTheme();
+                        ev.accepted = true;
                     } else if (ev.key === Qt.Key_R) {
                         wp.jumpRandom();
                         ev.accepted = true;
@@ -237,7 +325,7 @@ Item {
                     id: deckShell
                     anchors.centerIn: parent
                     width: Math.min(wpWin.screen.width - 80, 1180)
-                    height: 360
+                    height: 368
                     radius: wp.panelRadius + 4
                     color: wp.bgColor
                     border.width: 1
@@ -315,12 +403,15 @@ Item {
 
                             delegate: Item {
                                 id: slot
+                                required property var modelData
+                                required property int index
                                 width: 416
                                 height: carousel.height
 
                                 readonly property int dist: Math.abs(index - wp.currentIndex)
                                 readonly property bool selected: dist === 0
                                 readonly property bool isCurrent: modelData.path === wp.activePath
+                                readonly property var cardPins: wp.pinsForPath(modelData.path)
 
                                 z: selected ? 30 : Math.max(1, 20 - dist)
 
@@ -359,7 +450,7 @@ Item {
 
                                         Image {
                                             anchors.fill: parent
-                                            source: modelData.thumbUrl
+                                            source: slot.modelData.thumbUrl
                                             fillMode: Image.PreserveAspectCrop
                                             asynchronous: true
                                             cache: true
@@ -377,6 +468,55 @@ Item {
                                             gradient: Gradient {
                                                 GradientStop { position: 0.0; color: "transparent" }
                                                 GradientStop { position: 1.0; color: "#AA050507" }
+                                            }
+                                        }
+
+                                        // Per-theme pin badges in top-left corner
+                                        Row {
+                                            visible: slot.cardPins.length > 0
+                                            anchors.top: parent.top
+                                            anchors.left: parent.left
+                                            anchors.margins: 10
+                                            spacing: 5
+
+                                            Repeater {
+                                                model: slot.cardPins
+
+                                                delegate: Rectangle {
+                                                    id: pinTag
+                                                    required property var modelData
+                                                    readonly property bool isActiveTheme: modelData.id === wp.themeId
+                                                    height: 22
+                                                    width: pinTagRow.implicitWidth + 14
+                                                    radius: 6
+                                                    color: isActiveTheme ? wp.accentColor : "#D80A0A0D"
+                                                    border.width: 1
+                                                    border.color: isActiveTheme ? wp.accentColor : modelData.accent
+
+                                                    Row {
+                                                        id: pinTagRow
+                                                        anchors.centerIn: parent
+                                                        spacing: 5
+
+                                                        Text {
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: pinTag.modelData.jp || "✦"
+                                                            color: pinTag.isActiveTheme ? wp.fgOnAccent : pinTag.modelData.accent
+                                                            font.family: "Noto Sans CJK JP"
+                                                            font.pixelSize: 10
+                                                            font.bold: true
+                                                        }
+
+                                                        Text {
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: pinTag.modelData.name || pinTag.modelData.id
+                                                            color: pinTag.isActiveTheme ? wp.fgOnAccent : "#f2ede6"
+                                                            font.family: "Inter"
+                                                            font.pixelSize: 10
+                                                            font.weight: Font.DemiBold
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
 
@@ -402,7 +542,7 @@ Item {
                                             if (slot.selected)
                                                 wp.applyCurrent();
                                             else
-                                                wp.currentIndex = index;
+                                                wp.currentIndex = slot.index;
                                         }
                                         onWheel: function(w) {
                                             wp.step(w.angleDelta.y > 0 ? -1 : 1);
@@ -412,12 +552,12 @@ Item {
                             }
                         }
 
-                        // ── MINIMAL FOOTER STRIP (NAME · INDEX · SHUFFLE · TRANSITION) ──
+                        // ── FOOTER STRIP (NAME · INDEX · PIN TO THEME · UNPIN · SHUFFLE) ──
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.leftMargin: 6
                             Layout.rightMargin: 6
-                            spacing: 12
+                            spacing: 10
 
                             // Wallpaper name
                             RowLayout {
@@ -425,7 +565,7 @@ Item {
                                 spacing: 8
 
                                 Rectangle {
-                                    visible: wp.items.length > 0 && wp.items[wp.currentIndex].path === wp.activePath
+                                    visible: wp.currentItemPath !== "" && wp.currentItemPath === wp.activePath
                                     Layout.preferredWidth: 6
                                     Layout.preferredHeight: 6
                                     radius: 3
@@ -449,6 +589,113 @@ Item {
                                 color: "#76726c"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
+                            }
+
+                            // Unpin active theme (shown when active theme is pinned to a different wallpaper)
+                            Rectangle {
+                                visible: wp.activeThemePinPath !== "" && !wp.currentItemPinnedHere
+                                Layout.preferredWidth: unpinRow.implicitWidth + 18
+                                Layout.preferredHeight: 28
+                                radius: 9
+                                color: unpinMa.containsMouse ? "#28FFFFFF" : "#12FFFFFF"
+                                border.width: 1
+                                border.color: "#22FFFFFF"
+                                Behavior on color { ColorAnimation { duration: 130 } }
+
+                                Row {
+                                    id: unpinRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "󰤱"
+                                        color: "#a8a39b"
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 12
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Unpin " + (wp.activeThemeInfo.name || wp.themeId)
+                                        color: "#d4cfc7"
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "U"
+                                        color: "#76726c"
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 10
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: unpinMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: wp.unpinActiveTheme()
+                                }
+                            }
+
+                            // Pin-to-Theme toggle button (T)
+                            Rectangle {
+                                Layout.preferredWidth: pinBtnRow.implicitWidth + 20
+                                Layout.preferredHeight: 28
+                                radius: 9
+                                color: wp.currentItemPinnedHere
+                                    ? wp.accentColor
+                                    : (pinMa.containsMouse ? wp.accentColor : "#16FFFFFF")
+                                border.width: 1
+                                border.color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.accentColor : wp.borderColor
+                                Behavior on color { ColorAnimation { duration: 130 } }
+
+                                Row {
+                                    id: pinBtnRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: wp.activeThemeInfo.jp || "✦"
+                                        color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.fgOnAccent : wp.accentColor
+                                        font.family: "Noto Sans CJK JP"
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: wp.currentItemPinnedHere
+                                            ? ("Pinned · " + (wp.activeThemeInfo.name || wp.themeId))
+                                            : ("Pin to " + (wp.activeThemeInfo.name || wp.themeId))
+                                        color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.fgOnAccent : "#f2ede6"
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "T"
+                                        color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.fgOnAccent : "#8c877f"
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 10
+                                        opacity: (wp.currentItemPinnedHere || pinMa.containsMouse) ? 0.78 : 1.0
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: pinMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: wp.togglePinCurrentToTheme()
+                                }
                             }
 
                             // Shuffle button

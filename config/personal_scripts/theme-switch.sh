@@ -19,6 +19,8 @@ set -euo pipefail
 THEMES_DIR="$HOME/.config/hypr-themes"
 CURRENT_FILE="$THEMES_DIR/current"
 SAVED_WALL_FILE="$THEMES_DIR/saved_wallpaper"
+LAST_WALL_FILE="$THEMES_DIR/last_wallpaper"
+PINS_FILE="$THEMES_DIR/theme_wallpapers.json"
 CURRENT_WALL_LINK="$HOME/.config/hypr/current_wallpaper"
 
 get_current() {
@@ -79,15 +81,45 @@ qs_call() {
     fi
 }
 
-apply_wallpaper() {
-    local target="$1"
-    command -v swww >/dev/null 2>&1 || return 0
-    [[ -f "$target" ]] || return 0
-    if ! swww query >/dev/null 2>&1; then
-        setsid -f swww-daemon >/dev/null 2>&1 || true
-        sleep 0.35
+get_theme_pinned_wallpaper() {
+    local tid="$1"
+    [[ -f "$PINS_FILE" ]] || return 0
+    python3 - "$PINS_FILE" "$tid" <<'PY' 2>/dev/null || true
+import json, os, sys
+p, tid = sys.argv[1:3]
+with open(p, "r", encoding="utf-8") as f:
+    data = json.load(f)
+val = data.get(tid, "") if isinstance(data, dict) else ""
+if isinstance(val, str) and val and os.path.isfile(val):
+    print(os.path.realpath(val))
+PY
+}
+
+sync_theme_wallpaper() {
+    local tid="$1"
+    local wall_apply="$HOME/.config/personal_scripts/wall-apply.sh"
+    [[ -x "$wall_apply" ]] || return 0
+
+    local current_wall=""
+    if [[ -f "$LAST_WALL_FILE" ]]; then
+        current_wall="$(tr -d '\r\n' < "$LAST_WALL_FILE")"
+        [[ -f "$current_wall" ]] && current_wall="$(realpath "$current_wall")" || current_wall=""
     fi
-    swww img "$target" --transition-type grow --transition-pos 0.5,0.5 --transition-duration 0.85 >/dev/null 2>&1 &
+
+    local target=""
+    target="$(get_theme_pinned_wallpaper "$tid")"
+
+    if [[ -z "$target" && -f "$SAVED_WALL_FILE" ]]; then
+        local saved=""
+        saved="$(tr -d '\r\n' < "$SAVED_WALL_FILE")"
+        if [[ -n "$saved" && -f "$saved" ]]; then
+            target="$(realpath "$saved")"
+        fi
+    fi
+
+    if [[ -n "$target" && "$target" != "$current_wall" ]]; then
+        "$wall_apply" --theme-apply "$target" >/dev/null 2>&1 &
+    fi
 }
 
 apply_theme() {
@@ -121,7 +153,10 @@ apply_theme() {
     qs_call theme morph "$id" "$THEME_JP"
     sleep 0.14
 
-    # 3. Close any open Wlogout overlay so it reopens with the new skin
+    # 3. Sync per-theme pinned wallpaper (or restore global fallback when leaving a pinned theme)
+    sync_theme_wallpaper "$id"
+
+    # 4. Close any open Wlogout overlay so it reopens with the new skin
     pkill -x wlogout >/dev/null 2>&1 || true
 
     # 4. Reload Hyprland (smoothly animates borders, gaps, rounding & blur)

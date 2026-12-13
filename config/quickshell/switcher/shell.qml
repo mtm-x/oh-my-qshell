@@ -1207,6 +1207,8 @@ ShellRoot {
     // Coverflow Wallpaper Picker (LazyLoaded inside WallpaperPicker = 0 KB RAM when closed)
     WallpaperPicker {
         id: wallpaperPicker
+        themeId: root.activeThemeId
+        themeCatalog: root.themeCatalog
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura

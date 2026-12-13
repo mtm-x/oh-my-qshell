@@ -19,6 +19,7 @@ config/hypr-themes/power_style
 config/hypr-themes/launcher_banner.jpg
 config/hypr-themes/launcher_freq.json
 config/hypr-themes/notify_prefs.json
+config/hypr-themes/theme_wallpapers.json
 
 # Editor / OS junk
 .vscode/
