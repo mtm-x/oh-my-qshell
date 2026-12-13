@@ -90,35 +90,14 @@ Item {
         return fallback;
     }
 
-    function activeWindowInfo() {
+    function validWindows() {
         var wins = Hyprland.toplevels ? Hyprland.toplevels.values : [];
+        var out = [];
         for (var i = 0; i < wins.length; i++) {
             var w = wins[i];
-            if (w && w.activated && w.workspace && w.workspace.id > 0) {
-                var obj = w.lastIpcObject || {};
-                var cls = obj.class || obj.initialClass || (w.wayland ? (w.wayland.appId || "") : "");
-                var title = obj.title || cls || "";
-                return { cls: cls, title: title, icon: resolveIcon(cls) };
-            }
+            if (w && w.workspace && w.workspace.id > 0) out.push(w);
         }
-        return null;
-    }
-
-    function romanNum(n) {
-        var map = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-        return (n >= 1 && n < map.length) ? map[n] : String(n);
-    }
-
-    function workspaceHasWindows(wsId) {
-        var wins = Hyprland.toplevels ? Hyprland.toplevels.values : [];
-        for (var i = 0; i < wins.length; i++) {
-            if (wins[i] && wins[i].workspace && wins[i].workspace.id === wsId) return true;
-        }
-        return false;
-    }
-
-    function activeWorkspaceId() {
-        return Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1;
+        return out;
     }
 
     function volIcon() {
@@ -153,14 +132,33 @@ Item {
         }
     }
 
+    function normalizeAddr(addr) {
+        if (!addr) return "";
+        return addr.startsWith("0x") ? addr : ("0x" + addr);
+    }
+
     function execSh(cmd) {
         runProc.running = false;
         runProc.command = ["sh", "-c", cmd];
         runProc.running = true;
     }
 
-    function switchWorkspace(wsId) {
-        execSh("hyprctl eval 'hl.dispatch(hl.dsp.focus({ workspace = " + wsId + " }))'");
+    function focusWindow(addr) {
+        var a = normalizeAddr(addr);
+        if (!a) return;
+        execSh("hyprctl eval \"hl.dispatch(hl.dsp.focus({ window = 'address:" + a + "' }))\"");
+    }
+
+    function closeWindow(addr) {
+        var a = normalizeAddr(addr);
+        if (!a) return;
+        execSh("hyprctl eval \"hl.dispatch(hl.dsp.window.close('address:" + a + "'))\"");
+    }
+
+    function fullscreenWindow(addr) {
+        var a = normalizeAddr(addr);
+        if (!a) return;
+        execSh("hyprctl eval \"hl.dispatch(hl.dsp.focus({ window = 'address:" + a + "' })); hl.dispatch(hl.dsp.window.fullscreen(0))\"");
     }
 
     function resolveIcon(cls) {
@@ -311,9 +309,10 @@ Item {
                         color: "#55E6C296"
                     }
 
-                    // ── TOP GROUP: Molten 陶 Seal · Vertical Roman Workspaces · Focused App ──
+                    // ── TOP GROUP: Molten 陶 Seal · Vertical Live Open App Icons ──
                     Column {
                         id: tcTopCol
+                        readonly property var winList: tc.validWindows()
                         anchors.top: parent.top
                         anchors.topMargin: 9
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -354,111 +353,99 @@ Item {
                         }
 
                         Rectangle {
+                            visible: tcTopCol.winList.length > 0
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 18
                             height: 1
                             color: "#1EF5EDE4"
                         }
 
-                        // Vertical Carved Georgia Serif Roman Workspaces (I .. V+)
-                        Column {
+                        // Vertical Live App Taskbar (Left: focus · Mid: close · Right: fullscreen)
+                        Item {
+                            visible: tcTopCol.winList.length > 0
                             anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 4
+                            width: 34
+                            height: Math.max(0, Math.min(tcWinStack.implicitHeight, tcCenterCol.y - 62))
+                            clip: true
 
-                            Repeater {
-                                model: [1, 2, 3, 4, 5, 6, 7]
-
-                                delegate: Rectangle {
-                                    id: tcWsBtn
-                                    required property int modelData
-                                    readonly property int wsId: modelData
-                                    readonly property bool active: tc.activeWorkspaceId() === wsId
-                                    readonly property bool occupied: tc.workspaceHasWindows(wsId)
-                                    visible: wsId <= 5 || active || occupied
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    width: 32
-                                    height: visible ? (active ? 32 : 25) : 0
-                                    radius: 7
-                                    color: active ? "#22E05A33" : (tcWsMa.containsMouse ? "#16F5EDE4" : (occupied ? "#FF14100E" : "transparent"))
-                                    border.width: active ? 1 : (occupied ? 1 : 0)
-                                    border.color: active ? "#55E05A33" : "#14F5EDE4"
-                                    Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                                    // Left molten ember pillar on active workspace
-                                    Rectangle {
-                                        anchors.left: parent.left
-                                        anchors.leftMargin: 2
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 3
-                                        height: tcWsBtn.active ? 16 : 0
-                                        radius: 1.5
-                                        color: "#e05a33"
-                                        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
-                                    }
-
-                                    // Subtle sand-dot on occupied inactive workspace
-                                    Rectangle {
-                                        visible: !tcWsBtn.active && tcWsBtn.occupied
-                                        anchors.right: parent.right
-                                        anchors.rightMargin: 3
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 3
-                                        height: 3
-                                        radius: 1.5
-                                        color: "#e05a33"
-                                    }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        anchors.horizontalCenterOffset: tcWsBtn.active ? 2 : 0
-                                        text: tc.romanNum(tcWsBtn.wsId)
-                                        color: tcWsBtn.active ? "#f5ede4" : (tcWsBtn.occupied ? "#e6c296" : "#64574d")
-                                        font.family: "Georgia"
-                                        font.pixelSize: 11
-                                        font.bold: tcWsBtn.active || tcWsBtn.occupied
-                                    }
-
-                                    MouseArea {
-                                        id: tcWsMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: tc.switchWorkspace(tcWsBtn.wsId)
-                                    }
-                                }
-                            }
-                        }
-
-                        // Active Focused Window Icon Badge
-                        Column {
-                            id: tcWinBadge
-                            readonly property var info: tc.activeWindowInfo()
-                            visible: info !== null && info.icon !== ""
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 7
-
-                            Rectangle {
+                            Column {
+                                id: tcWinStack
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                width: 18
-                                height: 1
-                                color: "#1EF5EDE4"
-                            }
+                                spacing: 4
 
-                            Rectangle {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                width: 32
-                                height: 32
-                                radius: 7
-                                color: "#FF14100E"
-                                border.width: 1
-                                border.color: "#18F5EDE4"
+                                Repeater {
+                                    model: tcTopCol.winList
 
-                                IconImage {
-                                    anchors.centerIn: parent
-                                    source: tcWinBadge.info ? tcWinBadge.info.icon : ""
-                                    implicitSize: 18
-                                    mipmap: true
+                                    delegate: Item {
+                                        id: tcApp
+                                        required property var modelData
+                                        readonly property var ipcObj: modelData ? (modelData.lastIpcObject || {}) : {}
+                                        readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
+                                        readonly property string ico: tc.resolveIcon(cls)
+                                        readonly property bool focused: modelData ? modelData.activated : false
+                                        readonly property string fallbackChar: cls.length > 0 ? cls.charAt(0).toUpperCase() : "•"
+
+                                        width: 32
+                                        height: 30
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            radius: 7
+                                            color: tcApp.focused ? "#22E05A33" : (tcAppMa.containsMouse ? "#14F5EDE4" : "transparent")
+                                            border.width: tcApp.focused ? 1 : 0
+                                            border.color: "#44E05A33"
+                                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                                            // Glowing left molten ember pillar on active app
+                                            Rectangle {
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 2
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 3
+                                                height: tcApp.focused ? 16 : 0
+                                                radius: 1.5
+                                                color: "#e05a33"
+                                                Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
+                                            }
+
+                                            IconImage {
+                                                id: tcAppImg
+                                                anchors.centerIn: parent
+                                                anchors.horizontalCenterOffset: tcApp.focused ? 2 : 0
+                                                visible: tcApp.ico !== "" && status === Image.Ready
+                                                source: tcApp.ico
+                                                implicitSize: 18
+                                                opacity: tcApp.focused ? 1.0 : (tcAppMa.containsMouse ? 0.96 : 0.62)
+                                                mipmap: true
+                                                Behavior on opacity { NumberAnimation { duration: 120 } }
+                                            }
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                anchors.horizontalCenterOffset: tcApp.focused ? 2 : 0
+                                                visible: !tcAppImg.visible
+                                                text: tcApp.fallbackChar
+                                                color: tcApp.focused ? "#e6c296" : "#bfaea0"
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 11
+                                                font.bold: true
+                                            }
+
+                                            MouseArea {
+                                                id: tcAppMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: function(ev) {
+                                                    if (!tcApp.modelData) return;
+                                                    if (ev.button === Qt.MiddleButton) tc.closeWindow(tcApp.modelData.address);
+                                                    else if (ev.button === Qt.RightButton) tc.fullscreenWindow(tcApp.modelData.address);
+                                                    else tc.focusWindow(tcApp.modelData.address);
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
