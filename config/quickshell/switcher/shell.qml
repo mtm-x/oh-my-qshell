@@ -765,7 +765,7 @@ ShellRoot {
         }
     }
 
-    // Unified Bar Hover Dropdown (Clock/Calendar · Speaker · Battery · Wi-Fi — 0 KB idle RAM)
+    // Unified Bar Hover Dropdown (Calendar · Speaker · Battery · Wi-Fi — 0 KB idle RAM)
     BarHoverCard {
         id: barHoverCard
         themeId: root.activeThemeId
@@ -776,9 +776,6 @@ ShellRoot {
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
         onHoveredOpened: mediaPopup.closeNow()
-        onOpenFullClock: clockOverlay.toggle()
-        onOpenFullAudio: audioPanel.toggle()
-        onOpenFullWifi: wifiPanel.toggle()
     }
 
     IpcHandler {
