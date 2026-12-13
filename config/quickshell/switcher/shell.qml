@@ -915,6 +915,7 @@ ShellRoot {
     WifiPanel {
         id: wifiPanel
         themeId: root.activeThemeId
+        panelBg: root.themeBg
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura
@@ -928,6 +929,7 @@ ShellRoot {
     BluetoothPanel {
         id: bluetoothPanel
         themeId: root.activeThemeId
+        panelBg: root.themeBg
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura
@@ -952,7 +954,11 @@ ShellRoot {
     ClipboardPanel {
         id: clipboardPanel
         themeId: root.activeThemeId
+        panelBg: root.themeBg
+        accentColor: root.themeAccent
+        fgOnAccent: root.themeFgOnAccent
         borderColor: root.themeBorder
+        panelRadius: root.themeRadius
     }
 
     // Native Theme-Adaptive Application Launcher (SUPER + A — LazyLoaded = 0 KB idle RAM)

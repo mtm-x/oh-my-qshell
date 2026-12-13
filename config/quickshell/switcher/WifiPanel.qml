@@ -8,6 +8,7 @@ Item {
     id: wf
 
     property string themeId: "sumi-ink"
+    property color panelBg: "#EC0B0B0E"
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
@@ -16,8 +17,8 @@ Item {
     property int panelRadius: 14
     property int topMargin: 44
 
-    readonly property color uiAccent: themeId === "kintsugi" ? "#9a8ec2" : "#f5f5f7"
-    readonly property color uiAccentFg: themeId === "kintsugi" ? "#0b0b0f" : "#09090b"
+    readonly property color uiAccent: wf.accentColor
+    readonly property color uiAccentFg: wf.fgOnAccent
     readonly property string uiFont: "Inter"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
 
@@ -252,10 +253,10 @@ Item {
                     anchors.rightMargin: 12
                     width: 348
                     height: Math.min(480, contentCol.implicitHeight + 32)
-                    radius: 18
-                    color: "#EC0B0B0E"
+                    radius: wf.themeId === "sumi-ink" ? 4 : Math.min(wf.panelRadius + 4, 18)
+                    color: wf.panelBg
                     border.width: 1
-                    border.color: "#1AFFFFFF"
+                    border.color: wf.borderColor
                     opacity: 0
                     transform: Translate { id: panelSlide; y: -8 }
 
