@@ -10,40 +10,40 @@
     "break",
     {
       "type": "title",
-      "format": "  \u001b[1;38;2;230;226;211m{1}@{2}\u001b[0m  \u001b[38;2;143;181;150mMatcha 茶\u001b[0m"
+      "format": "  \u001b[1;38;2;241;239;230m{1}@{2}\u001b[0m  \u001b[38;2;163;201;98mMatcha 茶\u001b[0m"
     },
     {
       "type": "custom",
-      "format": "  \u001b[38;2;76;105;84m──────────────────────────────────\u001b[0m"
+      "format": "  \u001b[38;2;74;102;48m──────────────────────────────────\u001b[0m"
     },
     {
       "type": "os",
       "key": "  os    ",
-      "keyColor": "38;2;143;181;150",
+      "keyColor": "38;2;163;201;98",
       "format": "{2}"
     },
     {
       "type": "kernel",
       "key": "  kernel",
-      "keyColor": "38;2;143;181;150",
+      "keyColor": "38;2;163;201;98",
       "format": "{2}"
     },
     {
       "type": "wm",
       "key": "  wm    ",
-      "keyColor": "38;2;143;181;150",
+      "keyColor": "38;2;163;201;98",
       "format": "{2}"
     },
     {
       "type": "memory",
       "key": "  mem   ",
-      "keyColor": "38;2;143;181;150",
+      "keyColor": "38;2;163;201;98",
       "format": "{1} / {2}"
     },
     {
       "type": "uptime",
       "key": "  up    ",
-      "keyColor": "38;2;143;181;150"
+      "keyColor": "38;2;163;201;98"
     },
     {
       "type": "colors",

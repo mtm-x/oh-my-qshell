@@ -1,22 +1,22 @@
--- Theme 5: Matcha (茶) — Deep Ink-Moss, Soft Sage & Unbleached Paper
--- Organic 10px rounding, muted sage borders, airy gaps, bottom floating dock.
+-- Theme 5: Matcha (茶) — Sumi-Pine Obsidian, Ceremonial Jade & Unbleached Washi
+-- Organic 10px rounding, luminous matcha-to-gyokuro gradient borders, crisp dark glass blur.
 
 return {
     name = "Matcha (茶)",
 
     palette = {
-        accent          = "rgba(8fb596ee)", -- Soft Matcha Sage
-        accent_deep     = "rgba(4c6954cc)", -- Deep Moss
+        accent          = "rgba(a3c962ee)", -- Ceremonial Matcha Jade
+        accent_deep     = "rgba(4a6630cc)", -- Deep Gyokuro Forest
         active_border   = {
-            colors = { "rgba(a9ccaedd)", "rgba(57755eaa)", "rgba(8fb596dd)" },
-            angle  = 40,
+            colors = { "rgba(cde0a0ee)", "rgba(4a6630bb)", "rgba(a3c962ee)" },
+            angle  = 42,
         },
-        inactive_border = "rgba(e6e2d318)", -- Warm Paper Hairline
+        inactive_border = "rgba(f1efe616)", -- Washi Ivory Hairline
     },
 
     general = {
-        gaps_in     = 8,
-        gaps_out    = 14,
+        gaps_in     = 7,
+        gaps_out    = 13,
         border_size = 2,
     },
 
@@ -40,19 +40,19 @@ return {
             enabled      = true,
             range        = 24,
             render_power = 3,
-            color        = "0xad060907",
+            color        = "0xb0050806",
         },
         blur = {
             enabled           = true,
-            size              = 5,
+            size              = 6,
             passes            = 2,
             new_optimizations = true,
             ignore_opacity    = true,
             xray              = true,
-            brightness        = 0.87,
+            brightness        = 0.88,
             vibrancy          = 0.14,
-            noise             = 0.014,
-            contrast          = 0.96,
+            noise             = 0.012,
+            contrast          = 0.97,
         },
     },
 }

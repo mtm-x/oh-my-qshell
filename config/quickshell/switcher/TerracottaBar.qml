@@ -7,6 +7,7 @@ import Quickshell.Networking
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
+import Quickshell.Services.SystemTray
 import QtQuick
 import QtQuick.Layouts
 
@@ -117,7 +118,7 @@ Item {
     }
 
     function activeWorkspaceId() {
-        return (Hyprland.focusedWorkspace) ? Hyprland.focusedWorkspace.id : 1;
+        return Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1;
     }
 
     function volIcon() {
@@ -153,6 +154,7 @@ Item {
     }
 
     function execSh(cmd) {
+        runProc.running = false;
         runProc.command = ["sh", "-c", cmd];
         runProc.running = true;
     }
@@ -164,7 +166,6 @@ Item {
     function resolveIcon(cls) {
         var raw = (cls || "").trim();
         if (!raw) return "";
-        // Custom kitty classes (session-manager kitty-ws-N, scratchpads) -> kitty icon
         raw = /^(kitty-ws-.+|kitty-session.*|floating-kitty|cliamp-scratchpad|bluetui-window|nmtui-window|tty-clock-window)$/i.test(raw) ? "kitty" : raw;
         var low = raw.toLowerCase();
         var map = {
@@ -203,23 +204,51 @@ Item {
         return "";
     }
 
+    function resolvedTrayIcon(item) {
+        if (!item) return "";
+        if (item.icon && item.icon !== "") return item.icon;
+        var id = (item.id || "").toLowerCase();
+        if (id !== "") {
+            var p = Quickshell.iconPath(id, true);
+            if (p && p !== "") return p;
+        }
+        return "";
+    }
+
+    function trayFallbackGlyph(item) {
+        if (!item) return "•";
+        var label = (item.title || item.tooltipTitle || item.id || "").trim();
+        return label.length > 0 ? label.charAt(0).toUpperCase() : "•";
+    }
+
     property date now: new Date()
     Timer {
         interval: 1000
-        running: true
+        running: tc.barVisible
         repeat: true
         onTriggered: tc.now = new Date()
     }
 
     function pad2(n) { return n < 10 ? "0" + n : String(n); }
-    function formatTime() { return pad2(now.getHours()) + ":" + pad2(now.getMinutes()); }
-    function formatShortDate() {
-        var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-        var mos = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        return days[now.getDay()] + " " + pad2(now.getDate()) + " " + mos[now.getMonth()];
+    function formatHours() { return pad2(now.getHours()); }
+    function formatMinutes() { return pad2(now.getMinutes()); }
+    function formatDayNum() { return pad2(now.getDate()); }
+    function formatMonthShort() {
+        var mos = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+        return mos[now.getMonth()];
     }
 
     Process { id: runProc; running: false }
+
+    Connections {
+        target: Hyprland
+        function onActiveToplevelChanged() { Hyprland.refreshToplevels(); }
+    }
+
+    Component.onCompleted: {
+        Hyprland.refreshToplevels();
+        Hyprland.refreshWorkspaces();
+    }
 
     Variants {
         model: Quickshell.screens
@@ -237,66 +266,76 @@ Item {
                 visible: tc.barVisible
 
                 anchors {
-                    top: true
                     left: true
-                    right: true
+                    top: true
+                    bottom: true
                 }
                 margins {
-                    top: 8
-                    left: 12
-                    right: 12
-                    bottom: 0
+                    left: 10
+                    top: 10
+                    bottom: 10
+                    right: 0
                 }
-                implicitHeight: 36
+                implicitWidth: 46
                 color: "transparent"
 
+                // ── LEFT VERTICAL VOLCANIC OBSIDIAN STUDIO RAIL ──
                 Rectangle {
+                    id: tcRail
                     anchors.fill: parent
                     radius: 10
-                    color: "#E4140F0C"
+                    color: "#F20A0807"
                     border.width: 1
-                    border.color: "#2AD97757"
+                    border.color: "#1AF5EDE4"
+                    clip: true
 
-                    // Warm terracotta-to-ochre top hairline shimmer
+                    // Top molten terracotta architectural crown notch
                     Rectangle {
                         anchors.top: parent.top
                         anchors.topMargin: 1
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.min(parent.width - 40, 260)
-                        height: 1
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: 0.3; color: "#88d97757" }
-                            GradientStop { position: 0.5; color: "#cce8b88a" }
-                            GradientStop { position: 0.7; color: "#88d97757" }
-                            GradientStop { position: 1.0; color: "transparent" }
-                        }
+                        width: 20
+                        height: 2
+                        radius: 1
+                        color: "#e05a33"
                     }
 
-                    // LEFT: Kiln Launcher + Roman Numeral Workspaces + Active Window
-                    RowLayout {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
+                    // Bottom warm sand balance notch
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 1
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 14
+                        height: 2
+                        radius: 1
+                        color: "#55E6C296"
+                    }
 
-                        // Launcher Kiln Seal
+                    // ── TOP GROUP: Molten 陶 Seal · Vertical Roman Workspaces · Focused App ──
+                    Column {
+                        id: tcTopCol
+                        anchors.top: parent.top
+                        anchors.topMargin: 9
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 7
+
+                        // Molten Kiln Launcher Seal
                         Rectangle {
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 24
-                            radius: 6
-                            color: tcLaunchMa.containsMouse ? "#d97757" : "#22D97757"
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 32
+                            height: 32
+                            radius: 8
+                            color: tcLaunchMa.containsMouse ? "#e05a33" : "#1FE05A33"
                             border.width: 1
-                            border.color: tcLaunchMa.containsMouse ? "#e8b88a" : "#33D97757"
-                            Behavior on color { ColorAnimation { duration: 140 } }
+                            border.color: tcLaunchMa.containsMouse ? "#e6c296" : "#44E05A33"
+                            Behavior on color { ColorAnimation { duration: 130 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "陶"
-                                color: tcLaunchMa.containsMouse ? "#140f0c" : "#e8b88a"
+                                color: tcLaunchMa.containsMouse ? "#0a0807" : "#e6c296"
                                 font.family: "Noto Sans CJK JP"
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 font.bold: true
                             }
 
@@ -315,39 +354,68 @@ Item {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: 1
-                            Layout.preferredHeight: 14
-                            color: "#26D97757"
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 18
+                            height: 1
+                            color: "#1EF5EDE4"
                         }
 
-                        // Roman Numeral Workspaces (I .. V+)
-                        Row {
-                            spacing: 3
-                            Layout.alignment: Qt.AlignVCenter
+                        // Vertical Carved Georgia Serif Roman Workspaces (I .. V+)
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 4
 
                             Repeater {
                                 model: [1, 2, 3, 4, 5, 6, 7]
 
                                 delegate: Rectangle {
                                     id: tcWsBtn
+                                    required property int modelData
                                     readonly property int wsId: modelData
                                     readonly property bool active: tc.activeWorkspaceId() === wsId
                                     readonly property bool occupied: tc.workspaceHasWindows(wsId)
                                     visible: wsId <= 5 || active || occupied
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: visible ? (active ? 28 : 22) : 0
-                                    height: 22
-                                    radius: 6
-                                    color: active ? "#d97757" : (tcWsMa.containsMouse ? "#24D97757" : (occupied ? "#14E8B88A" : "transparent"))
-                                    Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
-                                    Behavior on color { ColorAnimation { duration: 130 } }
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 32
+                                    height: visible ? (active ? 32 : 25) : 0
+                                    radius: 7
+                                    color: active ? "#22E05A33" : (tcWsMa.containsMouse ? "#16F5EDE4" : (occupied ? "#FF14100E" : "transparent"))
+                                    border.width: active ? 1 : (occupied ? 1 : 0)
+                                    border.color: active ? "#55E05A33" : "#14F5EDE4"
+                                    Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    // Left molten ember pillar on active workspace
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.leftMargin: 2
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 3
+                                        height: tcWsBtn.active ? 16 : 0
+                                        radius: 1.5
+                                        color: "#e05a33"
+                                        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
+                                    }
+
+                                    // Subtle sand-dot on occupied inactive workspace
+                                    Rectangle {
+                                        visible: !tcWsBtn.active && tcWsBtn.occupied
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 3
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 3
+                                        height: 3
+                                        radius: 1.5
+                                        color: "#e05a33"
+                                    }
 
                                     Text {
                                         anchors.centerIn: parent
+                                        anchors.horizontalCenterOffset: tcWsBtn.active ? 2 : 0
                                         text: tc.romanNum(tcWsBtn.wsId)
-                                        color: tcWsBtn.active ? "#140f0c" : (tcWsBtn.occupied ? "#e8b88a" : "#756558")
-                                        font.family: "Inter"
-                                        font.pixelSize: 10
+                                        color: tcWsBtn.active ? "#f5ede4" : (tcWsBtn.occupied ? "#e6c296" : "#64574d")
+                                        font.family: "Georgia"
+                                        font.pixelSize: 11
                                         font.bold: tcWsBtn.active || tcWsBtn.occupied
                                     }
 
@@ -362,191 +430,347 @@ Item {
                             }
                         }
 
-                        // Active Window Pill
-                        Row {
-                            id: tcWinInfo
+                        // Active Focused Window Icon Badge
+                        Column {
+                            id: tcWinBadge
                             readonly property var info: tc.activeWindowInfo()
-                            visible: info !== null && info.title !== ""
-                            spacing: 6
-                            Layout.leftMargin: 4
-                            Layout.alignment: Qt.AlignVCenter
+                            visible: info !== null && info.icon !== ""
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 7
 
                             Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 1
-                                height: 12
-                                color: "#26D97757"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 18
+                                height: 1
+                                color: "#1EF5EDE4"
                             }
 
-                            IconImage {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: tcWinInfo.info && tcWinInfo.info.icon !== ""
-                                source: tcWinInfo.info ? tcWinInfo.info.icon : ""
-                                implicitSize: 15
-                                mipmap: true
-                            }
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 32
+                                height: 32
+                                radius: 7
+                                color: "#FF14100E"
+                                border.width: 1
+                                border.color: "#18F5EDE4"
 
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.min(implicitWidth, 180)
-                                text: tcWinInfo.info ? tcWinInfo.info.title : ""
-                                color: "#d6c8ba"
-                                font.family: "Inter"
-                                font.pixelSize: 12
-                                elide: Text.ElideRight
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    source: tcWinBadge.info ? tcWinBadge.info.icon : ""
+                                    implicitSize: 18
+                                    mipmap: true
+                                }
                             }
                         }
                     }
 
-                    // CENTER: Ochre-Bordered Clock · Date · Live Media Pill
-                    Rectangle {
+                    // ── CENTER GROUP: Sculpted Stacked HH / MM Clock · Date · Live Media Orb ──
+                    Column {
+                        id: tcCenterCol
                         anchors.centerIn: parent
-                        height: 26
-                        width: tcCenterRow.implicitWidth + 24
-                        radius: 8
-                        color: tcCenterMa.containsMouse ? "#20D97757" : "#12E8B88A"
-                        border.width: 1
-                        border.color: tcCenterMa.containsMouse ? "#66E8B88A" : "#26D97757"
-                        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
-                        Behavior on color { ColorAnimation { duration: 140 } }
+                        spacing: 8
 
-                        Row {
-                            id: tcCenterRow
-                            anchors.centerIn: parent
-                            spacing: 8
+                        // Stacked Vertical Architectural Clock Plaque
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 34
+                            height: 68
+                            radius: 8
+                            color: tcClockMa.containsMouse ? "#1E1612" : "#FF120E0C"
+                            border.width: 1
+                            border.color: tcClockMa.containsMouse ? "#55E05A33" : "#1AF5EDE4"
+                            Behavior on color { ColorAnimation { duration: 130 } }
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 3
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: tc.formatHours()
+                                    color: "#f5ede4"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 14
+                                    font.bold: true
+                                }
+
+                                // Molten Terracotta Horizon Divider
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 16
+                                    height: 2
+                                    radius: 1
+                                    color: "#e05a33"
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: tc.formatMinutes()
+                                    color: "#e6c296"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 14
+                                    font.bold: true
+                                }
+                            }
+
+                            MouseArea {
+                                id: tcClockMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: tc.toggleClock()
+                            }
+                        }
+
+                        // Compact Stacked Date (13 / DEC)
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 0
 
                             Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: tc.formatTime()
-                                color: "#f2e9df"
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: tc.formatDayNum()
+                                color: "#bfaea0"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 10
+                                font.bold: true
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: tc.formatMonthShort()
+                                color: "#75665b"
+                                font.family: "IBM Plex Sans"
+                                font.pixelSize: 9
+                                font.letterSpacing: 0.6
+                            }
+                        }
+
+                        // Live Media Orb (auto-hides when silent)
+                        Rectangle {
+                            id: tcMediaOrb
+                            readonly property var pl: tc.activePlayer()
+                            readonly property bool active: pl !== null && (pl.trackTitle || "") !== ""
+                            visible: active
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 32
+                            height: 32
+                            radius: 8
+                            color: tcMediaMa.containsMouse ? "#2EE05A33" : ((pl && pl.isPlaying) ? "#1CE05A33" : "#FF14100E")
+                            border.width: 1
+                            border.color: (pl && pl.isPlaying) ? "#55E05A33" : "#1AF5EDE4"
+                            Behavior on color { ColorAnimation { duration: 130 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: (tcMediaOrb.pl && tcMediaOrb.pl.isPlaying) ? "󰎈" : "󰏤"
+                                color: (tcMediaOrb.pl && tcMediaOrb.pl.isPlaying) ? "#e05a33" : "#857568"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
-                                font.bold: true
                             }
 
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "·"
-                                color: "#d97757"
-                                font.family: "Inter"
-                                font.pixelSize: 13
-                                font.bold: true
+                            Rectangle {
+                                visible: !!(tcMediaOrb.pl && tcMediaOrb.pl.isPlaying)
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.margins: 4
+                                width: 4
+                                height: 4
+                                radius: 2
+                                color: "#e6c296"
                             }
 
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: tc.formatShortDate()
-                                color: "#a89685"
-                                font.family: "Inter"
-                                font.pixelSize: 12
-                            }
-
-                            Row {
-                                id: tcMediaRow
-                                readonly property var pl: tc.activePlayer()
-                                visible: pl !== null && (pl.trackTitle || "") !== ""
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 6
-
-                                Rectangle {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 1
-                                    height: 11
-                                    color: "#38D97757"
+                            MouseArea {
+                                id: tcMediaMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    if (!tcMediaOrb.active) return;
+                                    var p = tcMediaOrb.mapToItem(null, 0, Math.round(tcMediaOrb.height / 2));
+                                    var targetY = Math.max(18, Math.min(tcWin.height - 260, Math.round(p.y) - 60));
+                                    tc.mediaHoverEnter(tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth + 210, targetY);
                                 }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: (tcMediaRow.pl && tcMediaRow.pl.isPlaying) ? "󰎈" : "󰏤"
-                                    color: "#e8b88a"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: Math.min(implicitWidth, 165)
-                                    text: tcMediaRow.pl ? (tcMediaRow.pl.trackTitle || "") : ""
-                                    color: (tcMediaRow.pl && tcMediaRow.pl.isPlaying) ? "#f2e9df" : "#8f7e70"
-                                    font.family: "Inter"
-                                    font.pixelSize: 12
-                                    elide: Text.ElideRight
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            id: tcCenterMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                            cursorShape: Qt.PointingHandCursor
-                            property bool overMedia: false
-                            function syncMediaHover(mx) {
-                                var nowOver = tcMediaRow.visible && mx >= (tcCenterRow.x + tcMediaRow.x - 6);
-                                if (nowOver && !overMedia) {
-                                    overMedia = true;
-                                    var p = tcMediaRow.mapToItem(null, Math.round(tcMediaRow.width / 2), 0);
-                                    tc.mediaHoverEnter(tcWin.modelData, tcWin.margins.left + Math.round(p.x), tcWin.margins.top + tcWin.implicitHeight);
-                                } else if (!nowOver && overMedia) {
-                                    overMedia = false;
-                                    tc.mediaHoverExit();
-                                }
-                            }
-                            onEntered: syncMediaHover(mouseX)
-                            onPositionChanged: function(ev) { syncMediaHover(ev.x); }
-                            onExited: {
-                                if (overMedia) {
-                                    overMedia = false;
-                                    tc.mediaHoverExit();
-                                }
-                            }
-                            onClicked: function(ev) {
-                                var pl = tc.activePlayer();
-                                if (pl && (pl.trackTitle || "") !== "") {
-                                    if (ev.button === Qt.RightButton) pl.next();
-                                    else if (ev.button === Qt.MiddleButton) pl.togglePlaying();
+                                onExited: tc.mediaHoverExit()
+                                onClicked: function(ev) {
+                                    var pl = tcMediaOrb.pl;
+                                    if (ev.button === Qt.RightButton) { if (pl) pl.next(); }
+                                    else if (ev.button === Qt.MiddleButton) { if (pl) pl.togglePlaying(); }
                                     else tc.toggleMusic();
-                                } else {
-                                    tc.toggleClock();
                                 }
                             }
                         }
                     }
 
-                    // RIGHT: Volume · Network · Battery · System Tray · Theme Mark · Bell
-                    RowLayout {
-                        anchors.right: parent.right
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 4
+                    // ── BOTTOM GROUP: Pomodoro · Vertical Tray · Telemetry · 陶 · Bell ──
+                    Column {
+                        id: tcBottomCol
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 9
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 5
 
-                        // Volume
+                        // Live Pomodoro Vertical Badge
                         Rectangle {
-                            Layout.preferredWidth: tcVolRow.implicitWidth + 14
-                            Layout.preferredHeight: 24
+                            visible: tc.focusLabel !== ""
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 34
+                            height: 36
                             radius: 7
-                            color: tcVolMa.containsMouse ? "#1ED97757" : "transparent"
+                            color: tc.focusRunning ? "#e05a33" : "#1EE05A33"
 
-                            Row {
-                                id: tcVolRow
+                            Column {
                                 anchors.centerIn: parent
-                                spacing: 5
+                                spacing: 1
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: "󰔟"
+                                    color: tc.focusRunning ? "#0a0807" : "#e6c296"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                }
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: tc.focusLabel
+                                    color: tc.focusRunning ? "#0a0807" : "#f5ede4"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: function(ev) {
+                                    if (ev.button === Qt.RightButton) tc.toggleFocusRun();
+                                    else tc.toggleFocus();
+                                }
+                            }
+                        }
+
+                        // Native Vertical System Tray Column
+                        Column {
+                            readonly property int trayCount: SystemTray.items ? SystemTray.items.values.length : 0
+                            visible: trayCount > 0
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 3
+
+                            Repeater {
+                                model: SystemTray.items ? SystemTray.items.values : []
+
+                                delegate: Rectangle {
+                                    id: tcTrayBtn
+                                    required property var modelData
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 28
+                                    height: 26
+                                    radius: 6
+                                    color: tcTrayMa.pressed ? "#2EE05A33" : (tcTrayMa.containsMouse ? "#1CE05A33" : "transparent")
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    readonly property string icoSrc: tc.resolvedTrayIcon(modelData)
+
+                                    IconImage {
+                                        id: tcTrayImg
+                                        anchors.centerIn: parent
+                                        source: tcTrayBtn.icoSrc
+                                        implicitSize: 15
+                                        mipmap: true
+                                        visible: tcTrayBtn.icoSrc !== "" && status === Image.Ready
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: !tcTrayImg.visible
+                                        text: tc.trayFallbackGlyph(tcTrayBtn.modelData)
+                                        color: tcTrayMa.containsMouse ? "#e6c296" : "#bfaea0"
+                                        font.family: "IBM Plex Sans"
+                                        font.pixelSize: 10
+                                        font.bold: true
+                                    }
+
+                                    MouseArea {
+                                        id: tcTrayMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: function(ev) {
+                                            var it = tcTrayBtn.modelData;
+                                            if (!it) return;
+                                            var menuAnchorX = tcWin.margins.left + tcWin.implicitWidth + 128;
+                                            if (ev.button === Qt.RightButton) tc.openTrayMenu(it, menuAnchorX);
+                                            else if (ev.button === Qt.MiddleButton) it.secondaryActivate();
+                                            else {
+                                                if (it.onlyMenu && it.hasMenu) tc.openTrayMenu(it, menuAnchorX);
+                                                else it.activate();
+                                            }
+                                        }
+                                        onWheel: function(w) {
+                                            if (tcTrayBtn.modelData) tcTrayBtn.modelData.scroll(w.angleDelta.y, false);
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 18
+                                height: 1
+                                color: "#1EF5EDE4"
+                            }
+                        }
+
+                        // Volume Module (Icon + Pct + Molten Level Bar)
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 34
+                            height: 38
+                            radius: 7
+                            color: tcVolMa.containsMouse ? "#1CE05A33" : "#FF120E0C"
+                            border.width: 1
+                            border.color: tcVolMa.containsMouse ? "#44E05A33" : "#14F5EDE4"
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 2
 
                                 Text {
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.volIcon()
-                                    color: tc.volMuted ? "#d96b57" : "#e8b88a"
+                                    color: tc.volMuted ? "#e04840" : "#e6c296"
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 12
                                 }
 
                                 Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: tc.volMuted ? "MUTE" : (tc.volPct + "%")
-                                    color: tc.volMuted ? "#8f7e70" : "#f2e9df"
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: tc.volMuted ? "M" : String(tc.volPct)
+                                    color: tc.volMuted ? "#e04840" : "#f5ede4"
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                }
+
+                                // Micro Molten Level Bar
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 22
+                                    height: 2
+                                    radius: 1
+                                    color: "#22F5EDE4"
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        width: tc.volMuted ? 0 : Math.min(parent.width, Math.round(parent.width * Math.min(100, tc.volPct) / 100))
+                                        radius: 1
+                                        color: "#e05a33"
+                                    }
                                 }
                             }
 
@@ -568,17 +792,29 @@ Item {
 
                         // Network
                         Rectangle {
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 24
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 32
+                            height: 26
                             radius: 7
-                            color: tcNetMa.containsMouse ? "#1ED97757" : "transparent"
+                            color: tcNetMa.containsMouse ? "#1CE05A33" : "transparent"
 
                             Text {
                                 anchors.centerIn: parent
                                 text: tc.netInfo.icon
-                                color: tc.netInfo.connected ? "#d97757" : "#6e5f53"
+                                color: tc.netInfo.connected ? "#bfaea0" : "#5e5148"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
+                            }
+
+                            Rectangle {
+                                visible: tc.netInfo.connected
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.margins: 4
+                                width: 4
+                                height: 4
+                                radius: 2
+                                color: "#8db876"
                             }
 
                             MouseArea {
@@ -596,89 +832,54 @@ Item {
 
                         // Battery
                         Rectangle {
+                            id: tcBatPill
                             readonly property bool crit: !tc.batCharging && tc.batPct >= 0 && tc.batPct <= 12
                             readonly property bool warn: !tc.batCharging && tc.batPct > 12 && tc.batPct <= 25
                             visible: tc.batPct >= 0
-                            Layout.preferredWidth: tcBatRow.implicitWidth + 12
-                            Layout.preferredHeight: 24
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 34
+                            height: 34
                             radius: 7
-                            color: crit ? "#d96b57" : "transparent"
+                            color: crit ? "#e04840" : "#FF120E0C"
+                            border.width: crit ? 0 : 1
+                            border.color: "#14F5EDE4"
 
-                            Row {
-                                id: tcBatRow
+                            Column {
                                 anchors.centerIn: parent
-                                spacing: 5
+                                spacing: 1
 
                                 Text {
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.batIcon()
-                                    color: parent.parent.crit ? "#140f0c" : (tc.batCharging ? "#9db07d" : (parent.parent.warn ? "#e8b88a" : "#cbbcab"))
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: tc.batPct + "%"
-                                    color: parent.parent.crit ? "#140f0c" : (tc.batCharging ? "#9db07d" : (parent.parent.warn ? "#e8b88a" : "#f2e9df"))
+                                    color: tcBatPill.crit ? "#0a0807" : (tc.batCharging ? "#8db876" : (tcBatPill.warn ? "#e6c296" : "#bfaea0"))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
-                            }
-                        }
 
-                        // Live Pomodoro Countdown (auto-hides when idle)
-                        Rectangle {
-                            visible: tc.focusLabel !== ""
-                            Layout.preferredWidth: visible ? (tcFocRow.implicitWidth + 14) : 0
-                            Layout.preferredHeight: 24
-                            radius: 7
-                            color: tc.focusRunning ? "#d97757" : "#1ED97757"
-
-                            Row {
-                                id: tcFocRow
-                                anchors.centerIn: parent
-                                spacing: 5
                                 Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "󰔟"
-                                    color: tc.focusRunning ? "#140f0c" : "#e8b88a"
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: String(tc.batPct)
+                                    color: tcBatPill.crit ? "#0a0807" : (tc.batCharging ? "#8db876" : (tcBatPill.warn ? "#e6c296" : "#f5ede4"))
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
-                                }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: tc.focusLabel
-                                    color: tc.focusRunning ? "#140f0c" : "#f2e9df"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
+                                    font.pixelSize: 9
                                     font.bold: true
                                 }
                             }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: function(ev) {
-                                    if (ev.button === Qt.RightButton) tc.toggleFocusRun();
-                                    else tc.toggleFocus();
-                                }
-                            }
                         }
 
-                        // Caffeine Toggle
+                        // Caffeine
                         Rectangle {
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 24
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 32
+                            height: 26
                             radius: 7
-                            color: tc.caffeineActive ? "#d97757" : (tcCafMa.containsMouse ? "#1ED97757" : "transparent")
-                            Behavior on color { ColorAnimation { duration: 130 } }
+                            color: tc.caffeineActive ? "#24E05A33" : (tcCafMa.containsMouse ? "#1CE05A33" : "transparent")
+                            Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: tc.caffeineActive ? "󰅶" : "󰛊"
-                                color: tc.caffeineActive ? "#140f0c" : (tcCafMa.containsMouse ? "#f2e9df" : "#827163")
+                                color: tc.caffeineActive ? "#e05a33" : (tcCafMa.containsMouse ? "#f5ede4" : "#75665b")
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -692,37 +893,26 @@ Item {
                             }
                         }
 
-                        // System Tray (background apps)
-                        TrayStrip {
-                            dividerColor: "#26D97757"
-                            hoverBg: "#1ED97757"
-                            activeBg: "#2ED97757"
-                            accentColor: "#e8b88a"
-                            textColor: "#f2e9df"
-                            pillRadius: 7
-                            itemWidth: 24
-                            itemHeight: 24
-                            onOpenMenu: function(item, ax) { tc.openTrayMenu(item, ax + 12); }
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 18
+                            height: 1
+                            color: "#1EF5EDE4"
                         }
 
+                        // Theme Switcher Mark 陶
                         Rectangle {
-                            Layout.preferredWidth: 1
-                            Layout.preferredHeight: 14
-                            color: "#26D97757"
-                        }
-
-                        // Theme Mark 陶
-                        Rectangle {
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 24
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 32
+                            height: 26
                             radius: 7
-                            color: tcThemeMa.containsMouse ? "#d97757" : "transparent"
-                            Behavior on color { ColorAnimation { duration: 140 } }
+                            color: tcThemeMa.containsMouse ? "#e05a33" : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "陶"
-                                color: tcThemeMa.containsMouse ? "#140f0c" : "#d97757"
+                                color: tcThemeMa.containsMouse ? "#0a0807" : "#e05a33"
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -745,32 +935,34 @@ Item {
                         Rectangle {
                             id: tcBell
                             readonly property bool hasUnread: !tc.dndActive && tc.unreadCount > 0
-                            Layout.preferredWidth: tcBellRow.implicitWidth + 16
-                            Layout.preferredHeight: 24
-                            radius: 7
-                            color: hasUnread ? "#d97757" : (tcBellMa.containsMouse ? "#24D97757" : "#14D97757")
-                            Behavior on color { ColorAnimation { duration: 140 } }
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 32
+                            height: hasUnread ? 36 : 30
+                            radius: 8
+                            color: hasUnread ? "#e05a33" : (tcBellMa.containsMouse ? "#1EE05A33" : "#FF14100E")
+                            border.width: hasUnread ? 0 : 1
+                            border.color: "#1AF5EDE4"
+                            Behavior on color { ColorAnimation { duration: 120 } }
 
-                            Row {
-                                id: tcBellRow
+                            Column {
                                 anchors.centerIn: parent
-                                spacing: 4
+                                spacing: 0
 
                                 Text {
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.dndActive ? "󰂛" : (tc.noPopupsActive ? "󰂟" : (tc.unreadCount > 0 ? "󱅫" : "󰂚"))
-                                    color: tcBell.hasUnread ? "#140f0c" : (tc.dndActive ? "#6e5f53" : "#f2e9df")
+                                    color: tcBell.hasUnread ? "#0a0807" : (tc.dndActive ? "#5e5148" : "#f5ede4")
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
 
                                 Text {
-                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.horizontalCenter: parent.horizontalCenter
                                     visible: tcBell.hasUnread
                                     text: String(tc.unreadCount)
-                                    color: "#140f0c"
+                                    color: "#0a0807"
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 10
                                     font.bold: true
                                 }
                             }

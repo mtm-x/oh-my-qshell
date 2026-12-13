@@ -67,8 +67,8 @@ Item {
         if (themeId === "sumi-ink") return "#F80A0A0D";
         if (themeId === "kintsugi") return "#F80B0B0F";
         if (themeId === "nordic") return "#F80F131A";
-        if (themeId === "matcha") return "#F8101613";
-        if (themeId === "terracotta") return "#F8140F0C";
+        if (themeId === "matcha") return "#F8090C0A";
+        if (themeId === "terracotta") return "#F80A0807";
         if (themeId === "yozakura") return "#F80F0B12";
         return "#F80B0B0E";
     }
@@ -77,8 +77,8 @@ Item {
         if (themeId === "sumi-ink") return "#FF070709";
         if (themeId === "kintsugi") return "#FF08080C";
         if (themeId === "nordic") return "#FF0C1016";
-        if (themeId === "matcha") return "#FF0C110E";
-        if (themeId === "terracotta") return "#FF0F0B09";
+        if (themeId === "matcha") return "#FF070A08";
+        if (themeId === "terracotta") return "#FF070504";
         if (themeId === "yozakura") return "#FF0B080E";
         return "#FF08080B";
     }

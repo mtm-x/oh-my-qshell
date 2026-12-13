@@ -45,8 +45,8 @@ Item {
         if (themeId === "sumi-ink") return "#F408080B";
         if (themeId === "kintsugi") return "#F40B0B10";
         if (themeId === "nordic") return "#F40E131B";
-        if (themeId === "matcha") return "#F4101612";
-        if (themeId === "terracotta") return "#F4140F0C";
+        if (themeId === "matcha") return "#F5090C0A";
+        if (themeId === "terracotta") return "#F50A0807";
         if (themeId === "yozakura") return "#F40E0A10";
         return "#F40A0A0E";
     }
@@ -55,8 +55,8 @@ Item {
         if (themeId === "sumi-ink") return "#B808080B";
         if (themeId === "kintsugi") return "#B80B0B10";
         if (themeId === "nordic") return "#B80E131B";
-        if (themeId === "matcha") return "#B8101612";
-        if (themeId === "terracotta") return "#B8140F0C";
+        if (themeId === "matcha") return "#B8090C0A";
+        if (themeId === "terracotta") return "#B80A0807";
         if (themeId === "yozakura") return "#B80E0A10";
         return "#B80A0A0E";
     }
@@ -65,8 +65,8 @@ Item {
         if (themeId === "sumi-ink") return "#FF08080B";
         if (themeId === "kintsugi") return "#FF0B0B10";
         if (themeId === "nordic") return "#FF0E131B";
-        if (themeId === "matcha") return "#FF101612";
-        if (themeId === "terracotta") return "#FF140F0C";
+        if (themeId === "matcha") return "#FF090C0A";
+        if (themeId === "terracotta") return "#FF0A0807";
         if (themeId === "yozakura") return "#FF0E0A10";
         return "#FF0A0A0E";
     }
@@ -75,8 +75,8 @@ Item {
         if (themeId === "sumi-ink") return "#0008080B";
         if (themeId === "kintsugi") return "#000B0B10";
         if (themeId === "nordic") return "#000E131B";
-        if (themeId === "matcha") return "#00101612";
-        if (themeId === "terracotta") return "#00140F0C";
+        if (themeId === "matcha") return "#00090C0A";
+        if (themeId === "terracotta") return "#000A0807";
         if (themeId === "yozakura") return "#000E0A10";
         return "#000A0A0E";
     }
@@ -85,8 +85,8 @@ Item {
         if (themeId === "sumi-ink") return "#24DC2626";
         if (themeId === "kintsugi") return "#249A8EC2";
         if (themeId === "nordic") return "#247AA2C4";
-        if (themeId === "matcha") return "#248FB596";
-        if (themeId === "terracotta") return "#26D97757";
+        if (themeId === "matcha") return "#24A3C962";
+        if (themeId === "terracotta") return "#2AE05A33";
         if (themeId === "yozakura") return "#26DFA3B7";
         return "#1FFFFFFF";
     }
@@ -94,8 +94,8 @@ Item {
     readonly property color textPrimary: {
         if (themeId === "kintsugi") return "#f0eef7";
         if (themeId === "nordic") return "#ebf1f8";
-        if (themeId === "matcha") return "#ece8da";
-        if (themeId === "terracotta") return "#f6eee5";
+        if (themeId === "matcha") return "#f1efe6";
+        if (themeId === "terracotta") return "#f5ede4";
         if (themeId === "yozakura") return "#f8f1f5";
         return "#f6f3ec";
     }
@@ -103,8 +103,8 @@ Item {
     readonly property color textSub: {
         if (themeId === "kintsugi") return "#c7c3d4";
         if (themeId === "nordic") return "#bfcde0";
-        if (themeId === "matcha") return "#c8d1c7";
-        if (themeId === "terracotta") return "#d6c5b6";
+        if (themeId === "matcha") return "#b9c0b4";
+        if (themeId === "terracotta") return "#bfaea0";
         if (themeId === "yozakura") return "#d4c3ce";
         return "#ccc8c0";
     }
@@ -112,8 +112,8 @@ Item {
     readonly property color textMuted: {
         if (themeId === "kintsugi") return "#8a8599";
         if (themeId === "nordic") return "#8295ab";
-        if (themeId === "matcha") return "#8a9689";
-        if (themeId === "terracotta") return "#a3907f";
+        if (themeId === "matcha") return "#6e786b";
+        if (themeId === "terracotta") return "#75665b";
         if (themeId === "yozakura") return "#9d8795";
         return "#858079";
     }

@@ -1,22 +1,22 @@
--- Theme 6: Terracotta (陶) — Desert Clay, Warm Espresso & Burnt Ochre
--- Tactile 10px rounding, warm kiln terracotta-to-ochre gradient borders, rich dark glass blur.
+-- Theme 6: Terracotta (陶) — Volcanic Obsidian, Molten Kiln Terracotta & Warm Sand
+-- Chiseled 6px corners, molten terracotta-to-sandstone active frames, deep volcanic shadow.
 
 return {
     name = "Terracotta (陶)",
 
     palette = {
-        accent          = "rgba(d97757ee)", -- Kiln Terracotta
-        accent_deep     = "rgba(8a4630cc)", -- Deep Fired Umber
+        accent          = "rgba(e05a33ff)", -- Molten Terracotta
+        accent_deep     = "rgba(8a3319cc)", -- Deep Fired Umber
         active_border   = {
-            colors = { "rgba(e8b88add)", "rgba(b3593eaa)", "rgba(d97757ee)" },
-            angle  = 40,
+            colors = { "rgba(e6c296ee)", "rgba(8a3319bb)", "rgba(e05a33ff)" },
+            angle  = 38,
         },
-        inactive_border = "rgba(f2e9df18)", -- Warm Bone Hairline
+        inactive_border = "rgba(f5ede416)", -- Warm Bone Hairline
     },
 
     general = {
-        gaps_in     = 6,
-        gaps_out    = 12,
+        gaps_in     = 7,
+        gaps_out    = 13,
         border_size = 2,
     },
 
@@ -26,21 +26,21 @@ return {
         indicator_gap    = 2,
         gaps_in          = 4,
         gaps_out         = 3,
-        rounding         = 7,
+        rounding         = 4,
     },
 
     decoration = {
-        rounding         = 10,
-        rounding_power   = 2.6,
+        rounding         = 6,
+        rounding_power   = 2.2,
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
         dim_inactive     = true,
         dim_strength     = 0.08,
         shadow = {
             enabled      = true,
-            range        = 24,
+            range        = 26,
             render_power = 3,
-            color        = "0xad0c0806",
+            color        = "0xb8060403",
         },
         blur = {
             enabled           = true,
@@ -49,9 +49,9 @@ return {
             new_optimizations = true,
             ignore_opacity    = true,
             xray              = true,
-            brightness        = 0.86,
+            brightness        = 0.87,
             vibrancy          = 0.14,
-            noise             = 0.015,
+            noise             = 0.012,
             contrast          = 0.98,
         },
     },
