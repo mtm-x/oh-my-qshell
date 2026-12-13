@@ -37,6 +37,8 @@ Item {
     signal openTrayMenu(var trayItem, int anchorX)
     signal mediaHoverEnter(var targetScreen, int anchorX, int barBottomY)
     signal mediaHoverExit()
+    signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
+    signal widgetHoverExit()
 
     property bool barVisible: true
 
@@ -451,6 +453,7 @@ Item {
 
                         // CENTER: Monospace Clock HH:MM | MM.DD
                         Item {
+                            id: sumiClockPill
                             anchors.centerIn: parent
                             height: parent.height
                             width: sumiClockRow.implicitWidth + 32
@@ -487,7 +490,13 @@ Item {
 
                             MouseArea {
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = sumiClockPill.mapToItem(null, Math.round(sumiClockPill.width / 2), 0);
+                                    tb.widgetHoverEnter("clock", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                }
+                                onExited: tb.widgetHoverExit()
                                 onClicked: tb.toggleClock()
                             }
                         }
@@ -502,6 +511,7 @@ Item {
 
                             // Volume
                             Rectangle {
+                                id: sumiVolPill
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: sumiVolRow.implicitWidth + 20
                                 color: sumiVolMa.containsMouse ? "#0FFFFFFF" : "transparent"
@@ -532,6 +542,11 @@ Item {
                                     hoverEnabled: true
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        var p = sumiVolPill.mapToItem(null, Math.round(sumiVolPill.width / 2), 0);
+                                        tb.widgetHoverEnter("audio", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                    }
+                                    onExited: tb.widgetHoverExit()
                                     onClicked: function(ev) {
                                         if (ev.button === Qt.RightButton) tb.toggleAudio();
                                         else tb.toggleMute();
@@ -545,6 +560,7 @@ Item {
 
                             // Network
                             Rectangle {
+                                id: sumiNetPill
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: 34
                                 color: sumiNetMa.containsMouse ? "#0FFFFFFF" : "transparent"
@@ -563,6 +579,11 @@ Item {
                                     hoverEnabled: true
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        var p = sumiNetPill.mapToItem(null, Math.round(sumiNetPill.width / 2), 0);
+                                        tb.widgetHoverEnter("wifi", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                    }
+                                    onExited: tb.widgetHoverExit()
                                     onClicked: function(ev) {
                                         if (ev.button === Qt.RightButton) tb.execSh("nm-connection-editor");
                                         else tb.toggleWifi();
@@ -572,6 +593,7 @@ Item {
 
                             // Battery
                             Rectangle {
+                                id: sumiBatPill
                                 readonly property bool crit: !tb.batCharging && tb.batPct >= 0 && tb.batPct <= 12
                                 readonly property bool warn: !tb.batCharging && tb.batPct > 12 && tb.batPct <= 25
                                 visible: tb.batPct >= 0
@@ -586,14 +608,14 @@ Item {
 
                                     Text {
                                         text: tb.batIcon()
-                                        color: parent.parent.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (parent.parent.warn ? "#f59e0b" : "#ece7df"))
+                                        color: sumiBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (sumiBatPill.warn ? "#f59e0b" : "#ece7df"))
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
 
                                     Text {
                                         text: tb.batPct + "%"
-                                        color: parent.parent.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (parent.parent.warn ? "#f59e0b" : "#ece7df"))
+                                        color: sumiBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (sumiBatPill.warn ? "#f59e0b" : "#ece7df"))
                                         font.family: "Inter"
                                         font.pixelSize: 13
                                     }
@@ -603,6 +625,12 @@ Item {
                                     id: sumiBatMa
                                     anchors.fill: parent
                                     hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        var p = sumiBatPill.mapToItem(null, Math.round(sumiBatPill.width / 2), 0);
+                                        tb.widgetHoverEnter("battery", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                    }
+                                    onExited: tb.widgetHoverExit()
                                 }
                             }
 
@@ -886,6 +914,7 @@ Item {
                             spacing: 10
 
                             Item {
+                                id: monoClockPill
                                 Layout.preferredWidth: monoClockRow.implicitWidth + 12
                                 Layout.preferredHeight: 28
 
@@ -915,7 +944,13 @@ Item {
 
                                 MouseArea {
                                     anchors.fill: parent
+                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        var p = monoClockPill.mapToItem(null, Math.round(monoClockPill.width / 2), 0);
+                                        tb.widgetHoverEnter("clock", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                    }
+                                    onExited: tb.widgetHoverExit()
                                     onClicked: tb.toggleClock()
                                 }
                             }
@@ -984,6 +1019,7 @@ Item {
 
                             // Volume
                             Rectangle {
+                                id: monoVolPill
                                 Layout.preferredWidth: monoVolRow.implicitWidth + 16
                                 Layout.preferredHeight: 26
                                 radius: 9
@@ -1019,6 +1055,11 @@ Item {
                                     hoverEnabled: true
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        var p = monoVolPill.mapToItem(null, Math.round(monoVolPill.width / 2), 0);
+                                        tb.widgetHoverEnter("audio", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                    }
+                                    onExited: tb.widgetHoverExit()
                                     onClicked: function(ev) {
                                         if (ev.button === Qt.RightButton) tb.toggleAudio();
                                         else tb.toggleMute();
@@ -1032,6 +1073,7 @@ Item {
 
                             // Network
                             Rectangle {
+                                id: monoNetPill
                                 Layout.preferredWidth: 30
                                 Layout.preferredHeight: 26
                                 radius: 9
@@ -1052,6 +1094,11 @@ Item {
                                     hoverEnabled: true
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        var p = monoNetPill.mapToItem(null, Math.round(monoNetPill.width / 2), 0);
+                                        tb.widgetHoverEnter("wifi", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                    }
+                                    onExited: tb.widgetHoverExit()
                                     onClicked: function(ev) {
                                         if (ev.button === Qt.RightButton) tb.execSh("nm-connection-editor");
                                         else tb.toggleWifi();
@@ -1061,6 +1108,7 @@ Item {
 
                             // Battery
                             Rectangle {
+                                id: monoBatPill
                                 readonly property bool crit: !tb.batCharging && tb.batPct >= 0 && tb.batPct <= 12
                                 readonly property bool warn: !tb.batCharging && tb.batPct > 12 && tb.batPct <= 25
                                 visible: tb.batPct >= 0
@@ -1078,7 +1126,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.batIcon()
-                                        color: parent.parent.crit ? "#f4f1ea" : (tb.batCharging ? "#4ade80" : (parent.parent.warn ? "#f59e0b" : (monoBatMa.containsMouse ? "#f4f1ea" : "#b6b2aa")))
+                                        color: monoBatPill.crit ? "#f4f1ea" : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? "#f4f1ea" : "#b6b2aa")))
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
@@ -1086,7 +1134,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.batPct + "%"
-                                        color: parent.parent.crit ? "#f4f1ea" : (tb.batCharging ? "#4ade80" : (parent.parent.warn ? "#f59e0b" : (monoBatMa.containsMouse ? "#f4f1ea" : "#b6b2aa")))
+                                        color: monoBatPill.crit ? "#f4f1ea" : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? "#f4f1ea" : "#b6b2aa")))
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                     }
@@ -1096,6 +1144,12 @@ Item {
                                     id: monoBatMa
                                     anchors.fill: parent
                                     hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        var p = monoBatPill.mapToItem(null, Math.round(monoBatPill.width / 2), 0);
+                                        tb.widgetHoverEnter("battery", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                    }
+                                    onExited: tb.widgetHoverExit()
                                 }
                             }
 

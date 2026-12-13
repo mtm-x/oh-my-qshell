@@ -34,6 +34,8 @@ Item {
     signal openTrayMenu(var trayItem, int anchorX)
     signal mediaHoverEnter(var targetScreen, int anchorX, int barBottomY)
     signal mediaHoverExit()
+    signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
+    signal widgetHoverExit()
 
     property bool barVisible: true
 
@@ -428,6 +430,7 @@ Item {
 
                         // Clock + Date
                         Rectangle {
+                            id: mClockPill
                             anchors.verticalCenter: parent.verticalCenter
                             width: mClockRow.implicitWidth + 10
                             height: 24
@@ -462,6 +465,11 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = mClockPill.mapToItem(null, Math.round(mClockPill.width / 2), 0);
+                                    mb.widgetHoverEnter("clock", matchaWin.modelData, matchaWin.margins.left + Math.round(p.x), matchaWin.margins.top + matchaWin.implicitHeight, false);
+                                }
+                                onExited: mb.widgetHoverExit()
                                 onClicked: mb.toggleClock()
                             }
                         }
@@ -558,6 +566,7 @@ Item {
 
                         // Volume
                         Rectangle {
+                            id: mVolPill
                             Layout.preferredWidth: mVolRow.implicitWidth + 12
                             Layout.preferredHeight: 24
                             radius: 7
@@ -592,6 +601,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = mVolPill.mapToItem(null, Math.round(mVolPill.width / 2), 0);
+                                    mb.widgetHoverEnter("audio", matchaWin.modelData, matchaWin.margins.left + Math.round(p.x), matchaWin.margins.top + matchaWin.implicitHeight, false);
+                                }
+                                onExited: mb.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) mb.toggleAudio();
                                     else mb.toggleMute();
@@ -604,6 +618,7 @@ Item {
 
                         // Network
                         Rectangle {
+                            id: mNetPill
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 24
                             radius: 7
@@ -623,6 +638,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = mNetPill.mapToItem(null, Math.round(mNetPill.width / 2), 0);
+                                    mb.widgetHoverEnter("wifi", matchaWin.modelData, matchaWin.margins.left + Math.round(p.x), matchaWin.margins.top + matchaWin.implicitHeight, false);
+                                }
+                                onExited: mb.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) mb.execSh("nm-connection-editor");
                                     else mb.toggleWifi();
@@ -639,7 +659,7 @@ Item {
                             Layout.preferredWidth: mBatRow.implicitWidth + 12
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: crit ? "#e06c65" : "transparent"
+                            color: crit ? "#e06c65" : (mBatMa.containsMouse ? "#18A3C962" : "transparent")
 
                             Row {
                                 id: mBatRow
@@ -661,6 +681,18 @@ Item {
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                 }
+                            }
+
+                            MouseArea {
+                                id: mBatMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = mBatPill.mapToItem(null, Math.round(mBatPill.width / 2), 0);
+                                    mb.widgetHoverEnter("battery", matchaWin.modelData, matchaWin.margins.left + Math.round(p.x), matchaWin.margins.top + matchaWin.implicitHeight, false);
+                                }
+                                onExited: mb.widgetHoverExit()
                             }
                         }
 

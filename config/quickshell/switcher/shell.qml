@@ -545,8 +545,10 @@ ShellRoot {
                 switchThemeProc.running = true;
             }
             onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { mediaPopup.enterBar(scr, ax, by); }
+            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
             onMediaHoverExit: mediaPopup.leaveBar()
+            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
+            onWidgetHoverExit: barHoverCard.leaveItem()
         }
     }
 
@@ -582,8 +584,10 @@ ShellRoot {
                 switchThemeProc.running = true;
             }
             onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { mediaPopup.enterBar(scr, ax, by); }
+            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
             onMediaHoverExit: mediaPopup.leaveBar()
+            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
+            onWidgetHoverExit: barHoverCard.leaveItem()
         }
     }
 
@@ -619,8 +623,10 @@ ShellRoot {
                 switchThemeProc.running = true;
             }
             onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { mediaPopup.enterBar(scr, ax, by); }
+            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
             onMediaHoverExit: mediaPopup.leaveBar()
+            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
+            onWidgetHoverExit: barHoverCard.leaveItem()
         }
     }
 
@@ -656,8 +662,10 @@ ShellRoot {
                 switchThemeProc.running = true;
             }
             onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { mediaPopup.enterBar(scr, ax, by); }
+            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
             onMediaHoverExit: mediaPopup.leaveBar()
+            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
+            onWidgetHoverExit: barHoverCard.leaveItem()
         }
     }
 
@@ -693,8 +701,10 @@ ShellRoot {
                 switchThemeProc.running = true;
             }
             onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { mediaPopup.enterBar(scr, ax, by); }
+            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
             onMediaHoverExit: mediaPopup.leaveBar()
+            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
+            onWidgetHoverExit: barHoverCard.leaveItem()
         }
     }
 
@@ -730,8 +740,10 @@ ShellRoot {
                 switchThemeProc.running = true;
             }
             onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { mediaPopup.enterBar(scr, ax, by); }
+            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
             onMediaHoverExit: mediaPopup.leaveBar()
+            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
+            onWidgetHoverExit: barHoverCard.leaveItem()
         }
     }
 
@@ -751,6 +763,22 @@ ShellRoot {
             musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
             musicProc.running = true;
         }
+    }
+
+    // Unified Bar Hover Dropdown (Clock/Calendar · Speaker · Battery · Wi-Fi — 0 KB idle RAM)
+    BarHoverCard {
+        id: barHoverCard
+        themeId: root.activeThemeId
+        accentColor: root.themeAccent
+        accentAlt: root.themeAccentAlt
+        accentAura: root.themeAccentAura
+        fgOnAccent: root.themeFgOnAccent
+        borderColor: root.themeBorder
+        panelRadius: root.themeRadius
+        onHoveredOpened: mediaPopup.closeNow()
+        onOpenFullClock: clockOverlay.toggle()
+        onOpenFullAudio: audioPanel.toggle()
+        onOpenFullWifi: wifiPanel.toggle()
     }
 
     IpcHandler {
