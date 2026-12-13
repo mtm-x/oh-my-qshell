@@ -30,6 +30,8 @@ ShellRoot {
     // Visual Theme Picker Deck state (LazyLoaded = 0 KB RAM when closed)
     property bool pickerOpen: false
     property int pickerIndex: 0
+    property var themeWallpapers: ({})
+    property int themeWallRev: 0
     readonly property var themeCatalog: [
         {
             id: "sumi-ink",
@@ -250,11 +252,17 @@ ShellRoot {
         }
     }
 
+    function refreshThemeWallpapers() {
+        loadThemeWallsProc.running = false;
+        loadThemeWallsProc.running = true;
+    }
+
     function openThemePicker() {
         if (root.pickerOpen) {
             root.pickerOpen = false;
             return;
         }
+        root.refreshThemeWallpapers();
         var idx = 0;
         for (var i = 0; i < root.themeCatalog.length; i++) {
             if (root.themeCatalog[i].id === root.activeThemeId) {
@@ -264,6 +272,37 @@ ShellRoot {
         }
         root.pickerIndex = idx;
         root.pickerOpen = true;
+    }
+
+    Process {
+        id: loadThemeWallsProc
+        running: true
+        command: [
+            "python3", "-c",
+            "import hashlib, json, os, urllib.parse\n" +
+            "p = os.path.expanduser('~/.config/hypr-themes/theme_wallpapers.json')\n" +
+            "td = os.path.expanduser('~/.cache/wallthumbs')\n" +
+            "out = {}\n" +
+            "data = json.load(open(p, encoding='utf-8')) if os.path.isfile(p) else {}\n" +
+            "for k, v in (data.items() if isinstance(data, dict) else []):\n" +
+            "    if isinstance(v, str) and os.path.isfile(v):\n" +
+            "        rp = os.path.realpath(v)\n" +
+            "        h = hashlib.md5(rp.encode('utf-8', 'surrogateescape')).hexdigest()[:16]\n" +
+            "        th = os.path.join(td, h + '.jpg')\n" +
+            "        use = th if (os.path.isfile(th) and os.path.getsize(th) > 0) else rp\n" +
+            "        out[str(k)] = 'file://' + urllib.parse.quote(use, safe='/')\n" +
+            "print(json.dumps(out))\n"
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                var s = line.trim();
+                if (s === "" || s[0] !== "{") return;
+                try {
+                    root.themeWallpapers = JSON.parse(s);
+                    root.themeWallRev += 1;
+                } catch (e) {}
+            }
+        }
     }
 
     function selectThemeFromPicker(idx) {
@@ -1771,6 +1810,15 @@ ShellRoot {
 
                                         // Miniature live desktop schematic preview
                                         Rectangle {
+                                            id: previewFrame
+                                            readonly property string cardWallSrc: {
+                                                var _r = root.themeWallRev;
+                                                var w = root.themeWallpapers ? root.themeWallpapers[modelData.id] : "";
+                                                if (w && w !== "") return w;
+                                                if (modelData.style === "terracotta") return "file:///home/mtm/.config/hypr-themes/terracotta/banner.jpg";
+                                                if (modelData.style === "yozakura") return "file:///home/mtm/.config/hypr-themes/yozakura/banner.jpg";
+                                                return "";
+                                            }
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
                                             radius: 8
@@ -1778,6 +1826,33 @@ ShellRoot {
                                             border.width: 1
                                             border.color: "#16FFFFFF"
                                             clip: true
+
+                                            // Live pinned per-theme wallpaper backdrop (cached thumbnail or scaled decode)
+                                            Image {
+                                                anchors.fill: parent
+                                                visible: previewFrame.cardWallSrc !== ""
+                                                source: previewFrame.cardWallSrc
+                                                fillMode: Image.PreserveAspectCrop
+                                                sourceSize: Qt.size(480, 300)
+                                                asynchronous: true
+                                                cache: false
+                                                smooth: true
+                                                mipmap: true
+                                                opacity: tCard.selected ? 0.92 : 0.76
+                                                Behavior on opacity { NumberAnimation { duration: 160 } }
+                                            }
+
+                                            // Subtle dark vignette so miniature bar & windows stay legible over bright art
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                visible: previewFrame.cardWallSrc !== ""
+                                                gradient: Gradient {
+                                                    orientation: Gradient.Vertical
+                                                    GradientStop { position: 0.0; color: "#36050507" }
+                                                    GradientStop { position: 0.45; color: "#14050507" }
+                                                    GradientStop { position: 1.0; color: "#3A050507" }
+                                                }
+                                            }
 
                                             // Theme 1 (Flat matte bar + sharp 2px windows)
                                             Item {
@@ -1790,7 +1865,7 @@ ShellRoot {
                                                     anchors.left: parent.left
                                                     anchors.right: parent.right
                                                     height: 15
-                                                    color: "#000000"
+                                                    color: "#E8000000"
                                                     border.width: 0
 
                                                     Rectangle {
@@ -1840,7 +1915,7 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 130
                                                         radius: 2
-                                                        color: "#111115"
+                                                        color: "#B4111115"
                                                         border.width: 1
                                                         border.color: "#66ece7df"
 
@@ -1865,17 +1940,17 @@ ShellRoot {
                                                             Layout.fillWidth: true
                                                             Layout.fillHeight: true
                                                             radius: 2
-                                                            color: "#0D0D10"
+                                                            color: "#800D0D10"
                                                             border.width: 1
-                                                            border.color: "#1AFFFFFF"
+                                                            border.color: "#24FFFFFF"
                                                         }
                                                         Rectangle {
                                                             Layout.fillWidth: true
                                                             Layout.fillHeight: true
                                                             radius: 2
-                                                            color: "#0D0D10"
+                                                            color: "#800D0D10"
                                                             border.width: 1
-                                                            border.color: "#1AFFFFFF"
+                                                            border.color: "#24FFFFFF"
                                                         }
                                                     }
                                                 }
@@ -1896,9 +1971,9 @@ ShellRoot {
                                                     anchors.rightMargin: 8
                                                     height: 14
                                                     radius: 6
-                                                    color: "#141419"
+                                                    color: "#E0141419"
                                                     border.width: 1
-                                                    border.color: "#22FFFFFF"
+                                                    border.color: "#28FFFFFF"
 
                                                     Row {
                                                         anchors.left: parent.left
@@ -1936,7 +2011,7 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 130
                                                         radius: 8
-                                                        color: "#141419"
+                                                        color: "#B4141419"
                                                         border.width: 1
                                                         border.color: "#88f4f1ea"
 
@@ -1954,9 +2029,9 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 90
                                                         radius: 8
-                                                        color: "#101014"
+                                                        color: "#80101014"
                                                         border.width: 1
-                                                        border.color: "#22FFFFFF"
+                                                        border.color: "#28FFFFFF"
 
                                                         ColumnLayout {
                                                             anchors.fill: parent
@@ -1967,13 +2042,13 @@ ShellRoot {
                                                                 Layout.fillWidth: true
                                                                 Layout.preferredHeight: 22
                                                                 radius: 4
-                                                                color: "#1A1A20"
+                                                                color: "#881A1A20"
                                                             }
                                                             Rectangle {
                                                                 Layout.fillWidth: true
                                                                 Layout.preferredHeight: 14
                                                                 radius: 4
-                                                                color: "#1A1A20"
+                                                                color: "#881A1A20"
                                                             }
                                                             Item { Layout.fillHeight: true }
                                                         }
@@ -1988,6 +2063,7 @@ ShellRoot {
 
                                                 Rectangle {
                                                     anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
                                                     gradient: Gradient {
                                                         orientation: Gradient.Vertical
                                                         GradientStop { position: 0.0; color: "#14131c" }
@@ -2042,9 +2118,9 @@ ShellRoot {
                                                     anchors.rightMargin: 10
                                                     anchors.bottomMargin: 10
                                                     radius: 10
-                                                    color: "#D814141C"
+                                                    color: "#A414141C"
                                                     border.width: 1
-                                                    border.color: "#669A8EC2"
+                                                    border.color: "#779A8EC2"
 
                                                     Rectangle {
                                                         x: 11; y: 12; width: 46; height: 4; radius: 2; color: "#9a8ec2"
@@ -2065,6 +2141,7 @@ ShellRoot {
 
                                                 Rectangle {
                                                     anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
                                                     color: "#0c1016"
                                                 }
 
@@ -2073,7 +2150,7 @@ ShellRoot {
                                                     anchors.left: parent.left
                                                     anchors.right: parent.right
                                                     height: 15
-                                                    color: "#121822"
+                                                    color: "#E2121822"
 
                                                     Rectangle {
                                                         anchors.bottom: parent.bottom
@@ -2118,7 +2195,7 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 110
                                                         radius: 6
-                                                        color: "#141b25"
+                                                        color: "#B4141B25"
                                                         border.width: 1
                                                         border.color: "#887aa2c4"
 
@@ -2132,9 +2209,9 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 68
                                                         radius: 6
-                                                        color: "#11161f"
+                                                        color: "#8011161F"
                                                         border.width: 1
-                                                        border.color: "#1EE5ECF4"
+                                                        border.color: "#28E5ECF4"
                                                     }
                                                 }
                                             }
@@ -2146,12 +2223,14 @@ ShellRoot {
 
                                                 Rectangle {
                                                     anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
                                                     color: "#090c0a"
                                                 }
 
                                                 // Subtle diagonal ceremonial matcha ambient wash
                                                 Rectangle {
                                                     anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
                                                     gradient: Gradient {
                                                         orientation: Gradient.Vertical
                                                         GradientStop { position: 0.0; color: "#14A3C962" }
@@ -2230,7 +2309,7 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 108
                                                         radius: 7
-                                                        color: "#111613"
+                                                        color: "#B4111613"
                                                         border.width: 1
                                                         border.color: "#99a3c962"
 
@@ -2245,25 +2324,17 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 70
                                                         radius: 7
-                                                        color: "#0e1310"
+                                                        color: "#7E0E1310"
                                                         border.width: 1
-                                                        border.color: "#1AF1EFE6"
+                                                        border.color: "#24F1EFE6"
                                                     }
                                                 }
                                             }
 
-                                            // Theme 6 (Terracotta: volcanic obsidian left vertical studio rail over arches)
+                                            // Theme 6 (Terracotta: volcanic obsidian left vertical studio rail)
                                             Item {
                                                 anchors.fill: parent
                                                 visible: modelData.style === "terracotta"
-
-                                                Image {
-                                                    anchors.fill: parent
-                                                    source: "file:///home/mtm/.config/hypr-themes/terracotta/banner.jpg"
-                                                    fillMode: Image.PreserveAspectCrop
-                                                    asynchronous: true
-                                                    opacity: 0.80
-                                                }
 
                                                 // Left Vertical Volcanic Obsidian Studio Rail
                                                 Rectangle {
@@ -2332,7 +2403,7 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 102
                                                         radius: 5
-                                                        color: "#DD0A0807"
+                                                        color: "#B40A0807"
                                                         border.width: 1
                                                         border.color: "#e05a33"
 
@@ -2347,25 +2418,17 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 56
                                                         radius: 5
-                                                        color: "#C40A0807"
+                                                        color: "#7E0A0807"
                                                         border.width: 1
-                                                        border.color: "#22F5EDE4"
+                                                        border.color: "#28F5EDE4"
                                                     }
                                                 }
                                             }
 
-                                            // Theme 7 (Yozakura: night cherry blossom wallpaper + pill-capsule top bar)
+                                            // Theme 7 (Yozakura: night cherry blossom pill-capsule top bar)
                                             Item {
                                                 anchors.fill: parent
                                                 visible: modelData.style === "yozakura"
-
-                                                Image {
-                                                    anchors.fill: parent
-                                                    source: "file:///home/mtm/.config/hypr-themes/yozakura/banner.jpg"
-                                                    fillMode: Image.PreserveAspectCrop
-                                                    asynchronous: true
-                                                    opacity: 0.78
-                                                }
 
                                                 Rectangle {
                                                     anchors.top: parent.top
@@ -2412,7 +2475,7 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 108
                                                         radius: 8
-                                                        color: "#CC141018"
+                                                        color: "#B4141018"
                                                         border.width: 1
                                                         border.color: "#88dfa3b7"
 
@@ -2426,9 +2489,9 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 64
                                                         radius: 8
-                                                        color: "#B80E0B10"
+                                                        color: "#7E0E0B10"
                                                         border.width: 1
-                                                        border.color: "#22DFA3B7"
+                                                        border.color: "#28DFA3B7"
                                                     }
                                                 }
                                             }
@@ -2440,12 +2503,14 @@ ShellRoot {
 
                                                 Rectangle {
                                                     anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
                                                     color: "#0b0a07"
                                                 }
 
                                                 // Subtle sunlit saffron top ambient wash
                                                 Rectangle {
                                                     anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
                                                     gradient: Gradient {
                                                         orientation: Gradient.Vertical
                                                         GradientStop { position: 0.0; color: "#1AF4C430" }
@@ -2541,7 +2606,7 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 108
                                                         radius: 7
-                                                        color: "#14120c"
+                                                        color: "#B414120C"
                                                         border.width: 1
                                                         border.color: "#99f4c430"
 
@@ -2556,9 +2621,9 @@ ShellRoot {
                                                         Layout.fillHeight: true
                                                         Layout.preferredWidth: 70
                                                         radius: 7
-                                                        color: "#110f0a"
+                                                        color: "#7E110F0A"
                                                         border.width: 1
-                                                        border.color: "#1AF7F3E6"
+                                                        border.color: "#24F7F3E6"
                                                     }
                                                 }
                                             }
