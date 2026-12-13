@@ -92,7 +92,6 @@ Item {
 
                     readonly property color meterColor: {
                         if (osd.muted) return "#ef4444";
-                        if (osd.kind === "brightness") return "#f5efe0";
                         return osd.accentColor;
                     }
 
