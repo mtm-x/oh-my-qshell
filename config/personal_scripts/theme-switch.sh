@@ -149,9 +149,9 @@ apply_theme() {
         return 0
     fi
 
-    # 2. Trigger solid matte veil & wait 180ms so Hyprland/Kitty/bar reload happens completely hidden
+    # 2. Trigger solid matte veil & wait 360ms so screen is 100% covered before Hyprland/Kitty/bar reload
     qs_call theme morph "$id" "$THEME_JP"
-    sleep 0.18
+    sleep 0.36
 
     # 3. Sync per-theme pinned wallpaper (or restore global fallback when leaving a pinned theme)
     sync_theme_wallpaper "$id"
