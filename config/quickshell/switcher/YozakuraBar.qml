@@ -34,6 +34,8 @@ Item {
     signal openTrayMenu(var trayItem, int anchorX)
     signal mediaHoverEnter(var targetScreen, int anchorX, int barBottomY)
     signal mediaHoverExit()
+    signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
+    signal widgetHoverExit()
 
     property bool barVisible: true
 
@@ -467,25 +469,27 @@ Item {
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                             cursorShape: Qt.PointingHandCursor
-                            property bool overMedia: false
-                            function syncMediaHover(mx) {
-                                var nowOver = yzMediaRow.visible && mx >= (yzCenterRow.x + yzMediaRow.x - 6);
-                                if (nowOver && !overMedia) {
-                                    overMedia = true;
-                                    var p = yzMediaRow.mapToItem(null, Math.round(yzMediaRow.width / 2), 0);
-                                    yz.mediaHoverEnter(yzWin.modelData, yzWin.margins.left + Math.round(p.x), yzWin.margins.top + yzWin.implicitHeight);
-                                } else if (!nowOver && overMedia) {
-                                    overMedia = false;
-                                    yz.mediaHoverExit();
+                            property string hoverZone: ""
+                            function syncZone(mx) {
+                                var zone = (yzMediaRow.visible && mx >= (yzCenterRow.x + yzMediaRow.x - 6)) ? "media" : "clock";
+                                if (zone === hoverZone) return;
+                                if (hoverZone === "media") yz.mediaHoverExit();
+                                else if (hoverZone === "clock") yz.widgetHoverExit();
+                                hoverZone = zone;
+                                if (zone === "media") {
+                                    var pm = yzMediaRow.mapToItem(null, Math.round(yzMediaRow.width / 2), 0);
+                                    yz.mediaHoverEnter(yzWin.modelData, yzWin.margins.left + Math.round(pm.x), yzWin.margins.top + yzWin.implicitHeight);
+                                } else {
+                                    var pc = yzCenterRow.mapToItem(null, Math.round((yzMediaRow.visible ? yzMediaRow.x : yzCenterRow.width) / 2), 0);
+                                    yz.widgetHoverEnter("clock", yzWin.modelData, yzWin.margins.left + Math.round(pc.x), yzWin.margins.top + yzWin.implicitHeight, false);
                                 }
                             }
-                            onEntered: syncMediaHover(mouseX)
-                            onPositionChanged: function(ev) { syncMediaHover(ev.x); }
+                            onEntered: syncZone(mouseX)
+                            onPositionChanged: function(ev) { syncZone(ev.x); }
                             onExited: {
-                                if (overMedia) {
-                                    overMedia = false;
-                                    yz.mediaHoverExit();
-                                }
+                                if (hoverZone === "media") yz.mediaHoverExit();
+                                else if (hoverZone === "clock") yz.widgetHoverExit();
+                                hoverZone = "";
                             }
                             onClicked: function(ev) {
                                 var pl = yz.activePlayer();
@@ -509,6 +513,7 @@ Item {
 
                         // Volume
                         Rectangle {
+                            id: yzVolPill
                             Layout.preferredWidth: yzVolRow.implicitWidth + 14
                             Layout.preferredHeight: 24
                             radius: 12
@@ -542,6 +547,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = yzVolPill.mapToItem(null, Math.round(yzVolPill.width / 2), 0);
+                                    yz.widgetHoverEnter("audio", yzWin.modelData, yzWin.margins.left + Math.round(p.x), yzWin.margins.top + yzWin.implicitHeight, false);
+                                }
+                                onExited: yz.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) yz.toggleAudio();
                                     else yz.toggleMute();
@@ -554,6 +564,7 @@ Item {
 
                         // Network
                         Rectangle {
+                            id: yzNetPill
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 24
                             radius: 12
@@ -573,6 +584,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = yzNetPill.mapToItem(null, Math.round(yzNetPill.width / 2), 0);
+                                    yz.widgetHoverEnter("wifi", yzWin.modelData, yzWin.margins.left + Math.round(p.x), yzWin.margins.top + yzWin.implicitHeight, false);
+                                }
+                                onExited: yz.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) yz.execSh("nm-connection-editor");
                                     else yz.toggleWifi();
@@ -582,13 +598,14 @@ Item {
 
                         // Battery
                         Rectangle {
+                            id: yzBatPill
                             readonly property bool crit: !yz.batCharging && yz.batPct >= 0 && yz.batPct <= 12
                             readonly property bool warn: !yz.batCharging && yz.batPct > 12 && yz.batPct <= 25
                             visible: yz.batPct >= 0
                             Layout.preferredWidth: yzBatRow.implicitWidth + 12
                             Layout.preferredHeight: 24
                             radius: 12
-                            color: crit ? "#d97a8c" : "transparent"
+                            color: crit ? "#d97a8c" : (yzBatMa.containsMouse ? "#1FDFA3B7" : "transparent")
 
                             Row {
                                 id: yzBatRow
@@ -598,7 +615,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: yz.batIcon()
-                                    color: parent.parent.crit ? "#0e0b10" : (yz.batCharging ? "#95bfa4" : (parent.parent.warn ? "#e3c296" : "#cfb9c6"))
+                                    color: yzBatPill.crit ? "#0e0b10" : (yz.batCharging ? "#95bfa4" : (yzBatPill.warn ? "#e3c296" : "#cfb9c6"))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -606,10 +623,22 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: yz.batPct + "%"
-                                    color: parent.parent.crit ? "#0e0b10" : (yz.batCharging ? "#95bfa4" : (parent.parent.warn ? "#e3c296" : "#f5eef2"))
+                                    color: yzBatPill.crit ? "#0e0b10" : (yz.batCharging ? "#95bfa4" : (yzBatPill.warn ? "#e3c296" : "#f5eef2"))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
+                            }
+
+                            MouseArea {
+                                id: yzBatMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = yzBatPill.mapToItem(null, Math.round(yzBatPill.width / 2), 0);
+                                    yz.widgetHoverEnter("battery", yzWin.modelData, yzWin.margins.left + Math.round(p.x), yzWin.margins.top + yzWin.implicitHeight, false);
+                                }
+                                onExited: yz.widgetHoverExit()
                             }
                         }
 

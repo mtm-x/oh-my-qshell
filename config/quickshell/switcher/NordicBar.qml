@@ -34,6 +34,8 @@ Item {
     signal openTrayMenu(var trayItem, int anchorX)
     signal mediaHoverEnter(var targetScreen, int anchorX, int barBottomY)
     signal mediaHoverExit()
+    signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
+    signal widgetHoverExit()
 
     property bool barVisible: true
 
@@ -343,6 +345,7 @@ Item {
 
                     // CENTER: Frosted Clock Pill
                     Rectangle {
+                        id: nClockPill
                         anchors.centerIn: parent
                         height: 26
                         width: nClockRow.implicitWidth + 24
@@ -380,6 +383,11 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            onEntered: {
+                                var p = nClockPill.mapToItem(null, Math.round(nClockPill.width / 2), 0);
+                                nb.widgetHoverEnter("clock", nordWin.modelData, nordWin.margins.left + Math.round(p.x), nordWin.margins.top + nordWin.implicitHeight, false);
+                            }
+                            onExited: nb.widgetHoverExit()
                             onClicked: nb.toggleClock()
                         }
                     }
@@ -438,6 +446,7 @@ Item {
 
                         // Volume
                         Rectangle {
+                            id: nVolPill
                             Layout.preferredWidth: nVolRow.implicitWidth + 14
                             Layout.preferredHeight: 24
                             radius: 7
@@ -472,6 +481,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = nVolPill.mapToItem(null, Math.round(nVolPill.width / 2), 0);
+                                    nb.widgetHoverEnter("audio", nordWin.modelData, nordWin.margins.left + Math.round(p.x), nordWin.margins.top + nordWin.implicitHeight, false);
+                                }
+                                onExited: nb.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) nb.toggleAudio();
                                     else nb.toggleMute();
@@ -484,6 +498,7 @@ Item {
 
                         // Network
                         Rectangle {
+                            id: nNetPill
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 24
                             radius: 7
@@ -503,6 +518,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = nNetPill.mapToItem(null, Math.round(nNetPill.width / 2), 0);
+                                    nb.widgetHoverEnter("wifi", nordWin.modelData, nordWin.margins.left + Math.round(p.x), nordWin.margins.top + nordWin.implicitHeight, false);
+                                }
+                                onExited: nb.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) nb.execSh("nm-connection-editor");
                                     else nb.toggleWifi();
@@ -512,13 +532,14 @@ Item {
 
                         // Battery
                         Rectangle {
+                            id: nBatPill
                             readonly property bool crit: !nb.batCharging && nb.batPct >= 0 && nb.batPct <= 12
                             readonly property bool warn: !nb.batCharging && nb.batPct > 12 && nb.batPct <= 25
                             visible: nb.batPct >= 0
                             Layout.preferredWidth: nBatRow.implicitWidth + 14
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: crit ? "#d1777f" : "transparent"
+                            color: crit ? "#d1777f" : (nBatMa.containsMouse ? "#18A8C7E0" : "transparent")
 
                             Row {
                                 id: nBatRow
@@ -528,7 +549,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: nb.batIcon()
-                                    color: parent.parent.crit ? "#0f131a" : (nb.batCharging ? "#8fbc9b" : (parent.parent.warn ? "#d9b97e" : "#a8c7e0"))
+                                    color: nBatPill.crit ? "#0f131a" : (nb.batCharging ? "#8fbc9b" : (nBatPill.warn ? "#d9b97e" : "#a8c7e0"))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -536,10 +557,22 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: nb.batPct + "%"
-                                    color: parent.parent.crit ? "#0f131a" : (nb.batCharging ? "#8fbc9b" : (parent.parent.warn ? "#d9b97e" : "#cfd9e5"))
+                                    color: nBatPill.crit ? "#0f131a" : (nb.batCharging ? "#8fbc9b" : (nBatPill.warn ? "#d9b97e" : "#cfd9e5"))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
+                            }
+
+                            MouseArea {
+                                id: nBatMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = nBatPill.mapToItem(null, Math.round(nBatPill.width / 2), 0);
+                                    nb.widgetHoverEnter("battery", nordWin.modelData, nordWin.margins.left + Math.round(p.x), nordWin.margins.top + nordWin.implicitHeight, false);
+                                }
+                                onExited: nb.widgetHoverExit()
                             }
                         }
 

@@ -34,6 +34,8 @@ Item {
     signal openTrayMenu(var trayItem, int anchorX)
     signal mediaHoverEnter(var targetScreen, int anchorX, int barBottomY)
     signal mediaHoverExit()
+    signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
+    signal widgetHoverExit()
 
     property bool barVisible: true
 
@@ -398,6 +400,7 @@ Item {
 
                         // Clock button (clean Item wrapper so implicitWidth/height never collapse)
                         Item {
+                            id: kbClockPill
                             Layout.preferredWidth: clockInner.implicitWidth
                             Layout.preferredHeight: 36
 
@@ -427,7 +430,13 @@ Item {
 
                             MouseArea {
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = kbClockPill.mapToItem(null, Math.round(kbClockPill.width / 2), 0);
+                                    kb.widgetHoverEnter("clock", kbWin.modelData, kbWin.margins.left + Math.round(p.x), kbWin.margins.top + kbWin.implicitHeight, false);
+                                }
+                                onExited: kb.widgetHoverExit()
                                 onClicked: kb.toggleClock()
                             }
                         }
@@ -511,6 +520,7 @@ Item {
 
                         // Audio
                         Rectangle {
+                            id: kbVolPill
                             Layout.preferredWidth: kbVolRow.implicitWidth + 14
                             Layout.preferredHeight: 26
                             radius: 9
@@ -544,6 +554,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = kbVolPill.mapToItem(null, Math.round(kbVolPill.width / 2), 0);
+                                    kb.widgetHoverEnter("audio", kbWin.modelData, kbWin.margins.left + Math.round(p.x), kbWin.margins.top + kbWin.implicitHeight, false);
+                                }
+                                onExited: kb.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) kb.toggleAudio();
                                     else kb.toggleMute();
@@ -556,6 +571,7 @@ Item {
 
                         // Network
                         Rectangle {
+                            id: kbNetPill
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 26
                             radius: 9
@@ -575,6 +591,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = kbNetPill.mapToItem(null, Math.round(kbNetPill.width / 2), 0);
+                                    kb.widgetHoverEnter("wifi", kbWin.modelData, kbWin.margins.left + Math.round(p.x), kbWin.margins.top + kbWin.implicitHeight, false);
+                                }
+                                onExited: kb.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) kb.execSh("nm-connection-editor");
                                     else kb.toggleWifi();
@@ -584,13 +605,14 @@ Item {
 
                         // Battery
                         Rectangle {
+                            id: kbBatPill
                             readonly property bool crit: !kb.batCharging && kb.batPct >= 0 && kb.batPct <= 12
                             readonly property bool warn: !kb.batCharging && kb.batPct > 12 && kb.batPct <= 25
                             visible: kb.batPct >= 0
                             Layout.preferredWidth: kbBatRow.implicitWidth + 14
                             Layout.preferredHeight: 26
                             radius: 9
-                            color: crit ? "#38D9778B" : "transparent"
+                            color: crit ? "#38D9778B" : (kbBatMa.containsMouse ? "#1E9A8EC2" : "transparent")
 
                             Row {
                                 id: kbBatRow
@@ -600,7 +622,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.batIcon()
-                                    color: parent.parent.crit ? "#d9778b" : (kb.batCharging ? "#86c5a3" : (parent.parent.warn ? "#d9b87a" : "#9a8ec2"))
+                                    color: kbBatPill.crit ? "#d9778b" : (kb.batCharging ? "#86c5a3" : (kbBatPill.warn ? "#d9b87a" : "#9a8ec2"))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -608,10 +630,22 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.batPct + "%"
-                                    color: parent.parent.crit ? "#ebe9f2" : (kb.batCharging ? "#86c5a3" : "#dcd8e8")
+                                    color: kbBatPill.crit ? "#ebe9f2" : (kb.batCharging ? "#86c5a3" : "#dcd8e8")
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                 }
+                            }
+
+                            MouseArea {
+                                id: kbBatMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = kbBatPill.mapToItem(null, Math.round(kbBatPill.width / 2), 0);
+                                    kb.widgetHoverEnter("battery", kbWin.modelData, kbWin.margins.left + Math.round(p.x), kbWin.margins.top + kbWin.implicitHeight, false);
+                                }
+                                onExited: kb.widgetHoverExit()
                             }
                         }
 

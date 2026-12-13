@@ -35,6 +35,8 @@ Item {
     signal openTrayMenu(var trayItem, int anchorX)
     signal mediaHoverEnter(var targetScreen, int anchorX, int barBottomY)
     signal mediaHoverExit()
+    signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
+    signal widgetHoverExit()
 
     property bool barVisible: true
 
@@ -459,6 +461,7 @@ Item {
 
                         // Stacked Vertical Architectural Clock Plaque
                         Rectangle {
+                            id: tcClockPill
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 34
                             height: 68
@@ -505,6 +508,11 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = tcClockPill.mapToItem(null, 0, Math.round(tcClockPill.height / 2));
+                                    tc.widgetHoverEnter("clock", tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth, Math.max(12, Math.round(p.y) - 120), true);
+                                }
+                                onExited: tc.widgetHoverExit()
                                 onClicked: tc.toggleClock()
                             }
                         }
@@ -713,6 +721,7 @@ Item {
 
                         // Volume Module (Icon + Pct + Molten Level Bar)
                         Rectangle {
+                            id: tcVolPill
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 34
                             height: 38
@@ -767,6 +776,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = tcVolPill.mapToItem(null, 0, Math.round(tcVolPill.height / 2));
+                                    tc.widgetHoverEnter("audio", tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth, Math.max(12, Math.round(p.y) - 100), true);
+                                }
+                                onExited: tc.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) tc.toggleAudio();
                                     else tc.toggleMute();
@@ -779,6 +793,7 @@ Item {
 
                         // Network
                         Rectangle {
+                            id: tcNetPill
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 32
                             height: 26
@@ -810,6 +825,11 @@ Item {
                                 hoverEnabled: true
                                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = tcNetPill.mapToItem(null, 0, Math.round(tcNetPill.height / 2));
+                                    tc.widgetHoverEnter("wifi", tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth, Math.max(12, Math.round(p.y) - 90), true);
+                                }
+                                onExited: tc.widgetHoverExit()
                                 onClicked: function(ev) {
                                     if (ev.button === Qt.RightButton) tc.execSh("nm-connection-editor");
                                     else tc.toggleWifi();
@@ -827,9 +847,9 @@ Item {
                             width: 34
                             height: 34
                             radius: 7
-                            color: crit ? "#e04840" : "#FF120E0C"
+                            color: crit ? "#e04840" : (tcBatMa.containsMouse ? "#1CE05A33" : "#FF120E0C")
                             border.width: crit ? 0 : 1
-                            border.color: "#14F5EDE4"
+                            border.color: tcBatMa.containsMouse ? "#44E05A33" : "#14F5EDE4"
 
                             Column {
                                 anchors.centerIn: parent
@@ -851,6 +871,18 @@ Item {
                                     font.pixelSize: 9
                                     font.bold: true
                                 }
+                            }
+
+                            MouseArea {
+                                id: tcBatMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = tcBatPill.mapToItem(null, 0, Math.round(tcBatPill.height / 2));
+                                    tc.widgetHoverEnter("battery", tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth, Math.max(12, Math.round(p.y) - 110), true);
+                                }
+                                onExited: tc.widgetHoverExit()
                             }
                         }
 
