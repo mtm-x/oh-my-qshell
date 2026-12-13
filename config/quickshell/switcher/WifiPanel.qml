@@ -1,5 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
+import Quickshell.Io
 import Quickshell.Networking
 import QtQuick
 import QtQuick.Layouts
@@ -17,15 +19,89 @@ Item {
     property int panelRadius: 14
     property int topMargin: 44
 
-    readonly property color uiAccent: wf.accentColor
-    readonly property color uiAccentFg: wf.fgOnAccent
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property bool isSideRail: themeId === "terracotta"
+    readonly property int cardRadius: isSumi ? 6 : 22
+    readonly property int trayRadius: isSumi ? 4 : 14
+    readonly property int innerRadius: isSumi ? 3 : 10
+
     readonly property string uiFont: "Inter"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
+
+    // Exact theme-pigmented tonal ladder synced with BarHoverCard.qml
+    readonly property color surfaceBase: {
+        if (themeId === "sumi-ink") return "#F209090C";
+        if (themeId === "kintsugi") return "#F20C0C12";
+        if (themeId === "nordic") return "#F20E141E";
+        if (themeId === "matcha") return "#F30A0E0B";
+        if (themeId === "terracotta") return "#F30C0908";
+        if (themeId === "yozakura") return "#F2100B12";
+        return "#F20B0B0F";
+    }
+
+    readonly property color tonalBg: {
+        if (themeId === "sumi-ink") return "#131318";
+        if (themeId === "kintsugi") return "#161621";
+        if (themeId === "nordic") return "#17202E";
+        if (themeId === "matcha") return "#131B15";
+        if (themeId === "terracotta") return "#1A1411";
+        if (themeId === "yozakura") return "#1B131E";
+        return "#15151C";
+    }
+
+    readonly property color tonalHover: {
+        if (themeId === "sumi-ink") return "#1B1B22";
+        if (themeId === "kintsugi") return "#1F1F2D";
+        if (themeId === "nordic") return "#202C3E";
+        if (themeId === "matcha") return "#1C271F";
+        if (themeId === "terracotta") return "#251D19";
+        if (themeId === "yozakura") return "#261B2B";
+        return "#1E1E28";
+    }
+
+    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property color cardBorder: "#1AFFFFFF"
+    readonly property color hairline: "#12FFFFFF"
+
+    readonly property color textPrimary: {
+        if (themeId === "kintsugi") return "#f2f0f8";
+        if (themeId === "nordic") return "#edf3fa";
+        if (themeId === "matcha") return "#f1efe6";
+        if (themeId === "terracotta") return "#f5ede4";
+        if (themeId === "yozakura") return "#f8f1f5";
+        return "#f4f1ea";
+    }
+
+    readonly property color textSub: {
+        if (themeId === "kintsugi") return "#c2bed2";
+        if (themeId === "nordic") return "#b7c7dc";
+        if (themeId === "matcha") return "#b9c0b4";
+        if (themeId === "terracotta") return "#bfaea0";
+        if (themeId === "yozakura") return "#d0beca";
+        return "#c6c1b8";
+    }
+
+    readonly property color textMuted: {
+        if (themeId === "kintsugi") return "#7e798f";
+        if (themeId === "nordic") return "#75889e";
+        if (themeId === "matcha") return "#6e786b";
+        if (themeId === "terracotta") return "#75665b";
+        if (themeId === "yozakura") return "#927c8b";
+        return "#7d7973";
+    }
 
     property bool open: false
     property int selectedIdx: 0
     property string pskTargetSsid: ""
     property bool showPsk: false
+
+    // Live link telemetry synced with BarHoverCard (probed only while open)
+    property string netIp: "—"
+    property string netRate: "—"
+    property string netSsid: ""
+    property string netBand: ""
+
+    signal opened()
 
     readonly property var wifiDevice: {
         var devs = Networking.devices ? Networking.devices.values : [];
@@ -34,6 +110,35 @@ Item {
                 return devs[i];
         }
         return null;
+    }
+
+    readonly property var liveNet: {
+        var devs = Networking.devices ? Networking.devices.values : [];
+        for (var i = 0; i < devs.length; i++) {
+            if (devs[i] && devs[i].type === DeviceType.Wired && devs[i].connected)
+                return { kind: "wired", connected: true, ssid: "Ethernet", signal: 100 };
+        }
+        if (wf.wifiDevice && Networking.wifiEnabled && wf.wifiDevice.connected) {
+            var nets = wf.wifiDevice.networks ? wf.wifiDevice.networks.values : [];
+            var ssid = "";
+            var pct = 0;
+            for (var j = 0; j < nets.length; j++) {
+                if (nets[j] && nets[j].connected) {
+                    ssid = nets[j].name || "";
+                    pct = wf.signalPct(nets[j]);
+                    break;
+                }
+            }
+            return { kind: "wifi", connected: true, ssid: ssid || wf.netSsid || "Wi-Fi", signal: pct };
+        }
+        if (!Networking.wifiEnabled)
+            return { kind: "off", connected: false, ssid: "Wi-Fi Off", signal: 0 };
+        return { kind: "disconnected", connected: false, ssid: "Disconnected", signal: 0 };
+    }
+
+    function refreshTelemetry() {
+        netProc.running = false;
+        netProc.running = true;
     }
 
     function toggle() {
@@ -47,7 +152,21 @@ Item {
         if (wf.wifiDevice && Networking.wifiEnabled) {
             try { wf.wifiDevice.scannerEnabled = true; } catch (e) {}
         }
+        wf.refreshTelemetry();
         wf.open = true;
+        wf.opened();
+    }
+
+    function openForSsid(ssid) {
+        wf.selectedIdx = 0;
+        wf.showPsk = false;
+        wf.pskTargetSsid = ssid || "";
+        if (wf.wifiDevice && Networking.wifiEnabled) {
+            try { wf.wifiDevice.scannerEnabled = true; } catch (e) {}
+        }
+        wf.refreshTelemetry();
+        wf.open = true;
+        wf.opened();
     }
 
     function close() {
@@ -78,8 +197,7 @@ Item {
         return Math.max(0, Math.min(100, Math.round(s)));
     }
 
-    function signalIcon(net) {
-        var p = signalPct(net);
+    function signalIconPct(p) {
         if (p < 20) return "󰤯";
         if (p < 40) return "󰤟";
         if (p < 65) return "󰤢";
@@ -87,19 +205,20 @@ Item {
         return "󰤨";
     }
 
+    function signalIcon(net) {
+        return signalIconPct(signalPct(net));
+    }
+
+    function signalQuality(pct) {
+        if (pct >= 80) return "Excellent";
+        if (pct >= 60) return "Good";
+        if (pct >= 35) return "Fair";
+        return "Weak";
+    }
+
     function isSecured(net) {
         if (!net) return false;
         return net.security !== WifiSecurityType.Open && net.security !== WifiSecurityType.Owe;
-    }
-
-    function statusText(net) {
-        if (!net) return "";
-        if (net.state === ConnectionState.Connecting) return "Connecting…";
-        if (net.state === ConnectionState.Disconnecting) return "Disconnecting…";
-        var pct = signalPct(net) + "%";
-        if (net.connected) return "Connected · " + pct;
-        if (net.known) return "Saved · " + pct;
-        return pct;
     }
 
     function activateNetwork(net) {
@@ -135,7 +254,31 @@ Item {
         try { net.forget(); } catch (e) {}
     }
 
-    // Modern Minimal Wi-Fi Popover (LazyLoaded = 0 KB idle RAM)
+    Process {
+        id: netProc
+        running: false
+        command: ["sh", "-c", "python3 -c 'import subprocess,re\nip=\"—\"; rate=\"—\"; ssid=\"\"; band=\"\"\ntry:\n r=subprocess.run([\"nmcli\",\"-t\",\"-f\",\"ACTIVE,SSID,FREQ,RATE\",\"dev\",\"wifi\"],capture_output=True,text=True,timeout=1.5)\n for l in r.stdout.splitlines():\n  if l.startswith(\"yes:\"):\n   p=l.split(\":\")\n   ssid=p[1] if len(p)>1 else \"\"\n   fr=p[2] if len(p)>2 else \"\"\n   rt=p[3] if len(p)>3 else \"\"\n   m=re.search(r\"(\\d+)\",fr)\n   if m:\n    mhz=int(m.group(1))\n    band=\"6 GHz\" if mhz>=5900 else (\"5 GHz\" if mhz>=4900 else \"2.4 GHz\")\n   rate=rt.strip() or \"—\"\n   break\nexcept Exception: pass\ntry:\n r=subprocess.run([\"ip\",\"-4\",\"-o\",\"addr\",\"show\",\"scope\",\"global\"],capture_output=True,text=True,timeout=1)\n for l in r.stdout.splitlines():\n  m=re.search(r\"inet (\\d+\\.\\d+\\.\\d+\\.\\d+)\",l)\n  if m:\n   ip=m.group(1); break\nexcept Exception: pass\nprint(f\"{ip}\\t{rate}\\t{ssid}\\t{band}\")'"]
+        stdout: SplitParser {
+            onRead: function(line) {
+                var parts = line.split("\t");
+                if (parts.length >= 2) {
+                    wf.netIp = parts[0] || "—";
+                    wf.netRate = parts[1] || "—";
+                    wf.netSsid = parts.length >= 3 ? (parts[2] || "") : "";
+                    wf.netBand = parts.length >= 4 ? (parts[3] || "") : "";
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: 3500
+        running: wf.open
+        repeat: true
+        onTriggered: wf.refreshTelemetry()
+    }
+
+    // Native NetworkManager Wi-Fi Sheet synced 1:1 with BarHoverCard (LazyLoaded = 0 KB idle RAM)
     LazyLoader {
         active: wf.open
 
@@ -245,34 +388,47 @@ Item {
                     onClicked: wf.close()
                 }
 
-                Rectangle {
+                // Exact same 316px width, 16px right margin (or left rail anchor), 22px radius & pigmented tonal ladder as BarHoverCard
+                ClippingRectangle {
                     id: panel
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    anchors.topMargin: wf.topMargin
-                    anchors.rightMargin: 12
-                    width: 348
-                    height: Math.min(480, contentCol.implicitHeight + 32)
-                    radius: wf.themeId === "sumi-ink" ? 4 : Math.min(wf.panelRadius + 4, 18)
-                    color: wf.panelBg
+                    property bool entered: false
+
+                    anchors.top: wf.isSideRail ? undefined : parent.top
+                    anchors.right: wf.isSideRail ? undefined : parent.right
+                    anchors.bottom: wf.isSideRail ? parent.bottom : undefined
+                    anchors.left: wf.isSideRail ? parent.left : undefined
+                    anchors.topMargin: wf.isSideRail ? 0 : wf.topMargin
+                    anchors.rightMargin: wf.isSideRail ? 0 : 16
+                    anchors.leftMargin: wf.isSideRail ? 66 : 0
+                    anchors.bottomMargin: wf.isSideRail ? 28 : 0
+
+                    width: 316
+                    height: Math.min(484, Math.ceil(contentCol.implicitHeight) + 32)
+                    radius: wf.cardRadius
+                    color: wf.surfaceBase
                     border.width: 1
-                    border.color: wf.borderColor
-                    opacity: 0
-                    transform: Translate { id: panelSlide; y: -8 }
+                    border.color: wf.cardBorder
 
-                    Component.onCompleted: opacity = 1
+                    opacity: entered ? 1.0 : 0.0
+                    scale: entered ? 1.0 : 0.96
+                    transformOrigin: wf.isSideRail ? Item.BottomLeft : Item.Top
 
-                    Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                    Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Component.onCompleted: entered = true
 
-                    NumberAnimation {
-                        target: panelSlide
-                        property: "y"
-                        from: -8
-                        to: 0
-                        duration: 170
-                        easing.type: Easing.OutExpo
-                        running: true
+                    Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 210; easing.type: Easing.OutExpo } }
+                    Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
+
+                    // Subtle top glass catchlight matching BarHoverCard
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: wf.cardRadius
+                        anchors.rightMargin: wf.cardRadius
+                        height: 1
+                        color: "#18FFFFFF"
+                        z: 20
                     }
 
                     MouseArea { anchors.fill: parent }
@@ -285,40 +441,80 @@ Item {
                         anchors.margins: 16
                         spacing: 12
 
-                        // Header
+                        // Header: Identical Icon Squircle + Active SSID + Scan + Tactile Pill Toggle
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
 
-                            Text {
-                                text: wfWin.powered ? "󰤨" : "󰤭"
-                                color: wfWin.powered ? wf.uiAccent : "#62626a"
-                                font.family: wf.iconFont
-                                font.pixelSize: 16
+                            Rectangle {
+                                Layout.preferredWidth: 38
+                                Layout.preferredHeight: 38
+                                radius: wf.isSumi ? 4 : 13
+                                color: wf.liveNet.connected ? wf.accentSoft : wf.tonalBg
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: wf.liveNet.kind === "wired"
+                                        ? "󰈀"
+                                        : (wf.liveNet.connected ? wf.signalIconPct(wf.liveNet.signal) : "󰤭")
+                                    color: wf.liveNet.connected ? wf.accentColor : wf.textMuted
+                                    font.family: wf.iconFont
+                                    font.pixelSize: 16
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                }
                             }
 
-                            Text {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                text: "Wi-Fi"
-                                color: "#f5f5f7"
-                                font.family: wf.uiFont
-                                font.pixelSize: 14
-                                font.weight: Font.DemiBold
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: wf.liveNet.ssid
+                                    color: wf.textPrimary
+                                    font.family: wf.uiFont
+                                    font.pixelSize: 14
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: {
+                                        if (!wf.liveNet.connected) {
+                                            if (!Networking.wifiEnabled) return "Radio off";
+                                            return wfWin.scanning ? "Scanning…" : "Not connected";
+                                        }
+                                        if (wf.liveNet.kind === "wired")
+                                            return "Ethernet · Connected";
+                                        var band = wf.netBand !== "" ? (wf.netBand + " · ") : "";
+                                        return band + wf.liveNet.signal + "% · " + wf.signalQuality(wf.liveNet.signal);
+                                    }
+                                    color: wf.liveNet.connected ? wf.textSub : wf.textMuted
+                                    font.family: wf.uiFont
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                }
                             }
 
+                            // Quiet Circular Scan Button
                             Rectangle {
                                 visible: wfWin.powered && wf.wifiDevice !== null
-                                Layout.preferredWidth: 30
-                                Layout.preferredHeight: 30
-                                radius: 15
-                                color: wfWin.scanning ? "#22FFFFFF" : (scanMa.containsMouse ? "#14FFFFFF" : "transparent")
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                radius: wf.isSumi ? 4 : 14
+                                color: wfWin.scanning ? wf.accentSoft : (scanMa.containsMouse ? wf.tonalHover : wf.tonalBg)
+                                scale: scanMa.pressed ? 0.92 : 1.0
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰑓"
-                                    color: wfWin.scanning ? "#f5f5f7" : (scanMa.containsMouse ? "#e4e4e7" : "#71717a")
+                                    color: wfWin.scanning ? wf.accentColor : (scanMa.containsMouse ? wf.textPrimary : wf.textMuted)
                                     font.family: wf.iconFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 13
 
                                     RotationAnimator on rotation {
                                         from: 0
@@ -338,26 +534,28 @@ Item {
                                 }
                             }
 
+                            // Identical M3-style tactile toggle switch (44x24)
                             Rectangle {
-                                Layout.preferredWidth: 40
-                                Layout.preferredHeight: 22
-                                radius: 11
-                                color: wfWin.powered ? wf.uiAccent : "#24FFFFFF"
-
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Layout.preferredWidth: 44
+                                Layout.preferredHeight: 24
+                                radius: 12
+                                color: wfWin.powered ? wf.accentColor : wf.tonalHover
+                                Behavior on color { ColorAnimation { duration: 160 } }
 
                                 Rectangle {
-                                    width: 16
-                                    height: 16
-                                    radius: 8
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: wfWin.powered ? 21 : 3
-                                    color: wfWin.powered ? wf.uiAccentFg : "#d4d4d8"
-
-                                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                    y: 3
+                                    width: powerToggleMa.pressed ? 21 : 18
+                                    height: 18
+                                    radius: 9
+                                    x: wfWin.powered ? (parent.width - width - 3) : 3
+                                    color: wfWin.powered ? wf.fgOnAccent : wf.textSub
+                                    Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
+                                    Behavior on width { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                                    Behavior on color { ColorAnimation { duration: 150 } }
                                 }
 
                                 MouseArea {
+                                    id: powerToggleMa
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: wf.togglePower()
@@ -365,265 +563,300 @@ Item {
                             }
                         }
 
+                        // Identical Quiet IP + Link Rate Pill (only when connected)
                         Rectangle {
+                            visible: wf.liveNet.connected
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 1
-                            color: "#12FFFFFF"
+                            Layout.preferredHeight: 32
+                            radius: wf.innerRadius
+                            color: wf.tonalBg
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 8
+
+                                Text {
+                                    text: wf.netIp
+                                    color: wf.textSub
+                                    font.family: wf.iconFont
+                                    font.pixelSize: 11
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                Text {
+                                    text: wf.liveNet.kind === "wired" ? "1000 Mb/s" : wf.netRate
+                                    color: wf.textMuted
+                                    font.family: wf.iconFont
+                                    font.pixelSize: 11
+                                }
+                            }
                         }
 
-                        // Empty / Off state
-                        ColumnLayout {
+                        // Empty / Off State inside clean tonal tray
+                        Rectangle {
                             visible: !wfWin.powered || wfWin.sortedNetworks.length === 0
                             Layout.fillWidth: true
-                            Layout.topMargin: 22
-                            Layout.bottomMargin: 22
-                            spacing: 8
+                            Layout.preferredHeight: 84
+                            radius: wf.trayRadius
+                            color: wf.tonalBg
 
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: !wf.wifiDevice ? "󰤭" : (!wfWin.powered ? "󰤭" : "󰤨")
-                                color: "#2EFFFFFF"
-                                font.family: wf.iconFont
-                                font.pixelSize: 28
-                            }
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: 6
 
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: !wf.wifiDevice ? "No Wi-Fi device" : (!wfWin.powered ? "Wi-Fi is off" : (wfWin.scanning ? "Scanning…" : "No networks"))
-                                color: "#71717a"
-                                font.family: wf.uiFont
-                                font.pixelSize: 12
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: !wf.wifiDevice ? "󰤭" : (!wfWin.powered ? "󰤭" : "󰤨")
+                                    color: wf.textMuted
+                                    opacity: 0.45
+                                    font.family: wf.iconFont
+                                    font.pixelSize: 22
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: !wf.wifiDevice ? "No Wi-Fi device" : (!wfWin.powered ? "Wi-Fi is off" : (wfWin.scanning ? "Scanning for networks…" : "No networks found"))
+                                    color: wf.textMuted
+                                    font.family: wf.uiFont
+                                    font.pixelSize: 12
+                                }
                             }
                         }
 
-                        // Network list
-                        ListView {
-                            id: netList
+                        // Unified Tonal Network Tray (Borderless rows matching BarHoverCard + full scroll, forget & PSK prompt)
+                        Rectangle {
                             visible: wfWin.powered && wfWin.sortedNetworks.length > 0
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Math.min(370, contentHeight)
-                            model: wfWin.sortedNetworks
-                            spacing: 6
-                            clip: true
-                            boundsBehavior: Flickable.StopAtBounds
+                            Layout.preferredHeight: Math.min(340, netList.contentHeight) + 8
+                            radius: wf.trayRadius
+                            color: wf.tonalBg
 
-                            delegate: Rectangle {
-                                id: netRow
-                                width: netList.width
-                                readonly property var net: modelData
-                                readonly property bool isConn: net ? net.connected : false
-                                readonly property bool isBusy: net ? (net.state === ConnectionState.Connecting || net.state === ConnectionState.Disconnecting) : false
-                                readonly property bool isPrompt: net ? (wf.pskTargetSsid === net.name) : false
-                                readonly property bool isSel: index === wf.selectedIdx || rowMa.containsMouse
-
-                                height: isPrompt ? 104 : 56
-                                radius: 13
-                                color: isConn ? "#18FFFFFF" : ((isSel || isPrompt) ? "#12FFFFFF" : "#08FFFFFF")
-                                border.width: 1
-                                border.color: (isConn || isPrompt) ? "#2CFFFFFF" : (isSel ? "#1CFFFFFF" : "transparent")
+                            ListView {
+                                id: netList
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                model: wfWin.sortedNetworks
+                                spacing: 2
                                 clip: true
+                                boundsBehavior: Flickable.StopAtBounds
 
-                                Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                delegate: Rectangle {
+                                    id: netRow
+                                    required property var modelData
+                                    required property int index
 
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    spacing: 0
+                                    width: netList.width
+                                    readonly property var net: modelData
+                                    readonly property bool isConn: net ? net.connected : false
+                                    readonly property bool isBusy: net ? (net.state === ConnectionState.Connecting || net.state === ConnectionState.Disconnecting) : false
+                                    readonly property bool isPrompt: net ? (wf.pskTargetSsid === net.name) : false
+                                    readonly property bool isSel: index === wf.selectedIdx || rowMa.containsMouse
+                                    readonly property int pct: wf.signalPct(net)
 
-                                    Item {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 56
+                                    height: isPrompt ? 86 : 38
+                                    radius: wf.innerRadius
+                                    color: isConn
+                                        ? wf.accentSoft
+                                        : ((isSel || isPrompt) ? wf.tonalHover : "transparent")
+                                    clip: true
 
-                                        MouseArea {
-                                            id: rowMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onEntered: wf.selectedIdx = index
-                                            onClicked: wf.activateNetwork(netRow.net)
-                                        }
+                                    Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
+                                    Behavior on color { ColorAnimation { duration: 120 } }
 
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 11
-                                            anchors.rightMargin: 11
-                                            spacing: 11
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        spacing: 0
 
-                                            Rectangle {
-                                                Layout.preferredWidth: 36
-                                                Layout.preferredHeight: 36
-                                                radius: 18
-                                                color: netRow.isConn ? wf.uiAccent : "#14FFFFFF"
+                                        Item {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 38
 
-                                                Behavior on color { ColorAnimation { duration: 130 } }
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: wf.signalIcon(netRow.net)
-                                                    color: netRow.isConn ? wf.uiAccentFg : "#d4d4d8"
-                                                    font.family: wf.iconFont
-                                                    font.pixelSize: 16
-                                                }
+                                            MouseArea {
+                                                id: rowMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onEntered: wf.selectedIdx = netRow.index
+                                                onClicked: wf.activateNetwork(netRow.net)
                                             }
 
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 2
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 10
+                                                spacing: 8
+
+                                                Text {
+                                                    text: wf.signalIcon(netRow.net)
+                                                    color: netRow.isConn ? wf.accentColor : wf.textSub
+                                                    font.family: wf.iconFont
+                                                    font.pixelSize: 14
+                                                }
 
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: netRow.net ? netRow.net.name : ""
-                                                    color: netRow.isConn || netRow.isSel ? "#f5f5f7" : "#d4d4d8"
+                                                    color: (netRow.isConn || netRow.isSel) ? wf.textPrimary : wf.textSub
                                                     font.family: wf.uiFont
-                                                    font.pixelSize: 13
-                                                    font.weight: netRow.isConn ? Font.DemiBold : Font.Medium
+                                                    font.pixelSize: 12
+                                                    font.weight: netRow.isConn ? Font.DemiBold : Font.Normal
                                                     elide: Text.ElideRight
                                                 }
 
+                                                // Subtle Forget Action (appears cleanly on hover for known/connected networks)
+                                                Rectangle {
+                                                    visible: netRow.net && (netRow.net.known || netRow.isConn) && (rowMa.containsMouse || forgetMa.containsMouse)
+                                                    Layout.preferredWidth: 24
+                                                    Layout.preferredHeight: 24
+                                                    radius: wf.isSumi ? 3 : 12
+                                                    color: forgetMa.containsMouse ? "#2AE56B64" : "transparent"
+                                                    Behavior on color { ColorAnimation { duration: 110 } }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        text: "󰆴"
+                                                        color: forgetMa.containsMouse ? "#e56b64" : wf.textMuted
+                                                        font.family: wf.iconFont
+                                                        font.pixelSize: 12
+                                                    }
+
+                                                    MouseArea {
+                                                        id: forgetMa
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: wf.forgetNetwork(netRow.net)
+                                                    }
+                                                }
+
                                                 Text {
-                                                    Layout.fillWidth: true
-                                                    text: wf.statusText(netRow.net)
-                                                    color: netRow.isConn ? "#d4d4d8" : "#71717a"
-                                                    font.family: wf.uiFont
-                                                    font.pixelSize: 11
-                                                    elide: Text.ElideRight
+                                                    visible: !netRow.isConn && !netRow.isBusy && netRow.net && wf.isSecured(netRow.net)
+                                                    text: "󰌾"
+                                                    color: wf.textMuted
+                                                    opacity: 0.7
+                                                    font.family: wf.iconFont
+                                                    font.pixelSize: 10
+                                                }
+
+                                                Text {
+                                                    text: {
+                                                        if (netRow.isBusy) return "…";
+                                                        if (netRow.isConn) return "󰄬";
+                                                        if (netRow.net && netRow.net.known) return "Saved";
+                                                        return netRow.pct + "%";
+                                                    }
+                                                    color: netRow.isConn ? wf.accentColor : wf.textMuted
+                                                    font.family: netRow.isConn ? wf.iconFont : wf.uiFont
+                                                    font.pixelSize: netRow.isConn ? 13 : 11
+                                                }
+                                            }
+                                        }
+
+                                        // Inline Password Entry (expands smoothly inside row)
+                                        RowLayout {
+                                            visible: netRow.isPrompt
+                                            Layout.fillWidth: true
+                                            Layout.leftMargin: 8
+                                            Layout.rightMargin: 8
+                                            Layout.bottomMargin: 8
+                                            spacing: 6
+
+                                            Rectangle {
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 34
+                                                radius: wf.innerRadius
+                                                color: wf.surfaceBase
+                                                border.width: 1
+                                                border.color: pskInput.activeFocus ? wf.accentColor : wf.hairline
+                                                Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 10
+                                                    anchors.rightMargin: 9
+                                                    spacing: 6
+
+                                                    TextInput {
+                                                        id: pskInput
+                                                        Layout.fillWidth: true
+                                                        color: wf.textPrimary
+                                                        selectionColor: wf.accentColor
+                                                        selectedTextColor: wf.fgOnAccent
+                                                        font.family: wf.uiFont
+                                                        font.pixelSize: 12
+                                                        echoMode: wf.showPsk ? TextInput.Normal : TextInput.Password
+                                                        clip: true
+                                                        selectByMouse: true
+                                                        focus: netRow.isPrompt
+
+                                                        onVisibleChanged: {
+                                                            if (visible) {
+                                                                text = "";
+                                                                forceActiveFocus();
+                                                            }
+                                                        }
+
+                                                        Keys.onReturnPressed: wf.submitPassword(netRow.net, text)
+                                                        Keys.onEnterPressed: wf.submitPassword(netRow.net, text)
+                                                        Keys.onEscapePressed: {
+                                                            wf.pskTargetSsid = "";
+                                                            wfRoot.forceActiveFocus();
+                                                        }
+
+                                                        Text {
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            visible: pskInput.text === ""
+                                                            text: "Password"
+                                                            color: wf.textMuted
+                                                            font.family: wf.uiFont
+                                                            font.pixelSize: 12
+                                                        }
+                                                    }
+
+                                                    Text {
+                                                        text: wf.showPsk ? "󰈉" : "󰈈"
+                                                        color: eyeMa.containsMouse ? wf.textPrimary : wf.textMuted
+                                                        font.family: wf.iconFont
+                                                        font.pixelSize: 13
+
+                                                        MouseArea {
+                                                            id: eyeMa
+                                                            anchors.fill: parent
+                                                            anchors.margins: -4
+                                                            hoverEnabled: true
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: wf.showPsk = !wf.showPsk
+                                                        }
+                                                    }
                                                 }
                                             }
 
                                             Rectangle {
-                                                visible: netRow.net && (netRow.net.known || netRow.isConn)
-                                                opacity: (rowMa.containsMouse || forgetMa.containsMouse) ? 1.0 : 0.25
-                                                Layout.preferredWidth: 28
-                                                Layout.preferredHeight: 28
-                                                radius: 14
-                                                color: forgetMa.containsMouse ? "#28ef4444" : "transparent"
-
-                                                Behavior on opacity { NumberAnimation { duration: 110 } }
+                                                Layout.preferredWidth: 34
+                                                Layout.preferredHeight: 34
+                                                radius: wf.innerRadius
+                                                color: pskInput.text.length > 0 ? wf.accentColor : wf.surfaceBase
+                                                scale: subMa.pressed ? 0.93 : 1.0
+                                                Behavior on color { ColorAnimation { duration: 130 } }
+                                                Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
 
                                                 Text {
                                                     anchors.centerIn: parent
-                                                    text: "󰆴"
-                                                    color: forgetMa.containsMouse ? "#f87171" : "#71717a"
+                                                    text: "󰁔"
+                                                    color: pskInput.text.length > 0 ? wf.fgOnAccent : wf.textMuted
                                                     font.family: wf.iconFont
-                                                    font.pixelSize: 13
+                                                    font.pixelSize: 15
                                                 }
 
                                                 MouseArea {
-                                                    id: forgetMa
+                                                    id: subMa
                                                     anchors.fill: parent
-                                                    hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
-                                                    onClicked: wf.forgetNetwork(netRow.net)
+                                                    onClicked: wf.submitPassword(netRow.net, pskInput.text)
                                                 }
-                                            }
-
-                                            Text {
-                                                visible: !netRow.isConn && !netRow.isBusy && netRow.net && wf.isSecured(netRow.net) && !(netRow.net.known && (rowMa.containsMouse || forgetMa.containsMouse))
-                                                text: "󰌾"
-                                                color: "#52525b"
-                                                font.family: wf.iconFont
-                                                font.pixelSize: 11
-                                            }
-                                        }
-                                    }
-
-                                    // Inline Password Input
-                                    RowLayout {
-                                        visible: netRow.isPrompt
-                                        Layout.fillWidth: true
-                                        Layout.leftMargin: 11
-                                        Layout.rightMargin: 11
-                                        Layout.bottomMargin: 10
-                                        spacing: 6
-
-                                        Rectangle {
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 34
-                                            radius: 10
-                                            color: "#CC070709"
-                                            border.width: 1
-                                            border.color: pskInput.activeFocus ? "#44FFFFFF" : "#1EFFFFFF"
-
-                                            RowLayout {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 11
-                                                anchors.rightMargin: 9
-                                                spacing: 6
-
-                                                TextInput {
-                                                    id: pskInput
-                                                    Layout.fillWidth: true
-                                                    color: "#f5f5f7"
-                                                    selectionColor: wf.uiAccent
-                                                    selectedTextColor: wf.uiAccentFg
-                                                    font.family: wf.uiFont
-                                                    font.pixelSize: 12
-                                                    echoMode: wf.showPsk ? TextInput.Normal : TextInput.Password
-                                                    clip: true
-                                                    selectByMouse: true
-                                                    focus: netRow.isPrompt
-
-                                                    onVisibleChanged: {
-                                                        if (visible) {
-                                                            text = "";
-                                                            forceActiveFocus();
-                                                        }
-                                                    }
-
-                                                    Keys.onReturnPressed: wf.submitPassword(netRow.net, text)
-                                                    Keys.onEnterPressed: wf.submitPassword(netRow.net, text)
-                                                    Keys.onEscapePressed: {
-                                                        wf.pskTargetSsid = "";
-                                                        wfRoot.forceActiveFocus();
-                                                    }
-
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        visible: pskInput.text === ""
-                                                        text: "Password"
-                                                        color: "#52525b"
-                                                        font.family: wf.uiFont
-                                                        font.pixelSize: 12
-                                                    }
-                                                }
-
-                                                Text {
-                                                    text: wf.showPsk ? "󰈉" : "󰈈"
-                                                    color: eyeMa.containsMouse ? "#f5f5f7" : "#71717a"
-                                                    font.family: wf.iconFont
-                                                    font.pixelSize: 13
-
-                                                    MouseArea {
-                                                        id: eyeMa
-                                                        anchors.fill: parent
-                                                        anchors.margins: -4
-                                                        hoverEnabled: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: wf.showPsk = !wf.showPsk
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            Layout.preferredWidth: 34
-                                            Layout.preferredHeight: 34
-                                            radius: 10
-                                            color: pskInput.text.length > 0 ? wf.uiAccent : "#14FFFFFF"
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: "󰁔"
-                                                color: pskInput.text.length > 0 ? wf.uiAccentFg : "#52525b"
-                                                font.family: wf.iconFont
-                                                font.pixelSize: 15
-                                            }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: wf.submitPassword(netRow.net, pskInput.text)
                                             }
                                         }
                                     }

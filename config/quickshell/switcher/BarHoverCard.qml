@@ -18,8 +18,10 @@ Item {
     property color fgOnAccent: "#ffffff"
     property color borderColor: "#20FFFFFF"
     property int panelRadius: 12
+    property bool blocked: false
 
     signal hoveredOpened()
+    signal openWifiWithSsid(string ssid)
 
     // Hover state machine (0 KB idle RAM)
     property bool mounted: false
@@ -254,7 +256,10 @@ Item {
         }
         if (net.known || !hc.netIsSecured(net)) {
             try { net.connect(); } catch (e) {}
+            return;
         }
+        hc.closeNow();
+        hc.openWifiWithSsid(net.name || "");
     }
 
     // Rock-solid Wayland coordinates (right cluster stays pinned so gliding has 0 window jitter)
@@ -281,6 +286,7 @@ Item {
     }
 
     function enterItem(kind, scr, ax, ay, isSide) {
+        if (hc.blocked) return;
         hc.barHovered = true;
         hc.pendingMode = kind;
         if (scr) hc.targetScreen = scr;
@@ -1274,15 +1280,14 @@ Item {
                                         required property var modelData
                                         readonly property bool isConn: !!modelData && modelData.connected
                                         readonly property bool isBusy: !!modelData && (modelData.state === ConnectionState.Connecting || modelData.state === ConnectionState.Disconnecting)
-                                        readonly property bool canClick: !!modelData && (isConn || modelData.known || !hc.netIsSecured(modelData))
                                         readonly property int pct: hc.netSignalPct(modelData)
 
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: 36
+                                        Layout.preferredHeight: 38
                                         radius: hc.innerRadius
                                         color: isConn
                                             ? hc.accentSoft
-                                            : (netRowMa.containsMouse && canClick ? hc.tonalHover : "transparent")
+                                            : (netRowMa.containsMouse ? hc.tonalHover : "transparent")
                                         Behavior on color { ColorAnimation { duration: 120 } }
 
                                         RowLayout {
@@ -1334,7 +1339,7 @@ Item {
                                             id: netRowMa
                                             anchors.fill: parent
                                             hoverEnabled: true
-                                            cursorShape: netRow.canClick ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                            cursorShape: Qt.PointingHandCursor
                                             onClicked: hc.activateWifiNetwork(netRow.modelData)
                                         }
                                     }

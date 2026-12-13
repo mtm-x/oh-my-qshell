@@ -775,7 +775,9 @@ ShellRoot {
         fgOnAccent: root.themeFgOnAccent
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
+        blocked: wifiPanel.open || audioPanel.open || bluetoothPanel.open
         onHoveredOpened: mediaPopup.closeNow()
+        onOpenWifiWithSsid: function(ssid) { wifiPanel.openForSsid(ssid); }
     }
 
     IpcHandler {
@@ -948,6 +950,7 @@ ShellRoot {
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
         topMargin: root.themeOsdTop
+        onOpened: barHoverCard.closeNow()
     }
 
     // Native BlueZ Bluetooth Popover (LazyLoaded = 0 KB idle RAM)
