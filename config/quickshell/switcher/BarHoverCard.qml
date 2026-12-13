@@ -844,14 +844,14 @@ Item {
                                 text: calView.cal.todayLine
                                 color: hc.textSub
                                 font.family: "Inter"
-                                font.pixelSize: 11.5
+                                font.pixelSize: 12
                                 font.weight: Font.Medium
                             }
                             Text {
                                 text: calView.cal.weekLabel
                                 color: hc.textMuted
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 10.5
+                                font.pixelSize: 11
                             }
                         }
                     }
@@ -951,7 +951,7 @@ Item {
                                     text: hc.cleanSinkName(hc.defaultSink)
                                     color: hc.textPrimary
                                     font.family: "Inter"
-                                    font.pixelSize: 13.5
+                                    font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -1170,7 +1170,7 @@ Item {
                                     text: hc.liveNet.ssid
                                     color: hc.textPrimary
                                     font.family: "Inter"
-                                    font.pixelSize: 13.5
+                                    font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -1326,7 +1326,7 @@ Item {
                                                 }
                                                 color: netRow.isConn ? hc.accentColor : hc.textMuted
                                                 font.family: netRow.isConn ? "JetBrainsMono Nerd Font" : "Inter"
-                                                font.pixelSize: netRow.isConn ? 13 : 10.5
+                                                font.pixelSize: netRow.isConn ? 13 : 11
                                             }
                                         }
 
@@ -1411,7 +1411,7 @@ Item {
                                     text: hc.batFull ? "Fully Charged" : (hc.batCharging ? "Charging" : "On Battery")
                                     color: hc.batCharging ? "#8ec47a" : hc.textPrimary
                                     font.family: "Inter"
-                                    font.pixelSize: 12.5
+                                    font.pixelSize: 13
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -1439,7 +1439,7 @@ Item {
                                     text: hc.batWatts
                                     color: hc.textSub
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10.5
+                                    font.pixelSize: 11
                                 }
                             }
                         }
@@ -1553,7 +1553,7 @@ Item {
                                                 text: pTile.modelData.label
                                                 color: pTile.act ? hc.fgOnAccent : (pTileMa.containsMouse ? hc.textPrimary : hc.textMuted)
                                                 font.family: "Inter"
-                                                font.pixelSize: 10.5
+                                                font.pixelSize: 11
                                                 font.weight: pTile.act ? Font.DemiBold : Font.Medium
                                                 Behavior on color { ColorAnimation { duration: 140 } }
                                             }
