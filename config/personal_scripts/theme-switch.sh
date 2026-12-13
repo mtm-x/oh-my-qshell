@@ -134,6 +134,13 @@ apply_theme() {
 
     load_meta "$id"
 
+    # Track whether Kitty's color palette actually changes between themes
+    local kitty_changed="true"
+    if [[ -f "$tdir/kitty-theme.conf" && -f "$HOME/.config/kitty/theme.conf" ]] \
+        && cmp -s "$tdir/kitty-theme.conf" "$HOME/.config/kitty/theme.conf"; then
+        kitty_changed="false"
+    fi
+
     # 1. Atomically update all themed config symlinks
     link_if_exists "$tdir/hypr-theme.lua"      "$HOME/.config/hypr/theme.lua"
     link_if_exists "$tdir/wlogout-layout"      "$HOME/.config/wlogout/layout_custom"
@@ -164,8 +171,14 @@ apply_theme() {
         hyprctl reload >/dev/null 2>&1 || true
     fi
 
-    # 5. Hot-reload every open Kitty terminal window (0 extra RAM)
-    pkill -SIGUSR1 -x kitty >/dev/null 2>&1 || true
+    # 5. Live-update Kitty colors via IPC socket ONLY if palette changed (never SIGUSR1: avoids GL glyph-atlas corruption on Mesa/Wayland)
+    if [[ "$kitty_changed" == "true" && -f "$tdir/kitty-theme.conf" ]] && command -v kitten >/dev/null 2>&1; then
+        local sock
+        for sock in /tmp/kitty-ipc*; do
+            [[ -S "$sock" ]] || continue
+            kitten @ --to "unix:$sock" set-colors --all --configured "$tdir/kitty-theme.conf" >/dev/null 2>&1 || true
+        done
+    fi
 }
 
 toggle_theme() {
