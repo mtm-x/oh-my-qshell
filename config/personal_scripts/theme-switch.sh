@@ -118,7 +118,7 @@ sync_theme_wallpaper() {
     fi
 
     if [[ -n "$target" && "$target" != "$current_wall" ]]; then
-        "$wall_apply" --theme-apply "$target" >/dev/null 2>&1 &
+        "$wall_apply" --theme-apply "$target" "$tid" >/dev/null 2>&1 &
     fi
 }
 

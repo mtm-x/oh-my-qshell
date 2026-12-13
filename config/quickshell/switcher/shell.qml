@@ -139,10 +139,43 @@ ShellRoot {
         }
     ]
 
-    // Subtle smoked-glass crossfade veil (LazyLoaded = 0 KB RAM when idle)
+    // Multi-style choreographed theme transition overlay (LazyLoaded = 0 KB RAM when idle)
     property bool transitionActive: false
     property bool transitionClosing: false
     property string transitionMark: ""
+    property string transitionThemeName: "Sumi-Ink"
+    property string transitionStyle: "ink-slash"
+    property color transitionVeil: "#D807070A"
+    property color transitionVeilDeep: "#EE050507"
+    property color transitionText: "#f4f1ea"
+    property string lastTransitionStyle: ""
+    property var transitionCounters: ({})
+
+    readonly property var themeTransitionPools: ({
+        "sumi-ink":   ["ink-slash", "shoji-split", "frame-collapse"],
+        "monolith":   ["shoji-split", "rail-sweep", "frame-collapse"],
+        "kintsugi":   ["iris-bloom", "frame-collapse", "diagonal-ribbon"],
+        "nordic":     ["horizon-curtain", "venetian-slats", "shoji-split"],
+        "matcha":     ["iris-bloom", "venetian-slats", "diagonal-ribbon"],
+        "terracotta": ["rail-sweep", "frame-collapse", "ink-slash"],
+        "yozakura":   ["diagonal-ribbon", "iris-bloom", "horizon-curtain"],
+        "saffron":    ["horizon-curtain", "venetian-slats", "diagonal-ribbon"]
+    })
+
+    function pickThemeTransitionStyle(id) {
+        var pool = root.themeTransitionPools[id] || ["shoji-split", "iris-bloom", "diagonal-ribbon"];
+        var idx = root.transitionCounters[id] || 0;
+        var chosen = pool[idx % pool.length];
+        if (chosen === root.lastTransitionStyle && pool.length > 1) {
+            idx += 1;
+            chosen = pool[idx % pool.length];
+        }
+        var nextCounters = Object.assign({}, root.transitionCounters);
+        nextCounters[id] = (idx + 1) % pool.length;
+        root.transitionCounters = nextCounters;
+        root.lastTransitionStyle = chosen;
+        return chosen;
+    }
 
     function applyThemePreset(id) {
         if (id === "saffron") {
@@ -330,7 +363,7 @@ ShellRoot {
 
     Timer {
         id: transitionHoldTimer
-        interval: 420
+        interval: 460
         repeat: false
         onTriggered: {
             root.transitionClosing = true;
@@ -340,7 +373,7 @@ ShellRoot {
 
     Timer {
         id: transitionUnloadTimer
-        interval: 260
+        interval: 340
         repeat: false
         onTriggered: {
             root.transitionActive = false;
@@ -351,17 +384,36 @@ ShellRoot {
     function playThemeTransition(id, mark) {
         applyThemePreset(id);
         var defaultMark = "墨";
-        if (id === "monolith") defaultMark = "零";
-        else if (id === "kintsugi") defaultMark = "紫";
-        else if (id === "nordic") defaultMark = "霜";
-        else if (id === "matcha") defaultMark = "茶";
-        else if (id === "terracotta") defaultMark = "陶";
-        else if (id === "yozakura") defaultMark = "桜";
-        else if (id === "saffron") defaultMark = "黄";
+        var tName = "Sumi-Ink";
+        var tVeil = "#D807070A";
+        var tDeep = "#EE050507";
+        var tText = "#ece7df";
+        if (id === "monolith") {
+            defaultMark = "零"; tName = "Monolith"; tVeil = "#D80A0A0D"; tDeep = "#EE060608"; tText = "#f4f1ea";
+        } else if (id === "kintsugi") {
+            defaultMark = "紫"; tName = "Velvet"; tVeil = "#DA0B0B10"; tDeep = "#F008080D"; tText = "#f2f0f8";
+        } else if (id === "nordic") {
+            defaultMark = "霜"; tName = "Nordic"; tVeil = "#DA0E131B"; tDeep = "#F00A0E15"; tText = "#edf3fa";
+        } else if (id === "matcha") {
+            defaultMark = "茶"; tName = "Matcha"; tVeil = "#DC090C0A"; tDeep = "#F0060907"; tText = "#f1efe6";
+        } else if (id === "terracotta") {
+            defaultMark = "陶"; tName = "Terracotta"; tVeil = "#DC0A0807"; tDeep = "#F0070504"; tText = "#f5ede4";
+        } else if (id === "yozakura") {
+            defaultMark = "桜"; tName = "Yozakura"; tVeil = "#DA0E0A10"; tDeep = "#F00A070C"; tText = "#f8f1f5";
+        } else if (id === "saffron") {
+            defaultMark = "黄"; tName = "Saffron"; tVeil = "#DC0B0A07"; tDeep = "#F0080705"; tText = "#f7f3e6";
+        }
         root.transitionMark = mark || defaultMark;
+        root.transitionThemeName = tName;
+        root.transitionVeil = tVeil;
+        root.transitionVeilDeep = tDeep;
+        root.transitionText = tText;
+        root.transitionStyle = pickThemeTransitionStyle(id);
         root.transitionClosing = false;
-        root.transitionActive = true;
         transitionUnloadTimer.stop();
+        // Force fresh remount if switching mid-transition
+        root.transitionActive = false;
+        root.transitionActive = true;
         transitionHoldTimer.restart();
     }
 
@@ -2700,68 +2752,20 @@ ShellRoot {
             }
         }
 
-    // Minimal Smoked-Glass Crossfade Veil (LazyLoaded = 0 KB RAM when idle)
+    // Multi-Style Architectural Theme Transition Overlay (LazyLoaded = 0 KB RAM when idle)
     LazyLoader {
         active: root.transitionActive
 
-        PanelWindow {
-            id: morphWin
-
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell-transition"
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-
-            Item {
-                id: morphStage
-                anchors.fill: parent
-                opacity: 0
-
-                Component.onCompleted: opacity = 1
-
-                Connections {
-                    target: root
-                    function onTransitionClosingChanged() {
-                        if (root.transitionClosing) {
-                            morphStage.opacity = 0;
-                            markGlyph.scale = 1.08;
-                        }
-                    }
-                }
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#8C060608"
-                }
-
-                Text {
-                    id: markGlyph
-                    anchors.centerIn: parent
-                    text: root.transitionMark
-                    color: "#B8f4f1ea"
-                    font.family: "Noto Sans CJK JP"
-                    font.pixelSize: 44
-                    font.bold: true
-                    scale: 0.92
-
-                    Component.onCompleted: scale = 1.0
-
-                    Behavior on scale {
-                        NumberAnimation { duration: 240; easing.type: Easing.OutExpo }
-                    }
-                }
-            }
+        ThemeTransition {
+            closing: root.transitionClosing
+            style: root.transitionStyle
+            mark: root.transitionMark
+            themeName: root.transitionThemeName
+            accentColor: root.themeAccent
+            accentAlt: root.themeAccentAlt
+            veilColor: root.transitionVeil
+            veilDeep: root.transitionVeilDeep
+            textColor: root.transitionText
         }
     }
 }
