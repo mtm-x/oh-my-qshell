@@ -149,9 +149,9 @@ apply_theme() {
         return 0
     fi
 
-    # 2. Trigger subtle crossfade & live-update Quickshell (TopBar + NotifyCenter + Switcher + OSD)
+    # 2. Trigger choreographed transition & swap Hyprland/wallpaper right at peak veil coverage
     qs_call theme morph "$id" "$THEME_JP"
-    sleep 0.14
+    sleep 0.34
 
     # 3. Sync per-theme pinned wallpaper (or restore global fallback when leaving a pinned theme)
     sync_theme_wallpaper "$id"

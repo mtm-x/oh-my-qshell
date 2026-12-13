@@ -226,12 +226,14 @@ Item {
                 id: kbWin
                 required property var modelData
                 screen: modelData
+                readonly property var hyprMon: Hyprland.monitorFor(modelData)
+                readonly property bool screenFullscreen: !!(hyprMon && hyprMon.activeWorkspace && hyprMon.activeWorkspace.hasFullscreen)
 
                 WlrLayershell.namespace: "quickshell-bar"
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 exclusionMode: ExclusionMode.Auto
-                visible: kb.barVisible
+                visible: kb.barVisible && !screenFullscreen
 
                 anchors {
                     top: true

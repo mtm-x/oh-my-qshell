@@ -5,6 +5,7 @@
 #   wall-apply.sh --pin <theme-id> /path/to/image     # Pin wallpaper to theme & apply immediately
 #   wall-apply.sh --unpin <theme-id>                  # Remove theme's pinned wallpaper
 #   wall-apply.sh --theme-apply /path/to/image [id]   # Apply during theme switch (3 unique styles per theme)
+#   wall-apply.sh --prewarm                           # Pre-cache screen-sized images for all pinned themes
 set -euo pipefail
 
 THEMES_DIR="$HOME/.config/hypr-themes"
@@ -33,6 +34,9 @@ case "${1:-}" in
         WALL="${2:-}"
         PIN_THEME="${3:-}"
         [[ -n "$WALL" && -f "$WALL" ]] || { echo "Usage: $0 --theme-apply /path/to/image [theme-id]" >&2; exit 1; }
+        ;;
+    --prewarm)
+        MODE="prewarm"
         ;;
     *)
         WALL="${1:-}"
@@ -69,6 +73,71 @@ PY
 
 if [[ "$MODE" == "unpin" ]]; then
     update_pins_json "unpin" "$PIN_THEME"
+    exit 0
+fi
+
+# Resolve max connected monitor dimensions for exact-size screen wallpaper cache (eliminates 8K decode lag)
+get_screen_res() {
+    local res=""
+    if command -v hyprctl >/dev/null 2>&1; then
+        res="$(hyprctl monitors -j 2>/dev/null | python3 -c '
+import json, sys
+try:
+    mons = json.load(sys.stdin)
+    w = max((int(m.get("width", 1920)) for m in mons), default=1920)
+    h = max((int(m.get("height", 1080)) for m in mons), default=1080)
+    print(f"{w}x{h}")
+except Exception:
+    pass
+' 2>/dev/null || true)"
+    fi
+    echo "${res:-1920x1080}"
+}
+
+ensure_screen_cache() {
+    local src="$1" res="$2"
+    local cache_dir="$HOME/.cache/wallscreen"
+    mkdir -p "$cache_dir"
+    local key
+    key="$(printf '%s@%s' "$src" "$res" | md5sum | cut -c1-16)"
+    local dst="$cache_dir/${key}.jpg"
+
+    if [[ -s "$dst" && ! "$src" -nt "$dst" ]]; then
+        printf '%s\n' "$dst"
+        return 0
+    fi
+
+    if command -v vipsthumbnail >/dev/null 2>&1; then
+        local tmp="${dst%.jpg}.$$.tmp.jpg"
+        if vipsthumbnail "$src" --size "$res" --smartcrop centre -o "${tmp}[Q=94,strip]" >/dev/null 2>&1 && [[ -s "$tmp" ]]; then
+            mv -f "$tmp" "$dst"
+            printf '%s\n' "$dst"
+            return 0
+        fi
+        rm -f "$tmp"
+    fi
+    printf '%s\n' "$src"
+}
+
+SCREEN_RES="$(get_screen_res)"
+
+if [[ "$MODE" == "prewarm" ]]; then
+    if [[ -f "$PINS_FILE" ]]; then
+        while IFS= read -r wp; do
+            [[ -f "$wp" ]] || continue
+            ensure_screen_cache "$(realpath "$wp")" "$SCREEN_RES" >/dev/null &
+        done < <(python3 -c '
+import json, sys
+try:
+    d = json.load(open(sys.argv[1], encoding="utf-8"))
+    for v in (d.values() if isinstance(d, dict) else []):
+        if isinstance(v, str) and v:
+            print(v)
+except Exception:
+    pass
+' "$PINS_FILE")
+        wait
+    fi
     exit 0
 fi
 
@@ -208,7 +277,9 @@ for arg in chosen:
 PY
 )
 
-swww img "$WALL" \
+APPLY_WALL="$(ensure_screen_cache "$WALL" "$SCREEN_RES")"
+
+swww img "$APPLY_WALL" \
     "${SWWW_TX_ARGS[@]}" \
     --transition-fps 120 \
     --filter Bilinear \

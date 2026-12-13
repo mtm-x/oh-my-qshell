@@ -246,12 +246,14 @@ Item {
                 id: saffronWin
                 required property var modelData
                 screen: modelData
+                readonly property var hyprMon: Hyprland.monitorFor(modelData)
+                readonly property bool screenFullscreen: !!(hyprMon && hyprMon.activeWorkspace && hyprMon.activeWorkspace.hasFullscreen)
 
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "quickshell-topbar"
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 exclusionMode: ExclusionMode.Auto
-                visible: sb.barVisible
+                visible: sb.barVisible && !screenFullscreen
                 color: "transparent"
 
                 anchors {

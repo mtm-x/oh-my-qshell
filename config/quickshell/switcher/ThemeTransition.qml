@@ -5,15 +5,76 @@ import QtQuick
 Item {
     id: tx
 
-    property bool closing: false
     property string style: "shoji-split"
     property string mark: "墨"
     property string themeName: "Sumi-Ink"
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
-    property color veilColor: "#D807070A"
-    property color veilDeep: "#F0050507"
+    property color veilColor: "#E407070A"
+    property color veilDeep: "#F5050507"
     property color textColor: "#f4f1ea"
+
+    signal peakReached()
+    signal finished()
+
+    // Single normalized timeline: 0.0 -> 1.0 (enter), hold at 1.0, 1.0 -> 2.0 (exit)
+    // Driven purely by SequentialAnimation (no Behavior on x/y/width/height) so
+    // Wayland's initial 0x0 -> WxH surface configure never triggers resize glitches.
+    property real progress: 0.0
+    property bool animStarted: false
+
+    readonly property real enterT: Math.max(0.0, Math.min(1.0, progress))
+    readonly property real exitT: Math.max(0.0, Math.min(1.0, progress - 1.0))
+    readonly property real coverT: enterT * (1.0 - exitT)
+
+    function tryStart() {
+        if (!tx.animStarted) {
+            tx.animStarted = true;
+            masterAnim.start();
+        }
+    }
+
+    // Fallback safety in case screen configure signal arrives before binding
+    Timer {
+        interval: 60
+        running: !tx.animStarted
+        repeat: false
+        onTriggered: tx.tryStart()
+    }
+
+    SequentialAnimation {
+        id: masterAnim
+
+        NumberAnimation {
+            target: tx
+            property: "progress"
+            from: 0.0
+            to: 1.0
+            duration: 360
+            easing.type: Easing.OutExpo
+        }
+
+        ScriptAction {
+            script: tx.peakReached()
+        }
+
+        PauseAnimation {
+            duration: 420
+        }
+
+        NumberAnimation {
+            target: tx
+            property: "progress"
+            from: 1.0
+            to: 2.0
+            duration: 440
+            easing.type: Easing.InOutCubic
+        }
+
+        ScriptAction {
+            script: tx.finished()
+        }
+    }
 
     Variants {
         model: Quickshell.screens
@@ -45,85 +106,73 @@ Item {
                     anchors.fill: parent
                     clip: true
 
-                    property bool entered: false
-                    readonly property bool active: entered && !tx.closing
-                    readonly property color softAccent: Qt.rgba(tx.accentColor.r, tx.accentColor.g, tx.accentColor.b, 0.24)
+                    readonly property real w: width
+                    readonly property real h: height
                     readonly property color glowEdge: Qt.rgba(tx.accentColor.r, tx.accentColor.g, tx.accentColor.b, 0.92)
-                    readonly property color faintLine: Qt.rgba(tx.textColor.r, tx.textColor.g, tx.textColor.b, 0.14)
+                    readonly property color softAccent: Qt.rgba(tx.accentColor.r, tx.accentColor.g, tx.accentColor.b, 0.28)
 
-                    Component.onCompleted: enterTrigger.restart()
-
-                    Timer {
-                        id: enterTrigger
-                        interval: 16
-                        repeat: false
-                        onTriggered: stage.entered = true
-                    }
+                    onWidthChanged: if (width > 0 && height > 0) tx.tryStart()
+                    onHeightChanged: if (width > 0 && height > 0) tx.tryStart()
 
                     // ── 01. SHOJI-SPLIT: Dual Smoked-Glass Shutters Meeting & Parting ──
                     Item {
                         anchors.fill: parent
-                        visible: tx.style === "shoji-split"
+                        visible: tx.style === "shoji-split" && stage.w > 0
+
+                        readonly property real halfW: Math.ceil(stage.w / 2)
+                        readonly property real offset: halfW * (1.0 - tx.enterT + tx.exitT)
 
                         Rectangle {
-                            id: shojiLeft
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            width: Math.ceil(parent.width / 2)
-                            x: stage.active ? 0 : -width
+                            width: parent.halfW
+                            x: -parent.offset
                             color: tx.veilColor
-                            Behavior on x { NumberAnimation { duration: tx.closing ? 250 : 210; easing.type: Easing.OutExpo } }
 
                             Rectangle {
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
                                 anchors.right: parent.right
-                                width: 1
+                                width: 2
                                 color: stage.glowEdge
-                                opacity: stage.active ? 0.85 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: 160 } }
+                                opacity: tx.coverT
                             }
                         }
 
                         Rectangle {
-                            id: shojiRight
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            width: Math.ceil(parent.width / 2)
-                            x: stage.active ? Math.floor(parent.width / 2) : parent.width
+                            width: parent.halfW
+                            x: Math.floor(stage.w / 2) + parent.offset
                             color: tx.veilColor
-                            Behavior on x { NumberAnimation { duration: tx.closing ? 250 : 210; easing.type: Easing.OutExpo } }
 
                             Rectangle {
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
                                 anchors.left: parent.left
-                                width: 1
+                                width: 2
                                 color: stage.glowEdge
-                                opacity: stage.active ? 0.85 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: 160 } }
+                                opacity: tx.coverT
                             }
                         }
                     }
 
-                    // ── 02. INK-SLASH: Diagonal Blade Curtain with Razor Accent Edge ──
+                    // ── 02. INK-SLASH: Diagonal Blade Sweep Across Screen ──
                     Item {
                         anchors.fill: parent
-                        visible: tx.style === "ink-slash"
+                        visible: tx.style === "ink-slash" && stage.w > 0
+
+                        readonly property real bandW: Math.ceil(stage.w * 1.35)
+                        readonly property real bandH: Math.ceil(stage.h * 1.65)
+                        readonly property real travel: stage.w * 1.35
 
                         Rectangle {
-                            readonly property real diagLen: Math.ceil(Math.hypot(stage.width, stage.height)) + 160
-                            width: diagLen
-                            height: diagLen
-                            anchors.centerIn: parent
-                            rotation: -24
+                            width: parent.bandW
+                            height: parent.bandH
+                            anchors.verticalCenter: parent.verticalCenter
+                            rotation: -16
+                            x: Math.round((stage.w - width) / 2) + (-parent.travel * (1.0 - tx.enterT)) + (parent.travel * tx.exitT)
                             color: tx.veilColor
-                            opacity: stage.active ? 1.0 : 0.0
-                            transform: Translate {
-                                x: stage.entered ? (tx.closing ? stage.width * 0.65 : 0) : -stage.width * 0.65
-                                Behavior on x { NumberAnimation { duration: tx.closing ? 260 : 220; easing.type: Easing.OutExpo } }
-                            }
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
 
                             Rectangle {
                                 anchors.top: parent.top
@@ -143,60 +192,50 @@ Item {
                         }
                     }
 
-                    // ── 03. IRIS-BLOOM: Expanding Organic Obsidian Aperture Ring ──
+                    // ── 03. IRIS-BLOOM: Expanding Organic Obsidian Aperture ──
                     Item {
                         anchors.fill: parent
-                        visible: tx.style === "iris-bloom"
+                        visible: tx.style === "iris-bloom" && stage.w > 0
+
+                        readonly property real fullDiam: Math.ceil(Math.hypot(stage.w, stage.h)) + 60
 
                         Rectangle {
-                            readonly property real fullDiam: Math.ceil(Math.hypot(stage.width, stage.height)) + 80
-                            width: fullDiam
-                            height: fullDiam
-                            radius: fullDiam / 2
+                            width: parent.fullDiam
+                            height: parent.fullDiam
+                            radius: parent.fullDiam / 2
                             anchors.centerIn: parent
                             color: tx.veilColor
                             border.width: 2
                             border.color: stage.glowEdge
-                            scale: stage.entered ? (tx.closing ? 1.18 : 1.0) : 0.06
-                            opacity: stage.active ? 1.0 : 0.0
-
-                            Behavior on scale { NumberAnimation { duration: tx.closing ? 270 : 240; easing.type: Easing.OutExpo } }
-                            Behavior on opacity { NumberAnimation { duration: tx.closing ? 230 : 180; easing.type: Easing.OutCubic } }
+                            scale: 0.04 + 0.96 * tx.enterT + 0.14 * tx.exitT
+                            opacity: Math.min(1.0, tx.enterT * 1.4) * (1.0 - tx.exitT)
                         }
 
-                        // Subtle inner concentric accent halo
                         Rectangle {
-                            width: 220
-                            height: 220
-                            radius: 110
+                            width: 210
+                            height: 210
+                            radius: 105
                             anchors.centerIn: parent
                             color: "transparent"
                             border.width: 1
                             border.color: stage.glowEdge
-                            scale: stage.entered ? (tx.closing ? 1.55 : 1.0) : 0.45
-                            opacity: stage.active ? 0.55 : 0.0
-
-                            Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutExpo } }
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            scale: 0.45 + 0.55 * tx.enterT + 0.55 * tx.exitT
+                            opacity: 0.65 * tx.coverT
                         }
                     }
 
                     // ── 04. HORIZON-CURTAIN: Top-Docked Crown Veil Drop & Lift ──
                     Item {
                         anchors.fill: parent
-                        visible: tx.style === "horizon-curtain"
+                        visible: tx.style === "horizon-curtain" && stage.h > 0
 
                         Rectangle {
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            height: parent.height
-                            y: stage.entered ? (tx.closing ? -height : 0) : -height
+                            height: stage.h
+                            y: -stage.h * (1.0 - tx.enterT + tx.exitT)
                             color: tx.veilColor
-                            opacity: stage.active ? 1.0 : 0.0
-                            Behavior on y { NumberAnimation { duration: tx.closing ? 250 : 210; easing.type: Easing.OutExpo } }
-                            Behavior on opacity { NumberAnimation { duration: 190 } }
 
-                            // Luminous gradient leading edge
                             Rectangle {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
@@ -217,17 +256,14 @@ Item {
                     // ── 05. RAIL-SWEEP: Left-to-Right Studio Curtain Sweep ──
                     Item {
                         anchors.fill: parent
-                        visible: tx.style === "rail-sweep"
+                        visible: tx.style === "rail-sweep" && stage.w > 0
 
                         Rectangle {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            width: parent.width
-                            x: stage.entered ? (tx.closing ? width : 0) : -width
+                            width: stage.w
+                            x: (-stage.w * (1.0 - tx.enterT)) + (stage.w * tx.exitT)
                             color: tx.veilColor
-                            opacity: stage.active ? 1.0 : 0.0
-                            Behavior on x { NumberAnimation { duration: tx.closing ? 260 : 210; easing.type: Easing.OutExpo } }
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
 
                             Rectangle {
                                 anchors.top: parent.top
@@ -250,7 +286,7 @@ Item {
                     // ── 06. VENETIAN-SLATS: 6 Staggered Architectural Louvers ──
                     Item {
                         anchors.fill: parent
-                        visible: tx.style === "venetian-slats"
+                        visible: tx.style === "venetian-slats" && stage.h > 0
 
                         Repeater {
                             model: 6
@@ -258,10 +294,13 @@ Item {
                             delegate: Item {
                                 id: slatHost
                                 required property int index
-                                readonly property real slatH: Math.ceil(stage.height / 6) + 1
+                                readonly property real slatH: Math.ceil(stage.h / 6) + 1
+                                // Smooth per-slat stagger computed purely from enterT / exitT
+                                readonly property real inFrac: Math.max(0.0, Math.min(1.0, (tx.enterT - index * 0.06) / 0.68))
+                                readonly property real outFrac: Math.max(0.0, Math.min(1.0, (tx.exitT - (5 - index) * 0.06) / 0.68))
                                 x: 0
-                                y: index * Math.floor(stage.height / 6)
-                                width: stage.width
+                                y: index * Math.floor(stage.h / 6)
+                                width: stage.w
                                 height: slatH
                                 clip: true
 
@@ -269,14 +308,8 @@ Item {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     height: parent.height
-                                    y: stage.entered ? (tx.closing ? -height : 0) : height
+                                    y: parent.height * (1.0 - slatHost.inFrac) - parent.height * slatHost.outFrac
                                     color: (slatHost.index % 2 === 0) ? tx.veilColor : tx.veilDeep
-                                    Behavior on y {
-                                        NumberAnimation {
-                                            duration: tx.closing ? (190 + (5 - slatHost.index) * 26) : (165 + slatHost.index * 24)
-                                            easing.type: Easing.OutExpo
-                                        }
-                                    }
 
                                     Rectangle {
                                         anchors.left: parent.left
@@ -293,23 +326,23 @@ Item {
                     // ── 07. FRAME-COLLAPSE: 4-Edge Cinema Letterbox Aperture ──
                     Item {
                         anchors.fill: parent
-                        visible: tx.style === "frame-collapse"
+                        visible: tx.style === "frame-collapse" && stage.w > 0
+
+                        readonly property real f: tx.coverT
 
                         Rectangle {
                             anchors.fill: parent
                             color: tx.veilColor
-                            opacity: stage.active ? 0.62 : 0.0
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
+                            opacity: 0.72 * parent.f
                         }
 
-                        // Top cinema bar
+                        // Top bar
                         Rectangle {
                             anchors.top: parent.top
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            height: stage.active ? Math.round(stage.height * 0.28) : 0
+                            height: Math.round(stage.h * 0.30 * parent.f)
                             color: tx.veilDeep
-                            Behavior on height { NumberAnimation { duration: tx.closing ? 240 : 200; easing.type: Easing.OutExpo } }
 
                             Rectangle {
                                 anchors.left: parent.left
@@ -317,18 +350,17 @@ Item {
                                 anchors.bottom: parent.bottom
                                 height: 1
                                 color: stage.glowEdge
-                                opacity: stage.active ? 0.7 : 0.0
+                                opacity: parent.f
                             }
                         }
 
-                        // Bottom cinema bar
+                        // Bottom bar
                         Rectangle {
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            height: stage.active ? Math.round(stage.height * 0.28) : 0
+                            height: Math.round(stage.h * 0.30 * parent.f)
                             color: tx.veilDeep
-                            Behavior on height { NumberAnimation { duration: tx.closing ? 240 : 200; easing.type: Easing.OutExpo } }
 
                             Rectangle {
                                 anchors.left: parent.left
@@ -336,35 +368,33 @@ Item {
                                 anchors.top: parent.top
                                 height: 1
                                 color: stage.glowEdge
-                                opacity: stage.active ? 0.7 : 0.0
+                                opacity: parent.f
                             }
                         }
 
-                        // Left side wing
+                        // Left wing
                         Rectangle {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             anchors.left: parent.left
-                            width: stage.active ? Math.round(stage.width * 0.22) : 0
+                            width: Math.round(stage.w * 0.24 * parent.f)
                             color: tx.veilDeep
-                            Behavior on width { NumberAnimation { duration: tx.closing ? 240 : 200; easing.type: Easing.OutExpo } }
                         }
 
-                        // Right side wing
+                        // Right wing
                         Rectangle {
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             anchors.right: parent.right
-                            width: stage.active ? Math.round(stage.width * 0.22) : 0
+                            width: Math.round(stage.w * 0.24 * parent.f)
                             color: tx.veilDeep
-                            Behavior on width { NumberAnimation { duration: tx.closing ? 240 : 200; easing.type: Easing.OutExpo } }
                         }
                     }
 
                     // ── 08. DIAGONAL-RIBBON: 3 Staggered Tilted Silk-Glass Bands ──
                     Item {
                         anchors.fill: parent
-                        visible: tx.style === "diagonal-ribbon"
+                        visible: tx.style === "diagonal-ribbon" && stage.w > 0
 
                         Repeater {
                             model: 3
@@ -372,28 +402,19 @@ Item {
                             delegate: Rectangle {
                                 id: ribbon
                                 required property int index
-                                readonly property real bandW: Math.ceil(stage.width * 0.56)
-                                readonly property real bandH: Math.ceil(Math.hypot(stage.width, stage.height)) + 260
+                                readonly property real bandW: Math.ceil(stage.w * 0.54)
+                                readonly property real bandH: Math.ceil(stage.h * 1.55)
+                                readonly property real inFrac: Math.max(0.0, Math.min(1.0, (tx.enterT - index * 0.09) / 0.80))
+                                readonly property real outFrac: Math.max(0.0, Math.min(1.0, (tx.exitT - (2 - index) * 0.09) / 0.80))
+                                readonly property real targetX: (index - 1) * Math.round(stage.w * 0.33) + Math.round((stage.w - bandW) / 2)
+                                readonly property real travel: stage.w * 1.05
+
                                 width: bandW
                                 height: bandH
                                 anchors.verticalCenter: parent.verticalCenter
-                                rotation: -15
-                                x: {
-                                    var targetX = (index - 1) * Math.round(stage.width * 0.34) + Math.round((stage.width - bandW) / 2);
-                                    if (!stage.entered) return targetX - stage.width * 0.72;
-                                    if (tx.closing) return targetX + stage.width * 0.72;
-                                    return targetX;
-                                }
+                                rotation: -14
+                                x: targetX - travel * (1.0 - inFrac) + travel * outFrac
                                 color: index === 1 ? tx.veilDeep : tx.veilColor
-                                opacity: stage.active ? 0.96 : 0.0
-
-                                Behavior on x {
-                                    NumberAnimation {
-                                        duration: tx.closing ? (210 + (2 - ribbon.index) * 35) : (185 + ribbon.index * 38)
-                                        easing.type: Easing.OutExpo
-                                    }
-                                }
-                                Behavior on opacity { NumberAnimation { duration: 190 } }
 
                                 Rectangle {
                                     anchors.top: parent.top
@@ -401,27 +422,23 @@ Item {
                                     anchors.right: parent.right
                                     width: ribbon.index === 1 ? 2 : 1
                                     color: stage.glowEdge
-                                    opacity: 0.75
+                                    opacity: 0.78
                                 }
                             }
                         }
                     }
 
-                    // ── CENTER EDITORIAL EMBLEM (Kanji Seal · Hairline · Theme Title) ──
+                    // ── CENTER EDITORIAL EMBLEM (Kanji Seal · Expanding Rule · Name) ──
                     Column {
-                        id: emblemCol
                         anchors.centerIn: parent
-                        spacing: 10
-                        opacity: stage.active ? 1.0 : 0.0
-                        scale: stage.entered ? (tx.closing ? 1.06 : 1.0) : 0.88
-
-                        Behavior on opacity { NumberAnimation { duration: tx.closing ? 180 : 200; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+                        spacing: 11
+                        opacity: Math.max(0.0, Math.min(1.0, (tx.enterT - 0.15) / 0.75)) * (1.0 - Math.min(1.0, tx.exitT * 1.45))
+                        scale: 0.90 + 0.10 * tx.enterT + 0.06 * tx.exitT
 
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: 72
-                            height: 72
+                            width: 74
+                            height: 74
                             radius: tx.themeName === "Sumi-Ink" ? 4 : 18
                             color: tx.veilDeep
                             border.width: 1
@@ -437,14 +454,12 @@ Item {
                             }
                         }
 
-                        // Expanding accent rule
                         Rectangle {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: stage.active ? 84 : 0
+                            width: Math.round(88 * tx.coverT)
                             height: 2
                             radius: 1
                             color: tx.accentColor
-                            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutExpo } }
                         }
 
                         Text {
