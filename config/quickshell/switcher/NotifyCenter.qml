@@ -818,9 +818,11 @@ Item {
                                         height: 30
                                         width: noPopRow.implicitWidth + 16
                                         radius: 15
-                                        color: nc.noPopups ? nc.accentColor : (noPopMa.containsMouse ? "#1EFFFFFF" : "#10FFFFFF")
+                                        color: nc.noPopups
+                                               ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, noPopMa.containsMouse ? 0.24 : 0.17)
+                                               : (noPopMa.containsMouse ? "#1EFFFFFF" : "#10FFFFFF")
                                         border.width: 1
-                                        border.color: nc.noPopups ? nc.accentColor : "#16FFFFFF"
+                                        border.color: nc.noPopups ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.56) : "#16FFFFFF"
                                         Behavior on color { ColorAnimation { duration: 120 } }
 
                                         Row {
@@ -831,7 +833,7 @@ Item {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "󰂟"
-                                                color: nc.noPopups ? nc.fgOnAccent : "#b6b2aa"
+                                                color: nc.noPopups ? nc.accentColor : "#b6b2aa"
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 12
                                             }
@@ -839,7 +841,7 @@ Item {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "No Pop"
-                                                color: nc.noPopups ? nc.fgOnAccent : "#b6b2aa"
+                                                color: nc.noPopups ? "#f4f1ea" : "#b6b2aa"
                                                 font.family: "Inter"
                                                 font.pixelSize: 11
                                                 font.weight: nc.noPopups ? Font.DemiBold : Font.Medium

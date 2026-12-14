@@ -1629,11 +1629,15 @@ Item {
                                 Layout.preferredWidth: 94
                                 Layout.preferredHeight: 26
                                 radius: 6
-                                color: (fm.promptMode === "delete" || fm.promptMode === "empty_trash") ? "#dc2626" : fm.accentColor
+                                color: (fm.promptMode === "delete" || fm.promptMode === "empty_trash")
+                                       ? "#dc2626"
+                                       : Qt.rgba(fm.accentColor.r, fm.accentColor.g, fm.accentColor.b, 0.20)
+                                border.width: (fm.promptMode === "delete" || fm.promptMode === "empty_trash") ? 0 : 1
+                                border.color: Qt.rgba(fm.accentColor.r, fm.accentColor.g, fm.accentColor.b, 0.58)
                                 Text {
                                     anchors.centerIn: parent
                                     text: fm.promptMode === "empty_trash" ? "Empty Trash" : (fm.promptMode === "delete" ? "Delete" : "Confirm")
-                                    color: (fm.promptMode === "delete" || fm.promptMode === "empty_trash") ? "#ffffff" : fm.fgOnAccent
+                                    color: "#f4f1ea"
                                     font.family: fm.uiFont
                                     font.pixelSize: 12
                                     font.weight: Font.DemiBold

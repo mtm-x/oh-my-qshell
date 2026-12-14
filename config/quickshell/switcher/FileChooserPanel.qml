@@ -1386,19 +1386,23 @@ Item {
                                     Layout.preferredWidth: 74
                                     Layout.preferredHeight: 28
                                     radius: 6
-                                    color: fc.accentColor
+                                    color: Qt.rgba(fc.accentColor.r, fc.accentColor.g, fc.accentColor.b, createFldMa.containsMouse ? 0.26 : 0.18)
+                                    border.width: 1
+                                    border.color: Qt.rgba(fc.accentColor.r, fc.accentColor.g, fc.accentColor.b, createFldMa.containsMouse ? 0.78 : 0.56)
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: "Create"
-                                        color: fc.fgOnAccent
+                                        color: "#f4f1ea"
                                         font.family: fc.uiFont
                                         font.pixelSize: 12
                                         font.weight: Font.DemiBold
                                     }
 
                                     MouseArea {
+                                        id: createFldMa
                                         anchors.fill: parent
+                                        hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: fc.createFolder(newFolderInput.text)
                                     }
@@ -2186,16 +2190,19 @@ Item {
                                     Layout.preferredHeight: 34
                                     radius: 8
                                     color: fc.canConfirm
-                                           ? (okMa.containsMouse
-                                              ? (fc.accentColor.hslLightness > 0.7 ? Qt.darker(fc.accentColor, 1.12) : Qt.lighter(fc.accentColor, 1.12))
-                                              : fc.accentColor)
-                                           : "#18FFFFFF"
+                                           ? Qt.rgba(fc.accentColor.r, fc.accentColor.g, fc.accentColor.b, okMa.containsMouse ? 0.26 : 0.18)
+                                           : "#14FFFFFF"
+                                    border.width: 1
+                                    border.color: fc.canConfirm
+                                                  ? Qt.rgba(fc.accentColor.r, fc.accentColor.g, fc.accentColor.b, okMa.containsMouse ? 0.78 : 0.56)
+                                                  : "#18FFFFFF"
+                                    Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Text {
                                         id: okLbl
                                         anchors.centerIn: parent
                                         text: fc.acceptLabel
-                                        color: fc.canConfirm ? fc.fgOnAccent : "#63636c"
+                                        color: fc.canConfirm ? "#f4f1ea" : "#63636c"
                                         font.family: fc.uiFont
                                         font.pixelSize: 13
                                         font.weight: Font.DemiBold

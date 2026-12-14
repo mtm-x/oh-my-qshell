@@ -267,6 +267,18 @@ PanelWindow {
             }
         }
 
+        // Warm Qt's pixmap cache once at a single shared size so Bar/Launcher/Lock switch with 0 decodes
+        Image {
+            id: wallPreload
+            width: 1
+            height: 1
+            opacity: 0
+            source: pickerWin.currentWallSrc
+            sourceSize: Qt.size(360, 225)
+            asynchronous: true
+            cache: true
+        }
+
         // Dimmed click-outside scrim
         Rectangle {
             anchors.fill: parent
@@ -472,9 +484,9 @@ PanelWindow {
                                             visible: previewFrame.cardWallSrc !== ""
                                             source: previewFrame.cardWallSrc
                                             fillMode: Image.PreserveAspectCrop
-                                            sourceSize: Qt.size(480, 300)
+                                            sourceSize: Qt.size(360, 225)
                                             asynchronous: true
-                                            cache: false
+                                            cache: true
                                             smooth: true
                                             mipmap: true
                                             opacity: vCard.selected ? 0.92 : 0.76
@@ -1280,11 +1292,11 @@ PanelWindow {
                                         Image {
                                             anchors.fill: parent
                                             visible: pickerWin.currentWallSrc !== ""
-                                            source: pickerWin.currentWallSrc
+                                            source: pickerWin.activeTab === 1 ? pickerWin.currentWallSrc : ""
                                             fillMode: Image.PreserveAspectCrop
-                                            sourceSize: Qt.size(400, 260)
+                                            sourceSize: Qt.size(360, 225)
                                             asynchronous: true
-                                            cache: false
+                                            cache: true
                                             smooth: true
                                             opacity: vCard.selected ? 0.56 : 0.42
                                             Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -1436,11 +1448,11 @@ PanelWindow {
                                         Image {
                                             anchors.fill: parent
                                             visible: pickerWin.currentWallSrc !== ""
-                                            source: pickerWin.currentWallSrc
+                                            source: pickerWin.activeTab === 2 ? pickerWin.currentWallSrc : ""
                                             fillMode: Image.PreserveAspectCrop
-                                            sourceSize: Qt.size(400, 260)
+                                            sourceSize: Qt.size(360, 225)
                                             asynchronous: true
-                                            cache: false
+                                            cache: true
                                             smooth: true
                                             opacity: 0.34
                                         }
@@ -1456,7 +1468,7 @@ PanelWindow {
                                                 anchors.fill: parent; spacing: 0
                                                 Item {
                                                     Layout.preferredWidth: 54; Layout.fillHeight: true; clip: true
-                                                    Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(160, 180); asynchronous: true; cache: false }
+                                                    Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: (pickerWin.activeTab === 2 && vCard.modelData.id === "sumi-ink") ? pickerWin.currentWallSrc : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(360, 225); asynchronous: true; cache: true }
                                                     Rectangle { anchors.fill: parent; color: pickerWin.bgTint(0.28) }
                                                     Text { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 6; text: pickerWin.themeMark; color: pickerWin.accentColor; font.family: "Noto Sans CJK JP"; font.pixelSize: 12; font.bold: true }
                                                 }
@@ -1517,7 +1529,7 @@ PanelWindow {
                                                 ClippingRectangle {
                                                     Layout.preferredWidth: 50; Layout.fillHeight: true; radius: 8
                                                     color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.40)
-                                                    Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(160, 180); asynchronous: true; cache: false }
+                                                    Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: (pickerWin.activeTab === 2 && vCard.modelData.id === "kintsugi") ? pickerWin.currentWallSrc : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(360, 225); asynchronous: true; cache: true }
                                                 }
                                             }
                                         }
@@ -1601,7 +1613,7 @@ PanelWindow {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     width: 28; height: 28; radius: 14
                                                     color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.accentColor
-                                                    Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(120, 120); asynchronous: true; cache: false }
+                                                    Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: (pickerWin.activeTab === 2 && vCard.modelData.id === "yozakura") ? pickerWin.currentWallSrc : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(360, 225); asynchronous: true; cache: true }
                                                 }
                                                 Rectangle {
                                                     width: parent.width; height: 15; radius: 8
@@ -1649,12 +1661,32 @@ PanelWindow {
                                         visible: pickerWin.activeTab === 3
 
                                         readonly property string kid: vCard.modelData.id
+                                        readonly property real backdropAlpha: {
+                                            if (kid === "atelier") return 0.86;
+                                            if (kid === "horizon") return 0.78;
+                                            if (kid === "monument") return 0.44;
+                                            if (kid === "editorial" || kid === "sumi") return 0.24;
+                                            if (kid === "gallery" || kid === "medallion") return 0.22;
+                                            return 0.16;
+                                        }
+
+                                        // Single shared cached backdrop per card (eliminates 80x duplicate uncached decodes)
+                                        Image {
+                                            anchors.fill: parent
+                                            visible: pickerWin.currentWallSrc !== ""
+                                            source: pickerWin.activeTab === 3 ? pickerWin.currentWallSrc : ""
+                                            fillMode: Image.PreserveAspectCrop
+                                            sourceSize: Qt.size(360, 225)
+                                            asynchronous: true
+                                            cache: true
+                                            smooth: true
+                                            opacity: parent.backdropAlpha
+                                        }
 
                                         // 01 Horizon — Full live wallpaper + quiet bottom-left stack
                                         Item {
                                             visible: parent.kid === "horizon"
                                             anchors.fill: parent
-                                            Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(400, 260); asynchronous: true; cache: false; opacity: 0.78 }
                                             Rectangle {
                                                 anchors.fill: parent
                                                 gradient: Gradient {
@@ -1674,7 +1706,6 @@ PanelWindow {
                                         Item {
                                             visible: parent.kid === "atelier"
                                             anchors.fill: parent
-                                            Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(400, 260); asynchronous: true; cache: false; opacity: 0.86 }
                                             Rectangle {
                                                 anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.right: parent.right
                                                 width: Math.round(parent.width * 0.40); color: pickerWin.bgTint(0.96)
@@ -1689,11 +1720,10 @@ PanelWindow {
                                             }
                                         }
 
-                                        // 03 Gallery — Centered obsidian folio + 4:5 portrait print left + Georgia serif right
+                                        // 03 Gallery — Centered obsidian folio + 4:5 portrait print left + Inter SemiBold right
                                         Item {
                                             visible: parent.kid === "gallery"
                                             anchors.fill: parent
-                                            Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(300, 200); asynchronous: true; cache: false; opacity: 0.22 }
                                             Rectangle {
                                                 anchors.centerIn: parent; width: 160; height: 92; radius: 10
                                                 color: pickerWin.bgTint(0.96); border.width: 1; border.color: pickerWin.fgTint(0.12)
@@ -1702,7 +1732,7 @@ PanelWindow {
                                                     ClippingRectangle {
                                                         Layout.preferredWidth: 58; Layout.fillHeight: true; radius: 6
                                                         color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.12)
-                                                        Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(160, 200); asynchronous: true; cache: false }
+                                                        Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: (pickerWin.activeTab === 3 && vCard.modelData.id === "gallery") ? pickerWin.currentWallSrc : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(360, 225); asynchronous: true; cache: true }
                                                     }
                                                     Column {
                                                         Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter; spacing: 6
@@ -1713,11 +1743,10 @@ PanelWindow {
                                             }
                                         }
 
-                                        // 04 Monument — Oversized light centerpiece over dimmed wallpaper
+                                        // 04 Monument — Oversized bold centerpiece over dimmed wallpaper
                                         Item {
                                             visible: parent.kid === "monument"
                                             anchors.fill: parent
-                                            Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(400, 260); asynchronous: true; cache: false; opacity: 0.44 }
                                             Column {
                                                 anchors.centerIn: parent; spacing: 8
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Inter"; font.weight: Font.ExtraBold; font.pixelSize: 34 }
@@ -1725,11 +1754,10 @@ PanelWindow {
                                             }
                                         }
 
-                                        // 05 Editorial — Georgia serif top-left + diagonal bottom-right input
+                                        // 05 Editorial — Inter SemiBold top-left + diagonal bottom-right input
                                         Item {
                                             visible: parent.kid === "editorial"
                                             anchors.fill: parent
-                                            Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(300, 200); asynchronous: true; cache: false; opacity: 0.24 }
                                             Column {
                                                 anchors.top: parent.top; anchors.left: parent.left; anchors.margins: 14; spacing: 4
                                                 Text { text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Inter"; font.weight: Font.DemiBold; font.pixelSize: 24 }
@@ -1741,18 +1769,17 @@ PanelWindow {
                                             }
                                         }
 
-                                        // 06 Medallion — True circular live wallpaper disc + light stack
+                                        // 06 Medallion — True circular live wallpaper disc + clean stack
                                         Item {
                                             visible: parent.kid === "medallion"
                                             anchors.fill: parent
-                                            Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(300, 200); asynchronous: true; cache: false; opacity: 0.22 }
                                             Column {
                                                 anchors.centerIn: parent; spacing: 5
                                                 ClippingRectangle {
                                                     anchors.horizontalCenter: parent.horizontalCenter
                                                     width: 40; height: 40; radius: 20
                                                     color: pickerWin.tonalBg; border.width: 2; border.color: pickerWin.aTint(0.75)
-                                                    Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(160, 160); asynchronous: true; cache: false }
+                                                    Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: (pickerWin.activeTab === 3 && vCard.modelData.id === "medallion") ? pickerWin.currentWallSrc : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(360, 225); asynchronous: true; cache: true }
                                                 }
                                                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Inter"; font.weight: Font.Medium; font.pixelSize: 19 }
                                                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 11; radius: 6; color: pickerWin.bgTint(0.90); border.width: 1; border.color: pickerWin.fgTint(0.20) }
@@ -1763,7 +1790,6 @@ PanelWindow {
                                         Item {
                                             visible: parent.kid === "sumi"
                                             anchors.fill: parent
-                                            Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(300, 200); asynchronous: true; cache: false; opacity: 0.24 }
                                             Text {
                                                 anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                                                 text: pickerWin.themeMark; color: pickerWin.aTint(0.18)
@@ -1780,7 +1806,6 @@ PanelWindow {
                                         Item {
                                             visible: parent.kid === "monolith"
                                             anchors.fill: parent
-                                            Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(300, 200); asynchronous: true; cache: false; opacity: 0.16 }
                                             Rectangle {
                                                 anchors.centerIn: parent; width: 108; height: 84; radius: 10
                                                 color: pickerWin.bgTint(0.96); border.width: 1; border.color: pickerWin.fgTint(0.12)

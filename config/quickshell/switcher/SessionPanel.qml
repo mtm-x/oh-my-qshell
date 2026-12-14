@@ -605,13 +605,15 @@ Item {
                                     Rectangle {
                                         id: addSnapBtn
                                         width: 24; height: 24; radius: 6
-                                        color: sp.saveMode ? sp.accentColor : (addSnapMa.containsMouse ? "#1AFFFFFF" : "transparent")
+                                        color: sp.saveMode ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.20) : (addSnapMa.containsMouse ? "#1AFFFFFF" : "transparent")
+                                        border.width: sp.saveMode ? 1 : 0
+                                        border.color: Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.56)
                                         Behavior on color { ColorAnimation { duration: 100 } }
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: sp.saveMode ? "×" : "+"
-                                            color: sp.saveMode ? sp.fgOnAccent : "#a1a1aa"
+                                            color: sp.saveMode ? "#f4f1ea" : "#a1a1aa"
                                             font.family: sp.monoFont
                                             font.pixelSize: 14
                                         }
@@ -932,19 +934,24 @@ Item {
                                                 Layout.preferredWidth: 74
                                                 Layout.preferredHeight: 34
                                                 radius: sp.innerRadius
-                                                color: sp.accentColor
+                                                color: Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, saveBtnMa.containsMouse ? 0.28 : 0.18)
+                                                border.width: 1
+                                                border.color: Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, saveBtnMa.containsMouse ? 0.78 : 0.56)
+                                                Behavior on color { ColorAnimation { duration: 100 } }
 
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: "Save"
-                                                    color: sp.fgOnAccent
+                                                    color: "#f4f1ea"
                                                     font.family: sp.uiFont
                                                     font.pixelSize: 12
-                                                    font.bold: true
+                                                    font.weight: Font.DemiBold
                                                 }
 
                                                 MouseArea {
+                                                    id: saveBtnMa
                                                     anchors.fill: parent
+                                                    hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: sp.saveProfile()
                                                 }
@@ -973,17 +980,19 @@ Item {
                                                         width: swLbl.implicitWidth + 16
                                                         height: 24
                                                         radius: 6
-                                                        color: on ? sp.accentColor : "#10FFFFFF"
+                                                        color: on ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.18) : "#10FFFFFF"
+                                                        border.width: 1
+                                                        border.color: on ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.54) : "#14FFFFFF"
                                                         Behavior on color { ColorAnimation { duration: 100 } }
 
                                                         Text {
                                                             id: swLbl
                                                             anchors.centerIn: parent
                                                             text: (String(modelData.id) === "scratchpad" ? "SP" : ("WS " + modelData.id)) + " (" + modelData.window_count + ")"
-                                                            color: parent.on ? sp.fgOnAccent : "#8a8a93"
+                                                            color: parent.on ? "#f4f1ea" : "#8a8a93"
                                                             font.family: sp.monoFont
                                                             font.pixelSize: 10
-                                                            font.bold: parent.on
+                                                            font.weight: parent.on ? Font.DemiBold : Font.Normal
                                                         }
 
                                                         MouseArea {
@@ -1612,8 +1621,15 @@ Item {
                                             Layout.preferredWidth: ctaRow.implicitWidth + 24
                                             Layout.preferredHeight: 32
                                             radius: sp.innerRadius
-                                            color: count > 0 ? sp.accentColor : "#16FFFFFF"
-                                            opacity: count > 0 ? (ctaMa.containsMouse ? 0.9 : 1.0) : 0.4
+                                            color: count > 0
+                                                   ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, ctaMa.containsMouse ? 0.26 : 0.17)
+                                                   : "#14FFFFFF"
+                                            border.width: 1
+                                            border.color: count > 0
+                                                          ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, ctaMa.containsMouse ? 0.78 : 0.56)
+                                                          : "#18FFFFFF"
+                                            opacity: count > 0 ? 1.0 : 0.45
+                                            Behavior on color { ColorAnimation { duration: 120 } }
 
                                             RowLayout {
                                                 id: ctaRow
@@ -1621,14 +1637,13 @@ Item {
                                                 spacing: 6
                                                 Text {
                                                     text: (sp.switchSession ? "Switch · " : "Restore · ") + parent.parent.count + " ws"
-                                                    color: parent.parent.count > 0 ? sp.fgOnAccent : "#71717a"
-                                                    font.family: sp.uiFont; font.pixelSize: 12; font.bold: true
+                                                    color: parent.parent.count > 0 ? "#f4f1ea" : "#71717a"
+                                                    font.family: sp.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
                                                 }
                                                 Text {
                                                     text: "↵"
-                                                    color: parent.parent.count > 0 ? sp.fgOnAccent : "#71717a"
-                                                    opacity: 0.7
-                                                    font.family: sp.monoFont; font.pixelSize: 11
+                                                    color: parent.parent.count > 0 ? sp.accentColor : "#71717a"
+                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
                                                 }
                                             }
 

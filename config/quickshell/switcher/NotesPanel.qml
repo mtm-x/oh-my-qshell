@@ -206,19 +206,19 @@ Item {
                                     Layout.preferredWidth: tabTxt.implicitWidth + 24
                                     Layout.preferredHeight: 28
                                     radius: np.innerRadius
-                                    color: active ? np.accentColor : (tabMa.containsMouse ? "#1AFFFFFF" : "#0EFFFFFF")
+                                    color: active ? Qt.rgba(np.accentColor.r, np.accentColor.g, np.accentColor.b, tabMa.containsMouse ? 0.24 : 0.16) : (tabMa.containsMouse ? "#1AFFFFFF" : "#0EFFFFFF")
                                     border.width: 1
-                                    border.color: active ? np.accentColor : "#14FFFFFF"
+                                    border.color: active ? Qt.rgba(np.accentColor.r, np.accentColor.g, np.accentColor.b, 0.56) : "#14FFFFFF"
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Text {
                                         id: tabTxt
                                         anchors.centerIn: parent
                                         text: modelData.label
-                                        color: parent.active ? np.fgOnAccent : "#b4b0a8"
+                                        color: parent.active ? "#f4f1ea" : "#b4b0a8"
                                         font.family: "Inter"
                                         font.pixelSize: 12
-                                        font.bold: parent.active
+                                        font.weight: parent.active ? Font.DemiBold : Font.Medium
                                     }
 
                                     MouseArea {
@@ -247,18 +247,18 @@ Item {
                                 Layout.preferredWidth: copyTxt.implicitWidth + 18
                                 Layout.preferredHeight: 26
                                 radius: np.innerRadius
-                                color: np.copiedFlash ? np.accentColor : (copyMa.containsMouse ? "#1EFFFFFF" : "#10FFFFFF")
+                                color: np.copiedFlash ? Qt.rgba(np.accentColor.r, np.accentColor.g, np.accentColor.b, 0.22) : (copyMa.containsMouse ? "#1EFFFFFF" : "#10FFFFFF")
                                 border.width: 1
-                                border.color: "#18FFFFFF"
+                                border.color: np.copiedFlash ? Qt.rgba(np.accentColor.r, np.accentColor.g, np.accentColor.b, 0.58) : "#18FFFFFF"
 
                                 Text {
                                     id: copyTxt
                                     anchors.centerIn: parent
                                     text: np.copiedFlash ? "Copied" : "Copy"
-                                    color: np.copiedFlash ? np.fgOnAccent : "#d4d0c8"
+                                    color: np.copiedFlash ? np.accentColor : "#d4d0c8"
                                     font.family: "Inter"
                                     font.pixelSize: 11
-                                    font.bold: np.copiedFlash
+                                    font.weight: np.copiedFlash ? Font.DemiBold : Font.Medium
                                 }
 
                                 MouseArea {

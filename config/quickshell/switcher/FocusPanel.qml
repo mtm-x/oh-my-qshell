@@ -1224,14 +1224,15 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 36
                                         radius: fp.innerRadius
-                                        color: playMa.containsMouse
-                                               ? (fp.accentColor.hslLightness > 0.7 ? Qt.darker(fp.accentColor, 1.12) : Qt.lighter(fp.accentColor, 1.08))
-                                               : fp.accentColor
+                                        color: Qt.rgba(fp.accentColor.r, fp.accentColor.g, fp.accentColor.b, playMa.containsMouse ? 0.26 : 0.17)
+                                        border.width: 1
+                                        border.color: Qt.rgba(fp.accentColor.r, fp.accentColor.g, fp.accentColor.b, playMa.containsMouse ? 0.78 : 0.56)
+                                        Behavior on color { ColorAnimation { duration: 120 } }
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: fp.running ? "Pause" : "Start"
-                                            color: fp.fgOnAccent
+                                            color: "#f4f1ea"
                                             font.family: fp.uiFont
                                             font.pixelSize: 13
                                             font.weight: Font.DemiBold
