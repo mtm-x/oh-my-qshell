@@ -34,9 +34,22 @@ PanelWindow {
 
     readonly property bool isSumi: activeThemeId === "sumi-ink"
     readonly property int deckRadius: isSumi ? 8 : 20
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int trayRadius: isSumi ? 5 : 12
-    readonly property int innerRadius: isSumi ? 4 : 9
+    readonly property int cardRadius: isSumi ? 6 : 13
+    readonly property int innerRadius: isSumi ? 4 : 8
+
+    property string nowHH: "19"
+    property string nowMM: "24"
+    property string nowShortDate: "Mon 14"
+
+    function refreshClockSample() {
+        var d = new Date();
+        var hh = d.getHours();
+        var mm = d.getMinutes();
+        var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        nowHH = (hh < 10 ? "0" : "") + hh;
+        nowMM = (mm < 10 ? "0" : "") + mm;
+        nowShortDate = days[d.getDay()] + " " + (d.getDate() < 10 ? "0" : "") + d.getDate();
+    }
 
     function aTint(alpha) { return Qt.rgba(accentColor.r, accentColor.g, accentColor.b, alpha); }
     function fgTint(alpha) { return Qt.rgba(fgPrimary.r, fgPrimary.g, fgPrimary.b, alpha); }
@@ -50,36 +63,36 @@ PanelWindow {
     ]
 
     readonly property var barCatalog: [
-        { id: "sumi-ink",   num: "01", name: "Flat Rail",  tag: "Top" },
-        { id: "monolith",   num: "02", name: "Floating",   tag: "Top" },
-        { id: "kintsugi",   num: "03", name: "Velvet",     tag: "Islands" },
-        { id: "nordic",     num: "04", name: "Nordic",     tag: "Ledger" },
-        { id: "matcha",     num: "05", name: "Bento",      tag: "3-Pod" },
-        { id: "terracotta", num: "06", name: "Side Rail",  tag: "Left" },
-        { id: "yozakura",   num: "07", name: "Capsule",    tag: "Pills" },
-        { id: "saffron",    num: "08", name: "Crown",      tag: "Notch" }
+        { id: "sumi-ink",   num: "01", name: "Flat Rail" },
+        { id: "monolith",   num: "02", name: "Floating" },
+        { id: "kintsugi",   num: "03", name: "Velvet" },
+        { id: "nordic",     num: "04", name: "Nordic" },
+        { id: "matcha",     num: "05", name: "Bento" },
+        { id: "terracotta", num: "06", name: "Side Rail" },
+        { id: "yozakura",   num: "07", name: "Capsule" },
+        { id: "saffron",    num: "08", name: "Crown" }
     ]
 
     readonly property var launcherCatalog: [
-        { id: "sumi-ink",   num: "01", name: "Editorial",  tag: "Split" },
-        { id: "monolith",   num: "02", name: "Spotlight",  tag: "Float" },
-        { id: "kintsugi",   num: "03", name: "Gallery",    tag: "Right Art" },
-        { id: "nordic",     num: "04", name: "Minimal",    tag: "Clean" },
-        { id: "matcha",     num: "05", name: "Zen Bento",  tag: "Detail" },
-        { id: "terracotta", num: "06", name: "Folio",      tag: "Left Rail" },
-        { id: "yozakura",   num: "07", name: "Orb",        tag: "Center" },
-        { id: "saffron",    num: "08", name: "Crown",      tag: "2-Col" }
+        { id: "sumi-ink",   num: "01", name: "Editorial" },
+        { id: "monolith",   num: "02", name: "Spotlight" },
+        { id: "kintsugi",   num: "03", name: "Gallery" },
+        { id: "nordic",     num: "04", name: "Minimal" },
+        { id: "matcha",     num: "05", name: "Zen Bento" },
+        { id: "terracotta", num: "06", name: "Folio" },
+        { id: "yozakura",   num: "07", name: "Orb" },
+        { id: "saffron",    num: "08", name: "Crown" }
     ]
 
     readonly property var lockCatalog: [
-        { id: "center",  num: "01", name: "Center",   tag: "Classic" },
-        { id: "stacked", num: "02", name: "Stacked",  tag: "Monumental" },
-        { id: "studio",  num: "03", name: "Studio",   tag: "Left Rail" },
-        { id: "split",   num: "04", name: "Split",    tag: "Diagonal" },
-        { id: "corner",  num: "05", name: "Corner",   tag: "Open Canvas" },
-        { id: "card",    num: "06", name: "Card",     tag: "Monolith" },
-        { id: "serif",   num: "07", name: "Serif",    tag: "Editorial" },
-        { id: "whisper", num: "08", name: "Whisper",  tag: "Frameless" }
+        { id: "center",  num: "01", name: "Center" },
+        { id: "stacked", num: "02", name: "Stacked" },
+        { id: "studio",  num: "03", name: "Studio" },
+        { id: "split",   num: "04", name: "Split" },
+        { id: "corner",  num: "05", name: "Corner" },
+        { id: "card",    num: "06", name: "Card" },
+        { id: "serif",   num: "07", name: "Serif" },
+        { id: "whisper", num: "08", name: "Whisper" }
     ]
 
     readonly property var activeCatalog: {
@@ -112,7 +125,7 @@ PanelWindow {
                 : (tabIdx === 2) ? ((launcherStyle === "auto" || launcherStyle === "") ? activeThemeId : launcherStyle)
                 : lockStyle;
         var idx = 0;
-        for (var i = 0; i < cat.length; i++) {
+        for (let i = 0; i < cat.length; i++) {
             if (cat[i].id === cur) {
                 idx = i;
                 break;
@@ -131,15 +144,10 @@ PanelWindow {
         var cat = pickerWin.activeCatalog;
         if (!cat || idx < 0 || idx >= cat.length) return;
         var chosenId = cat[idx].id;
-        if (pickerWin.activeTab === 0) {
-            pickerWin.selectTheme(chosenId);
-        } else if (pickerWin.activeTab === 1) {
-            pickerWin.selectBar(chosenId);
-        } else if (pickerWin.activeTab === 2) {
-            pickerWin.selectLauncher(chosenId);
-        } else if (pickerWin.activeTab === 3) {
-            pickerWin.selectLock(chosenId);
-        }
+        if (pickerWin.activeTab === 0) pickerWin.selectTheme(chosenId);
+        else if (pickerWin.activeTab === 1) pickerWin.selectBar(chosenId);
+        else if (pickerWin.activeTab === 2) pickerWin.selectLauncher(chosenId);
+        else if (pickerWin.activeTab === 3) pickerWin.selectLock(chosenId);
     }
 
     function commitAuto() {
@@ -175,6 +183,7 @@ PanelWindow {
         opacity: 0
 
         Component.onCompleted: {
+            pickerWin.refreshClockSample();
             pickerWin.syncIndexForTab(pickerWin.activeTab);
             opacity = 1;
             pickerDeck.scale = 1.0;
@@ -254,18 +263,17 @@ PanelWindow {
             }
         }
 
-        // Centered Dark-Native OLED Visual Deck (Segmented 4-Deck Pill + 4x2 Card Grid)
+        // Centered Dark-Native OLED Visual Deck (pure 4x2 cards + quiet typographic deck switcher)
         Rectangle {
             id: pickerDeck
             anchors.centerIn: parent
             width: Math.min(pickerWin.width - 80, 1140)
-            height: 516
+            height: 502
             radius: pickerWin.deckRadius
             color: pickerWin.bgTint(0.95)
             border.width: 1
             border.color: "#1AFFFFFF"
             scale: 0.94
-            clip: true
 
             Behavior on scale {
                 NumberAnimation { duration: 180; easing.type: Easing.OutExpo }
@@ -288,137 +296,87 @@ PanelWindow {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
-                spacing: 12
+                spacing: 10
 
-                // Top Deck Bar: Segmented 4-Tab Pill (Theme · Bar · Launcher · Lock) + Follow-Theme pill
+                // Minimal typographic deck strip (zero boxed toolbar chrome)
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 36
+                    Layout.preferredHeight: 26
 
-                    // Centered segmented tab tray with sliding accent pill
-                    Rectangle {
-                        id: segTray
+                    Item {
+                        id: tabStrip
                         anchors.centerIn: parent
-                        width: 384
-                        height: 36
-                        radius: pickerWin.trayRadius
-                        color: pickerWin.tonalBg
-                        border.width: 1
-                        border.color: "#14FFFFFF"
-
-                        // Spring-sliding active indicator pill
-                        Rectangle {
-                            id: segPill
-                            y: 3
-                            height: parent.height - 6
-                            width: (parent.width - 6) / 4
-                            x: 3 + pickerWin.activeTab * width
-                            radius: pickerWin.innerRadius
-                            color: pickerWin.accentColor
-
-                            Behavior on x {
-                                NumberAnimation { duration: 240; easing.type: Easing.OutExpo }
-                            }
-                        }
+                        width: 320
+                        height: 26
 
                         Row {
                             anchors.fill: parent
-                            anchors.margins: 3
-
                             Repeater {
                                 model: pickerWin.deckTabs
 
                                 delegate: Item {
-                                    id: tabBtn
+                                    id: tabItem
                                     required property var modelData
                                     required property int index
 
-                                    width: (segTray.width - 6) / 4
-                                    height: segTray.height - 6
-
+                                    width: tabStrip.width / 4
+                                    height: tabStrip.height
                                     readonly property bool isAct: index === pickerWin.activeTab
-                                    readonly property bool hasOverride: (index === 1 && pickerWin.barStyle !== "auto" && pickerWin.barStyle !== "")
-                                                                     || (index === 2 && pickerWin.launcherStyle !== "auto" && pickerWin.launcherStyle !== "")
-                                                                     || (index === 3 && pickerWin.lockStyle !== "auto" && pickerWin.lockStyle !== "")
 
-                                    Row {
+                                    Text {
                                         anchors.centerIn: parent
-                                        spacing: 5
-
-                                        Text {
-                                            text: tabBtn.modelData.label
-                                            color: tabBtn.isAct ? pickerWin.fgOnAccent : (tabMa.containsMouse ? pickerWin.fgPrimary : pickerWin.fgMuted)
-                                            font.family: "Inter"
-                                            font.pixelSize: 12
-                                            font.bold: true
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            Behavior on color { ColorAnimation { duration: 140 } }
-                                        }
-
-                                        Rectangle {
-                                            visible: tabBtn.hasOverride
-                                            width: 5
-                                            height: 5
-                                            radius: 3
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            color: tabBtn.isAct ? pickerWin.fgOnAccent : pickerWin.accentColor
-                                        }
+                                        anchors.verticalCenterOffset: -2
+                                        text: tabItem.modelData.label
+                                        color: tabItem.isAct ? pickerWin.fgPrimary : (tMa.containsMouse ? pickerWin.fgMuted : pickerWin.fgDim)
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.weight: tabItem.isAct ? Font.DemiBold : Font.Normal
+                                        Behavior on color { ColorAnimation { duration: 130 } }
                                     }
 
                                     MouseArea {
-                                        id: tabMa
+                                        id: tMa
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: pickerWin.switchTab(tabBtn.index)
+                                        onClicked: pickerWin.switchTab(tabItem.index)
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // Right-aligned Follow-Theme ("Auto") toggle pill for Bar / Launcher / Lock decks
-                    Rectangle {
-                        id: autoPill
-                        visible: pickerWin.activeTab > 0
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        height: 30
-                        width: autoRow.implicitWidth + 20
-                        radius: pickerWin.innerRadius
-                        color: pickerWin.isTabAuto ? pickerWin.aTint(0.18) : (autoMa.containsMouse ? pickerWin.tonalBg : "transparent")
-                        border.width: 1
-                        border.color: pickerWin.isTabAuto ? pickerWin.aTint(0.55) : "#1CFFFFFF"
+                        // Thin 2px sliding accent underline
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            width: 36
+                            height: 2
+                            radius: 1
+                            color: pickerWin.accentColor
+                            x: pickerWin.activeTab * (tabStrip.width / 4) + ((tabStrip.width / 4) - width) / 2
 
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Behavior on border.color { ColorAnimation { duration: 140 } }
-
-                        Row {
-                            id: autoRow
-                            anchors.centerIn: parent
-                            spacing: 6
-
-                            Rectangle {
-                                width: 6
-                                height: 6
-                                radius: 3
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: pickerWin.isTabAuto ? pickerWin.accentColor : pickerWin.fgDim
-                            }
-
-                            Text {
-                                text: "Follow Theme"
-                                color: pickerWin.isTabAuto ? pickerWin.fgPrimary : pickerWin.fgMuted
-                                font.family: "Inter"
-                                font.pixelSize: 11
-                                font.bold: pickerWin.isTabAuto
-                                anchors.verticalCenter: parent.verticalCenter
+                            Behavior on x {
+                                NumberAnimation { duration: 220; easing.type: Easing.OutExpo }
                             }
                         }
+                    }
+
+                    // Quiet reset link — ONLY shown when the current deck has a manual override
+                    Text {
+                        visible: pickerWin.activeTab > 0 && !pickerWin.isTabAuto
+                        anchors.right: parent.right
+                        anchors.rightMargin: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Auto"
+                        color: autoMa.containsMouse ? pickerWin.accentColor : pickerWin.fgDim
+                        font.family: "Inter"
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        Behavior on color { ColorAnimation { duration: 120 } }
 
                         MouseArea {
                             id: autoMa
                             anchors.fill: parent
+                            anchors.margins: -6
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: pickerWin.commitAuto()
@@ -426,7 +384,7 @@ PanelWindow {
                     }
                 }
 
-                // 4x2 Visual Card Deck Grid
+                // 4x2 Visual Card Deck
                 GridLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
@@ -454,9 +412,9 @@ PanelWindow {
                             readonly property color cardAccent: (pickerWin.activeTab === 0 && modelData.accent) ? modelData.accent : pickerWin.accentColor
 
                             radius: pickerWin.cardRadius
-                            color: selected ? pickerWin.tonalBg : pickerWin.bgTint(0.84)
+                            color: selected ? pickerWin.tonalBg : pickerWin.bgTint(0.86)
                             border.width: selected ? 1.5 : 1
-                            border.color: selected ? vCard.cardAccent : (vCard.isCurrent ? Qt.rgba(vCard.cardAccent.r, vCard.cardAccent.g, vCard.cardAccent.b, 0.36) : "#16FFFFFF")
+                            border.color: selected ? vCard.cardAccent : "#16FFFFFF"
                             scale: selected ? 1.015 : 0.985
 
                             Behavior on scale {
@@ -468,8 +426,8 @@ PanelWindow {
 
                             ColumnLayout {
                                 anchors.fill: parent
-                                anchors.margins: 11
-                                spacing: 10
+                                anchors.margins: 12
+                                spacing: 11
 
                                 // Miniature schematic preview frame
                                 Rectangle {
@@ -487,13 +445,13 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     radius: pickerWin.innerRadius
-                                    color: pickerWin.activeTab === 0 ? "#060608" : pickerWin.bgTint(0.98)
+                                    color: "#060608"
                                     border.width: 1
-                                    border.color: "#16FFFFFF"
+                                    border.color: "#14FFFFFF"
                                     clip: true
 
                                     // =================================================
-                                    // DECK 0: THEME PREVIEWS
+                                    // DECK 0: ORIGINAL BESPOKE 8 THEME PREVIEWS
                                     // =================================================
                                     Item {
                                         anchors.fill: parent
@@ -524,116 +482,783 @@ PanelWindow {
                                             }
                                         }
 
-                                        // Mini theme desktop schematic driven cleanly by modelData tokens
-                                        readonly property string st: (vCard.modelData && vCard.modelData.style) ? vCard.modelData.style : ""
-                                        readonly property color mBar: (vCard.modelData && vCard.modelData.barBg) ? vCard.modelData.barBg : "#0b0b0f"
-                                        readonly property color mWin: (vCard.modelData && vCard.modelData.winBg) ? vCard.modelData.winBg : "#14141c"
-                                        readonly property color mAcc: (vCard.modelData && vCard.modelData.accent) ? vCard.modelData.accent : "#dc2626"
-                                        readonly property color mFg:  (vCard.modelData && vCard.modelData.fg) ? vCard.modelData.fg : "#f4f1ea"
-                                        readonly property int mRad:   (vCard.modelData && vCard.modelData.winRadius !== undefined) ? vCard.modelData.winRadius : 6
+                                            // Theme 1 (Flat matte bar + sharp 2px windows)
+                                            Item {
+                                                anchors.fill: parent
+                                                visible: vCard.modelData.style === "flat"
 
-                                        // Top flat / floating / pods / crown mini-bar (non-terracotta)
-                                        Rectangle {
-                                            visible: parent.st !== "terracotta"
-                                            anchors.top: parent.top
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.topMargin: parent.st === "flat" || parent.st === "saffron" ? 0 : 6
-                                            anchors.leftMargin: parent.st === "flat" ? 0 : 8
-                                            anchors.rightMargin: parent.st === "flat" ? 0 : 8
-                                            height: parent.st === "saffron" ? 15 : 14
-                                            radius: parent.st === "flat" ? 0 : (parent.st === "yozakura" ? 7 : 5)
-                                            color: Qt.rgba(parent.mBar.r, parent.mBar.g, parent.mBar.b, 0.92)
-                                            border.width: 1
-                                            border.color: Qt.rgba(parent.mAcc.r, parent.mAcc.g, parent.mAcc.b, 0.28)
+                                                // Full-width flat black bar
+                                                Rectangle {
+                                                    anchors.top: parent.top
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    height: 15
+                                                    color: "#E8000000"
+                                                    border.width: 0
 
-                                            Rectangle {
-                                                x: 6; anchors.verticalCenter: parent.verticalCenter
-                                                width: 6; height: 6; radius: 2
-                                                color: parent.parent.mAcc
-                                            }
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: 26; height: 4; radius: 2
-                                                color: parent.parent.mFg
-                                            }
-                                            Rectangle {
-                                                anchors.right: parent.right; anchors.rightMargin: 6
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                width: 14; height: 4; radius: 2
-                                                color: Qt.rgba(parent.parent.mFg.r, parent.parent.mFg.g, parent.parent.mFg.b, 0.45)
-                                            }
-                                        }
+                                                    Rectangle {
+                                                        anchors.bottom: parent.bottom
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        height: 1
+                                                        color: "#1AFFFFFF"
+                                                    }
 
-                                        // Left studio rail mini-bar (terracotta)
-                                        Rectangle {
-                                            visible: parent.st === "terracotta"
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
-                                            anchors.left: parent.left
-                                            anchors.margins: 6
-                                            width: 14
-                                            radius: 5
-                                            color: Qt.rgba(parent.mBar.r, parent.mBar.g, parent.mBar.b, 0.94)
-                                            border.width: 1
-                                            border.color: Qt.rgba(parent.mAcc.r, parent.mAcc.g, parent.mAcc.b, 0.40)
+                                                    // Left crimson crest + tiny app ticks
+                                                    Rectangle {
+                                                        x: 7; y: 5; width: 5; height: 5; radius: 1
+                                                        color: "#dc2626"
+                                                    }
+                                                    Rectangle {
+                                                        x: 18; y: 5; width: 10; height: 5; radius: 1
+                                                        color: "#33FFFFFF"
+                                                    }
+                                                    // Center clock
+                                                    Rectangle {
+                                                        anchors.centerIn: parent
+                                                        width: 28; height: 4; radius: 1
+                                                        color: "#ece7df"
+                                                    }
+                                                    // Right status + bell
+                                                    Rectangle {
+                                                        anchors.right: parent.right
+                                                        anchors.rightMargin: 8
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: 24; height: 4; radius: 1
+                                                        color: "#55FFFFFF"
+                                                    }
+                                                }
 
-                                            Rectangle {
-                                                anchors.top: parent.top; anchors.topMargin: 5
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                width: 6; height: 6; radius: 2
-                                                color: parent.parent.mAcc
-                                            }
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: 4; height: 18; radius: 2
-                                                color: Qt.rgba(parent.parent.mFg.r, parent.parent.mFg.g, parent.parent.mFg.b, 0.55)
-                                            }
-                                            Rectangle {
-                                                anchors.bottom: parent.bottom; anchors.bottomMargin: 5
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                width: 6; height: 6; radius: 3
-                                                color: parent.parent.mAcc
-                                            }
-                                        }
+                                                // Sharp 2px tiled windows
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.topMargin: 22
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    anchors.bottomMargin: 8
+                                                    spacing: 5
 
-                                        // Mini tiled windows
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.topMargin: parent.st === "terracotta" ? 8 : 24
-                                            anchors.leftMargin: parent.st === "terracotta" ? 26 : 8
-                                            anchors.rightMargin: 8
-                                            anchors.bottomMargin: 8
-                                            spacing: 6
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 130
+                                                        radius: 2
+                                                        color: "#B4111115"
+                                                        border.width: 1
+                                                        border.color: "#66ece7df"
 
-                                            Rectangle {
-                                                Layout.fillWidth: true
-                                                Layout.fillHeight: true
-                                                Layout.preferredWidth: 120
-                                                radius: Math.min(8, parent.parent.mRad)
-                                                color: Qt.rgba(parent.parent.mWin.r, parent.parent.mWin.g, parent.parent.mWin.b, 0.78)
-                                                border.width: 1
-                                                border.color: Qt.rgba(parent.parent.mAcc.r, parent.parent.mAcc.g, parent.parent.mAcc.b, 0.55)
+                                                        Rectangle {
+                                                            x: 10; y: 12; width: 46; height: 4; radius: 1; color: "#dc2626"
+                                                        }
+                                                        Rectangle {
+                                                            x: 10; y: 22; width: 78; height: 3; radius: 1; color: "#35FFFFFF"
+                                                        }
+                                                        Rectangle {
+                                                            x: 10; y: 30; width: 62; height: 3; radius: 1; color: "#22FFFFFF"
+                                                        }
+                                                    }
 
-                                                Rectangle { x: 8; y: 10; width: 42; height: 4; radius: 2; color: parent.parent.parent.mAcc }
-                                                Rectangle { x: 8; y: 19; width: 64; height: 3; radius: 1; color: Qt.rgba(parent.parent.parent.mFg.r, parent.parent.parent.mFg.g, parent.parent.parent.mFg.b, 0.30) }
-                                                Rectangle { x: 8; y: 26; width: 48; height: 3; radius: 1; color: Qt.rgba(parent.parent.parent.mFg.r, parent.parent.parent.mFg.g, parent.parent.parent.mFg.b, 0.18) }
+                                                    ColumnLayout {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 90
+                                                        spacing: 5
+
+                                                        Rectangle {
+                                                            Layout.fillWidth: true
+                                                            Layout.fillHeight: true
+                                                            radius: 2
+                                                            color: "#800D0D10"
+                                                            border.width: 1
+                                                            border.color: "#24FFFFFF"
+                                                        }
+                                                        Rectangle {
+                                                            Layout.fillWidth: true
+                                                            Layout.fillHeight: true
+                                                            radius: 2
+                                                            color: "#800D0D10"
+                                                            border.width: 1
+                                                            border.color: "#24FFFFFF"
+                                                        }
+                                                    }
+                                                }
                                             }
 
-                                            Rectangle {
-                                                Layout.fillWidth: true
-                                                Layout.fillHeight: true
-                                                Layout.preferredWidth: 70
-                                                radius: Math.min(8, parent.parent.mRad)
-                                                color: Qt.rgba(parent.parent.mWin.r, parent.parent.mWin.g, parent.parent.mWin.b, 0.56)
-                                                border.width: 1
-                                                border.color: "#22FFFFFF"
+                                            // Theme 2 (Unified floating top glass bar + rounded windows + right calendar/notify drawer)
+                                            Item {
+                                                anchors.fill: parent
+                                                visible: vCard.modelData.style === "floating"
+
+                                                // Floating unified top bar
+                                                Rectangle {
+                                                    anchors.top: parent.top
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.topMargin: 6
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    height: 14
+                                                    radius: 6
+                                                    color: "#E0141419"
+                                                    border.width: 1
+                                                    border.color: "#28FFFFFF"
+
+                                                    Row {
+                                                        anchors.left: parent.left
+                                                        anchors.leftMargin: 6
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        spacing: 4
+                                                        Rectangle { width: 6; height: 6; radius: 3; color: "#f4f1ea" }
+                                                        Rectangle { width: 14; height: 5; radius: 2; color: "#38FFFFFF" }
+                                                    }
+
+                                                    Rectangle {
+                                                        anchors.centerIn: parent
+                                                        width: 24; height: 4; radius: 2; color: "#f4f1ea"
+                                                    }
+
+                                                    Rectangle {
+                                                        anchors.right: parent.right
+                                                        anchors.rightMargin: 6
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: 10; height: 6; radius: 3; color: "#f4f1ea"
+                                                    }
+                                                }
+
+                                                // Rounded smoked-glass window + sleek right calendar/notification drawer
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.topMargin: 25
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    anchors.bottomMargin: 8
+                                                    spacing: 7
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 130
+                                                        radius: 8
+                                                        color: "#B4141419"
+                                                        border.width: 1
+                                                        border.color: "#88f4f1ea"
+
+                                                        Rectangle {
+                                                            x: 10; y: 12; width: 48; height: 4; radius: 2; color: "#f4f1ea"
+                                                        }
+                                                        Rectangle {
+                                                            x: 10; y: 22; width: 68; height: 3; radius: 2; color: "#33FFFFFF"
+                                                        }
+                                                    }
+
+                                                    // Mini calendar + notification drawer preview
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 90
+                                                        radius: 8
+                                                        color: "#80101014"
+                                                        border.width: 1
+                                                        border.color: "#28FFFFFF"
+
+                                                        ColumnLayout {
+                                                            anchors.fill: parent
+                                                            anchors.margins: 6
+                                                            spacing: 4
+
+                                                            Rectangle {
+                                                                Layout.fillWidth: true
+                                                                Layout.preferredHeight: 22
+                                                                radius: 4
+                                                                color: "#881A1A20"
+                                                            }
+                                                            Rectangle {
+                                                                Layout.fillWidth: true
+                                                                Layout.preferredHeight: 14
+                                                                radius: 4
+                                                                color: "#881A1A20"
+                                                            }
+                                                            Item { Layout.fillHeight: true }
+                                                        }
+                                                    }
+                                                }
                                             }
-                                        }
+
+                                            // Theme 3 (Velvet Indigo: midnight indigo + electric lavender floating islands + sculpted 14px windows)
+                                            Item {
+                                                anchors.fill: parent
+                                                visible: vCard.modelData.style === "kintsugi"
+
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
+                                                    gradient: Gradient {
+                                                        orientation: Gradient.Vertical
+                                                        GradientStop { position: 0.0; color: "#14131c" }
+                                                        GradientStop { position: 1.0; color: "#0b0b0f" }
+                                                    }
+                                                }
+
+                                                // Floating 3-island calm obsidian bar
+                                                Row {
+                                                    anchors.top: parent.top
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.topMargin: 6
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    spacing: 6
+
+                                                    Rectangle {
+                                                        width: 58; height: 12; radius: 6
+                                                        color: "#E80B0B0F"; border.width: 1; border.color: "#339A8EC2"
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 4
+                                                            Rectangle { width: 5; height: 5; radius: 2.5; color: "#9a8ec2" }
+                                                            Rectangle { width: 12; height: 3; radius: 1.5; color: "#9a8ec2"; anchors.verticalCenter: parent.verticalCenter }
+                                                            Rectangle { width: 6; height: 3; radius: 1.5; color: "#44ebe9f2"; anchors.verticalCenter: parent.verticalCenter }
+                                                        }
+                                                    }
+                                                    Rectangle {
+                                                        width: 48; height: 12; radius: 6
+                                                        color: "#E80B0B0F"; border.width: 1; border.color: "#339A8EC2"
+                                                        Rectangle { anchors.centerIn: parent; width: 22; height: 3; radius: 1.5; color: "#ebe9f2" }
+                                                    }
+                                                    Rectangle {
+                                                        width: 52; height: 12; radius: 6
+                                                        color: "#E80B0B0F"; border.width: 1; border.color: "#339A8EC2"
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 4
+                                                            Rectangle { width: 10; height: 3; radius: 1.5; color: "#c0b8d8" }
+                                                            Rectangle { width: 10; height: 3; radius: 1.5; color: "#9a8ec2" }
+                                                        }
+                                                    }
+                                                }
+
+                                                // Sculpted rounded Velvet preview window
+                                                Rectangle {
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.top: parent.top
+                                                    anchors.bottom: parent.bottom
+                                                    anchors.topMargin: 24
+                                                    anchors.leftMargin: 10
+                                                    anchors.rightMargin: 10
+                                                    anchors.bottomMargin: 10
+                                                    radius: 10
+                                                    color: "#A414141C"
+                                                    border.width: 1
+                                                    border.color: "#779A8EC2"
+
+                                                    Rectangle {
+                                                        x: 11; y: 12; width: 46; height: 4; radius: 2; color: "#9a8ec2"
+                                                    }
+                                                    Rectangle {
+                                                        x: 11; y: 22; width: 84; height: 3; radius: 1.5; color: "#44ebe9f2"
+                                                    }
+                                                    Rectangle {
+                                                        x: 11; y: 30; width: 60; height: 3; radius: 1.5; color: "#34c0b8d8"
+                                                    }
+                                                }
+                                            }
+
+                                            // Theme 4 (Nordic Frost: edge-to-edge slate bar + workspace pills + cool slate windows)
+                                            Item {
+                                                anchors.fill: parent
+                                                visible: vCard.modelData.style === "nordic"
+
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
+                                                    color: "#0c1016"
+                                                }
+
+                                                Rectangle {
+                                                    anchors.top: parent.top
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    height: 15
+                                                    color: "#E2121822"
+
+                                                    Rectangle {
+                                                        anchors.bottom: parent.bottom
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        height: 1
+                                                        color: "#28A8C7E0"
+                                                    }
+
+                                                    Row {
+                                                        x: 8; anchors.verticalCenter: parent.verticalCenter
+                                                        spacing: 3
+                                                        Rectangle { width: 12; height: 4; radius: 2; color: "#7aa2c4" }
+                                                        Rectangle { width: 4; height: 4; radius: 2; color: "#5e758d" }
+                                                        Rectangle { width: 4; height: 4; radius: 2; color: "#344456" }
+                                                    }
+
+                                                    Rectangle {
+                                                        anchors.centerIn: parent
+                                                        width: 34; height: 8; radius: 3
+                                                        color: "#1CA8C7E0"
+                                                    }
+
+                                                    Rectangle {
+                                                        anchors.right: parent.right
+                                                        anchors.rightMargin: 8
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: 12; height: 6; radius: 3; color: "#7aa2c4"
+                                                    }
+                                                }
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.topMargin: 22
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    anchors.bottomMargin: 8
+                                                    spacing: 6
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 110
+                                                        radius: 6
+                                                        color: "#B4141B25"
+                                                        border.width: 1
+                                                        border.color: "#887aa2c4"
+
+                                                        Rectangle { x: 10; y: 12; width: 44; height: 4; radius: 2; color: "#7aa2c4" }
+                                                        Rectangle { x: 10; y: 22; width: 68; height: 3; radius: 1; color: "#38e5ecf4" }
+                                                        Rectangle { x: 10; y: 30; width: 50; height: 3; radius: 1; color: "#22e5ecf4" }
+                                                    }
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 68
+                                                        radius: 6
+                                                        color: "#8011161F"
+                                                        border.width: 1
+                                                        border.color: "#28E5ECF4"
+                                                    }
+                                                }
+                                            }
+
+                                            // Theme 5 (Matcha: sumi-pine obsidian + 3-pod ceremonial jade bento bar)
+                                            Item {
+                                                anchors.fill: parent
+                                                visible: vCard.modelData.style === "matcha"
+
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
+                                                    color: "#090c0a"
+                                                }
+
+                                                // Subtle diagonal ceremonial matcha ambient wash
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
+                                                    gradient: Gradient {
+                                                        orientation: Gradient.Vertical
+                                                        GradientStop { position: 0.0; color: "#14A3C962" }
+                                                        GradientStop { position: 0.45; color: "#00090C0A" }
+                                                        GradientStop { position: 1.0; color: "#10090C0A" }
+                                                    }
+                                                }
+
+                                                // 3-Pod Zen Bento Top Bar
+                                                Item {
+                                                    anchors.top: parent.top
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.topMargin: 6
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    height: 15
+
+                                                    // Left Pod
+                                                    Rectangle {
+                                                        anchors.left: parent.left
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: 52; height: 15; radius: 5
+                                                        color: "#111613"
+                                                        border.width: 1; border.color: "#22F1EFE6"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 3
+                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#a3c962" }
+                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#28A3C962" }
+                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#1AF1EFE6" }
+                                                        }
+                                                    }
+
+                                                    // Center Dock Pod
+                                                    Rectangle {
+                                                        anchors.centerIn: parent
+                                                        width: 50; height: 15; radius: 5
+                                                        color: "#111613"
+                                                        border.width: 1; border.color: "#38A3C962"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 4
+                                                            Rectangle { width: 7; height: 7; radius: 2; color: "#a3c962" }
+                                                            Rectangle { width: 7; height: 7; radius: 2; color: "#36F1EFE6" }
+                                                            Rectangle { width: 12; height: 5; radius: 2; color: "#2CA3C962"; anchors.verticalCenter: parent.verticalCenter }
+                                                        }
+                                                    }
+
+                                                    // Right Telemetry Pod
+                                                    Rectangle {
+                                                        anchors.right: parent.right
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: 44; height: 15; radius: 5
+                                                        color: "#111613"
+                                                        border.width: 1; border.color: "#22F1EFE6"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 4
+                                                            Rectangle { width: 14; height: 4; radius: 2; color: "#78F1EFE6"; anchors.verticalCenter: parent.verticalCenter }
+                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#a3c962" }
+                                                        }
+                                                    }
+                                                }
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.topMargin: 27
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    anchors.bottomMargin: 8
+                                                    spacing: 6
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 108
+                                                        radius: 7
+                                                        color: "#B4111613"
+                                                        border.width: 1
+                                                        border.color: "#99a3c962"
+
+                                                        Rectangle { x: 8; y: 11; width: 3; height: 14; radius: 1.5; color: "#a3c962" }
+                                                        Rectangle { x: 16; y: 12; width: 42; height: 4; radius: 2; color: "#f1efe6" }
+                                                        Rectangle { x: 16; y: 21; width: 62; height: 3; radius: 1; color: "#44cde0a0" }
+                                                        Rectangle { x: 16; y: 29; width: 46; height: 3; radius: 1; color: "#22f1efe6" }
+                                                    }
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 70
+                                                        radius: 7
+                                                        color: "#7E0E1310"
+                                                        border.width: 1
+                                                        border.color: "#24F1EFE6"
+                                                    }
+                                                }
+                                            }
+
+                                            // Theme 6 (Terracotta: volcanic obsidian left vertical studio rail)
+                                            Item {
+                                                anchors.fill: parent
+                                                visible: vCard.modelData.style === "terracotta"
+
+                                                // Left Vertical Volcanic Obsidian Studio Rail
+                                                Rectangle {
+                                                    anchors.left: parent.left
+                                                    anchors.top: parent.top
+                                                    anchors.bottom: parent.bottom
+                                                    anchors.leftMargin: 7
+                                                    anchors.topMargin: 7
+                                                    anchors.bottomMargin: 7
+                                                    width: 15
+                                                    radius: 4
+                                                    color: "#F00A0807"
+                                                    border.width: 1
+                                                    border.color: "#22F5EDE4"
+
+                                                    // Top molten seal
+                                                    Rectangle {
+                                                        anchors.top: parent.top
+                                                        anchors.topMargin: 4
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 9; height: 9; radius: 2
+                                                        color: "#e05a33"
+                                                    }
+
+                                                    // Vertical Roman workspace indicators
+                                                    Column {
+                                                        anchors.top: parent.top
+                                                        anchors.topMargin: 18
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        spacing: 3
+                                                        Rectangle { width: 9; height: 7; radius: 2; color: "#36E05A33"; border.width: 1; border.color: "#e05a33" }
+                                                        Rectangle { width: 7; height: 5; radius: 1; color: "#55E6C296"; anchors.horizontalCenter: parent.horizontalCenter }
+                                                        Rectangle { width: 7; height: 5; radius: 1; color: "#22F5EDE4"; anchors.horizontalCenter: parent.horizontalCenter }
+                                                    }
+
+                                                    // Stacked HH/MM clock ticks in center
+                                                    Column {
+                                                        anchors.centerIn: parent
+                                                        anchors.verticalCenterOffset: 8
+                                                        spacing: 2
+                                                        Rectangle { width: 8; height: 3; radius: 1; color: "#ccf5ede4" }
+                                                        Rectangle { width: 6; height: 1; color: "#e05a33"; anchors.horizontalCenter: parent.horizontalCenter }
+                                                        Rectangle { width: 8; height: 3; radius: 1; color: "#cce6c296" }
+                                                    }
+
+                                                    // Bottom bell dot
+                                                    Rectangle {
+                                                        anchors.bottom: parent.bottom
+                                                        anchors.bottomMargin: 4
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 8; height: 8; radius: 2
+                                                        color: "#e05a33"
+                                                    }
+                                                }
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 28
+                                                    anchors.topMargin: 7
+                                                    anchors.rightMargin: 8
+                                                    anchors.bottomMargin: 7
+                                                    spacing: 6
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 102
+                                                        radius: 5
+                                                        color: "#B40A0807"
+                                                        border.width: 1
+                                                        border.color: "#e05a33"
+
+                                                        Rectangle { x: 8; y: 12; width: 40; height: 4; radius: 1; color: "#f5ede4" }
+                                                        Rectangle { x: 8; y: 20; width: 22; height: 2; color: "#e05a33" }
+                                                        Rectangle { x: 8; y: 28; width: 56; height: 3; radius: 1; color: "#44e6c296" }
+                                                        Rectangle { x: 8; y: 36; width: 42; height: 3; radius: 1; color: "#22f5ede4" }
+                                                    }
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 56
+                                                        radius: 5
+                                                        color: "#7E0A0807"
+                                                        border.width: 1
+                                                        border.color: "#28F5EDE4"
+                                                    }
+                                                }
+                                            }
+
+                                            // Theme 7 (Yozakura: night cherry blossom pill-capsule top bar)
+                                            Item {
+                                                anchors.fill: parent
+                                                visible: vCard.modelData.style === "yozakura"
+
+                                                Rectangle {
+                                                    anchors.top: parent.top
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.topMargin: 6
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    height: 14
+                                                    radius: 7
+                                                    color: "#E40E0B10"
+                                                    border.width: 1
+                                                    border.color: "#44DFA3B7"
+
+                                                    Row {
+                                                        x: 5; anchors.verticalCenter: parent.verticalCenter
+                                                        spacing: 3
+                                                        Rectangle { width: 8; height: 8; radius: 4; color: "#dfa3b7" }
+                                                        Rectangle { width: 10; height: 6; radius: 3; anchors.verticalCenter: parent.verticalCenter; color: "#2ADFA3B7" }
+                                                    }
+                                                    Rectangle {
+                                                        anchors.centerIn: parent
+                                                        width: 32; height: 7; radius: 4
+                                                        color: "#28DFA3B7"
+                                                    }
+                                                    Rectangle {
+                                                        anchors.right: parent.right
+                                                        anchors.rightMargin: 5
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: 10; height: 6; radius: 3; color: "#dfa3b7"
+                                                    }
+                                                }
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.topMargin: 26
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    anchors.bottomMargin: 8
+                                                    spacing: 6
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 108
+                                                        radius: 8
+                                                        color: "#B4141018"
+                                                        border.width: 1
+                                                        border.color: "#88dfa3b7"
+
+                                                        Rectangle { x: 9; y: 11; width: 42; height: 4; radius: 2; color: "#dfa3b7" }
+                                                        Rectangle { x: 9; y: 21; width: 62; height: 3; radius: 1; color: "#38f5eef2" }
+                                                        Rectangle { x: 9; y: 29; width: 46; height: 3; radius: 1; color: "#28dfa3b7" }
+                                                    }
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 64
+                                                        radius: 8
+                                                        color: "#7E0E0B10"
+                                                        border.width: 1
+                                                        border.color: "#28DFA3B7"
+                                                    }
+                                                }
+                                            }
+
+                                            // Theme 8 (Saffron: charcoal obsidian + flush top-edge crown & recessed wings)
+                                            Item {
+                                                anchors.fill: parent
+                                                visible: vCard.modelData.style === "saffron"
+
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
+                                                    color: "#0b0a07"
+                                                }
+
+                                                // Subtle sunlit saffron top ambient wash
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    visible: previewFrame.cardWallSrc === ""
+                                                    gradient: Gradient {
+                                                        orientation: Gradient.Vertical
+                                                        GradientStop { position: 0.0; color: "#1AF4C430" }
+                                                        GradientStop { position: 0.42; color: "#000B0A07" }
+                                                        GradientStop { position: 1.0; color: "#140B0A07" }
+                                                    }
+                                                }
+
+                                                // Flush Top-Edge Recessed Crown + Wings
+                                                Item {
+                                                    anchors.top: parent.top
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    height: 17
+
+                                                    // Left Wing
+                                                    Rectangle {
+                                                        anchors.top: parent.top
+                                                        anchors.left: parent.left
+                                                        width: 52; height: 14
+                                                        topLeftRadius: 0; topRightRadius: 0
+                                                        bottomLeftRadius: 6; bottomRightRadius: 6
+                                                        color: "#14120c"
+                                                        border.width: 1; border.color: "#22F7F3E6"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 3
+                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#f4c430" }
+                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#30F4C430" }
+                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#1EF7F3E6" }
+                                                        }
+                                                    }
+
+                                                    // Center Crown Notch with 2px saffron top crest
+                                                    Rectangle {
+                                                        anchors.top: parent.top
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        width: 56; height: 17
+                                                        topLeftRadius: 0; topRightRadius: 0
+                                                        bottomLeftRadius: 7; bottomRightRadius: 7
+                                                        color: "#14120c"
+                                                        border.width: 1; border.color: "#44F4C430"
+
+                                                        Rectangle {
+                                                            anchors.top: parent.top
+                                                            anchors.left: parent.left
+                                                            anchors.right: parent.right
+                                                            anchors.leftMargin: 6
+                                                            anchors.rightMargin: 6
+                                                            height: 2
+                                                            color: "#f4c430"
+                                                        }
+
+                                                        Row {
+                                                            anchors.centerIn: parent
+                                                            anchors.verticalCenterOffset: 1
+                                                            spacing: 4
+                                                            Rectangle { width: 14; height: 4; radius: 2; color: "#f7f3e6"; anchors.verticalCenter: parent.verticalCenter }
+                                                            Rectangle { width: 16; height: 6; radius: 3; color: "#28F4C430"; anchors.verticalCenter: parent.verticalCenter }
+                                                        }
+                                                    }
+
+                                                    // Right Telemetry Wing
+                                                    Rectangle {
+                                                        anchors.top: parent.top
+                                                        anchors.right: parent.right
+                                                        width: 46; height: 14
+                                                        topLeftRadius: 0; topRightRadius: 0
+                                                        bottomLeftRadius: 6; bottomRightRadius: 6
+                                                        color: "#14120c"
+                                                        border.width: 1; border.color: "#22F7F3E6"
+
+                                                        Row {
+                                                            anchors.centerIn: parent; spacing: 4
+                                                            Rectangle { width: 16; height: 6; radius: 3; color: "#17150f"; border.width: 1; border.color: "#22F7F3E6" }
+                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#f4c430" }
+                                                        }
+                                                    }
+                                                }
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.topMargin: 25
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    anchors.bottomMargin: 8
+                                                    spacing: 6
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 108
+                                                        radius: 7
+                                                        color: "#B414120C"
+                                                        border.width: 1
+                                                        border.color: "#99f4c430"
+
+                                                        Rectangle { x: 8; y: 10; width: 22; height: 2; radius: 1; color: "#f4c430" }
+                                                        Rectangle { x: 8; y: 17; width: 46; height: 4; radius: 2; color: "#f7f3e6" }
+                                                        Rectangle { x: 8; y: 26; width: 64; height: 3; radius: 1; color: "#44fde68a" }
+                                                        Rectangle { x: 8; y: 34; width: 44; height: 3; radius: 1; color: "#24f7f3e6" }
+                                                    }
+
+                                                    Rectangle {
+                                                        Layout.fillWidth: true
+                                                        Layout.fillHeight: true
+                                                        Layout.preferredWidth: 70
+                                                        radius: 7
+                                                        color: "#7E110F0A"
+                                                        border.width: 1
+                                                        border.color: "#24F7F3E6"
+                                                    }
+                                                }
+                                            }
                                     }
 
                                     // =================================================
-                                    // DECK 1: STATUS BAR PREVIEWS (active theme palette)
+                                    // DECK 1: STATUS BAR SILHOUETTES
                                     // =================================================
                                     Item {
                                         anchors.fill: parent
@@ -641,126 +1266,112 @@ PanelWindow {
 
                                         readonly property string bid: vCard.modelData.id
 
-                                        // Subtle desktop canvas hint
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            anchors.topMargin: parent.bid === "terracotta" ? 8 : 34
-                                            anchors.leftMargin: parent.bid === "terracotta" ? 30 : 10
-                                            anchors.rightMargin: 10
-                                            anchors.bottomMargin: 10
-                                            radius: pickerWin.innerRadius
-                                            color: pickerWin.fgTint(0.03)
-                                            border.width: 1
-                                            border.color: pickerWin.fgTint(0.06)
-                                        }
-
-                                        // 01 Flat Rail (sumi-ink)
+                                        // 01 Flat Rail — flush top bar with bottom hairline
                                         Rectangle {
                                             visible: parent.bid === "sumi-ink"
                                             anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
                                             height: 22
                                             color: pickerWin.tonalBg
-                                            Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; height: 1; color: pickerWin.aTint(0.45) }
-                                            Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 2; color: pickerWin.accentColor }
-                                            Rectangle { x: 22; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 6; radius: 2; color: pickerWin.fgTint(0.24) }
-                                            Rectangle { anchors.centerIn: parent; width: 34; height: 5; radius: 2; color: pickerWin.fgPrimary }
-                                            Rectangle { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 26; height: 6; radius: 2; color: pickerWin.fgTint(0.32) }
+                                            Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; height: 1; color: pickerWin.fgTint(0.14) }
+                                            Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 1; color: pickerWin.accentColor }
+                                            Rectangle { anchors.centerIn: parent; width: 32; height: 4; radius: 1; color: pickerWin.fgPrimary }
+                                            Rectangle { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 4; radius: 1; color: pickerWin.fgTint(0.32) }
                                         }
 
-                                        // 02 Floating (monolith)
+                                        // 02 Floating — inset unified floating glass bar
                                         Rectangle {
                                             visible: parent.bid === "monolith"
                                             anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                                            anchors.topMargin: 8; anchors.leftMargin: 10; anchors.rightMargin: 10
-                                            height: 20; radius: 8
+                                            anchors.topMargin: 10; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                            height: 22; radius: 8
                                             color: pickerWin.tonalBg
-                                            border.width: 1; border.color: pickerWin.fgTint(0.20)
-                                            Rectangle { x: 7; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: pickerWin.accentColor }
-                                            Rectangle { anchors.centerIn: parent; width: 30; height: 5; radius: 2; color: pickerWin.fgPrimary }
-                                            Rectangle { anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 8; radius: 4; color: pickerWin.aTint(0.38) }
+                                            border.width: 1; border.color: pickerWin.fgTint(0.16)
+                                            Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: pickerWin.accentColor }
+                                            Rectangle { anchors.centerIn: parent; width: 30; height: 4; radius: 2; color: pickerWin.fgPrimary }
+                                            Rectangle { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 7; radius: 3; color: pickerWin.aTint(0.55) }
                                         }
 
-                                        // 03 Velvet 3-Island (kintsugi)
+                                        // 03 Velvet — 3 floating rounded pill islands
                                         RowLayout {
                                             visible: parent.bid === "kintsugi"
                                             anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                                            anchors.topMargin: 8; anchors.leftMargin: 10; anchors.rightMargin: 10
-                                            height: 18; spacing: 8
-                                            Rectangle { Layout.preferredWidth: 52; Layout.fillHeight: true; radius: 9; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.38); Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: pickerWin.accentColor } }
+                                            anchors.topMargin: 10; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                            height: 20; spacing: 8
+                                            Rectangle { Layout.preferredWidth: 52; Layout.fillHeight: true; radius: 10; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.35); Rectangle { x: 7; anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: pickerWin.accentColor } }
                                             Item { Layout.fillWidth: true }
-                                            Rectangle { Layout.preferredWidth: 64; Layout.fillHeight: true; radius: 9; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45); Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: pickerWin.fgPrimary } }
+                                            Rectangle { Layout.preferredWidth: 64; Layout.fillHeight: true; radius: 10; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45); Rectangle { anchors.centerIn: parent; width: 26; height: 4; radius: 2; color: pickerWin.fgPrimary } }
                                             Item { Layout.fillWidth: true }
-                                            Rectangle { Layout.preferredWidth: 54; Layout.fillHeight: true; radius: 9; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.38); Rectangle { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 6; radius: 3; color: pickerWin.accentColor } }
+                                            Rectangle { Layout.preferredWidth: 52; Layout.fillHeight: true; radius: 10; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.35); Rectangle { anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 6; radius: 3; color: pickerWin.accentColor } }
                                         }
 
-                                        // 04 Nordic Ledger (nordic)
+                                        // 04 Nordic — frost ledger bar with recessed center pill
                                         Rectangle {
                                             visible: parent.bid === "nordic"
                                             anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                                            anchors.topMargin: 6; anchors.leftMargin: 8; anchors.rightMargin: 8
-                                            height: 20; radius: 5
+                                            anchors.topMargin: 8; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                            height: 22; radius: 5
                                             color: pickerWin.tonalBg
-                                            border.width: 1; border.color: pickerWin.aTint(0.32)
-                                            Row { x: 7; anchors.verticalCenter: parent.verticalCenter; spacing: 4; Rectangle { width: 12; height: 6; radius: 2; color: pickerWin.accentColor } Rectangle { width: 16; height: 6; radius: 2; color: pickerWin.fgTint(0.22) } }
-                                            Rectangle { anchors.centerIn: parent; width: 42; height: 10; radius: 3; color: pickerWin.aTint(0.18); Rectangle { anchors.centerIn: parent; width: 22; height: 4; radius: 2; color: pickerWin.fgPrimary } }
-                                            Row { anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter; spacing: 4; Rectangle { width: 14; height: 5; radius: 2; color: pickerWin.fgTint(0.30) } Rectangle { width: 8; height: 8; radius: 4; color: pickerWin.accentColor } }
+                                            border.width: 1; border.color: pickerWin.aTint(0.28)
+                                            Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 6; radius: 2; color: pickerWin.accentColor }
+                                            Rectangle { anchors.centerIn: parent; width: 46; height: 12; radius: 3; color: pickerWin.aTint(0.18); Rectangle { anchors.centerIn: parent; width: 22; height: 4; radius: 1; color: pickerWin.fgPrimary } }
+                                            Rectangle { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: pickerWin.accentColor }
                                         }
 
-                                        // 05 Matcha 3-Pod Bento (matcha)
+                                        // 05 Bento — 3 floating obsidian bento pods
                                         RowLayout {
                                             visible: parent.bid === "matcha"
                                             anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                                            anchors.topMargin: 7; anchors.leftMargin: 8; anchors.rightMargin: 8
-                                            height: 20; spacing: 6
-                                            Rectangle { Layout.preferredWidth: 56; Layout.fillHeight: true; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.18); Row { x: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 4; Rectangle { width: 8; height: 8; radius: 3; color: pickerWin.accentColor } Rectangle { width: 18; height: 6; radius: 2; color: pickerWin.fgTint(0.24) } } }
+                                            anchors.topMargin: 10; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                            height: 22; spacing: 8
+                                            Rectangle { Layout.preferredWidth: 58; Layout.fillHeight: true; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.14); Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 3; color: pickerWin.accentColor } }
                                             Item { Layout.fillWidth: true }
-                                            Rectangle { Layout.preferredWidth: 68; Layout.fillHeight: true; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45); Rectangle { anchors.centerIn: parent; width: 32; height: 5; radius: 2; color: pickerWin.fgPrimary } }
+                                            Rectangle { Layout.preferredWidth: 68; Layout.fillHeight: true; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45); Rectangle { anchors.centerIn: parent; width: 30; height: 4; radius: 2; color: pickerWin.fgPrimary } }
                                             Item { Layout.fillWidth: true }
-                                            Rectangle { Layout.preferredWidth: 56; Layout.fillHeight: true; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.18); Rectangle { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 3; color: pickerWin.accentColor } }
+                                            Rectangle { Layout.preferredWidth: 58; Layout.fillHeight: true; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.14); Rectangle { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 9; radius: 3; color: pickerWin.accentColor } }
                                         }
 
-                                        // 06 Terracotta Left Studio Rail (terracotta)
+                                        // 06 Side Rail — left vertical studio rail
                                         Rectangle {
                                             visible: parent.bid === "terracotta"
                                             anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.left: parent.left
-                                            anchors.margins: 7
-                                            width: 18; radius: 6
+                                            anchors.margins: 10
+                                            width: 20; radius: 6
                                             color: pickerWin.tonalBg
-                                            border.width: 1; border.color: pickerWin.aTint(0.45)
+                                            border.width: 1; border.color: pickerWin.aTint(0.40)
                                             Rectangle { anchors.top: parent.top; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; width: 8; height: 8; radius: 3; color: pickerWin.accentColor }
-                                            Column { anchors.centerIn: parent; spacing: 5; Rectangle { width: 6; height: 6; radius: 3; color: pickerWin.fgTint(0.35) } Rectangle { width: 6; height: 16; radius: 3; color: pickerWin.fgPrimary } Rectangle { width: 6; height: 6; radius: 3; color: pickerWin.fgTint(0.35) } }
+                                            Rectangle { anchors.centerIn: parent; width: 4; height: 22; radius: 2; color: pickerWin.fgPrimary }
                                             Rectangle { anchors.bottom: parent.bottom; anchors.bottomMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; width: 8; height: 8; radius: 4; color: pickerWin.accentColor }
                                         }
 
-                                        // 07 Yozakura Capsule (yozakura)
+                                        // 07 Capsule — soft accent-tinted full pills
                                         RowLayout {
                                             visible: parent.bid === "yozakura"
                                             anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                                            anchors.topMargin: 8; anchors.leftMargin: 10; anchors.rightMargin: 10
-                                            height: 18; spacing: 8
-                                            Rectangle { Layout.preferredWidth: 52; Layout.fillHeight: true; radius: 9; color: pickerWin.aTint(0.16); border.width: 1; border.color: pickerWin.aTint(0.50); Rectangle { x: 6; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: pickerWin.accentColor } }
-                                            Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 9; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.50); Rectangle { anchors.centerIn: parent; width: 32; height: 5; radius: 2; color: pickerWin.fgPrimary } }
-                                            Rectangle { Layout.preferredWidth: 52; Layout.fillHeight: true; radius: 9; color: pickerWin.aTint(0.16); border.width: 1; border.color: pickerWin.aTint(0.50); Rectangle { anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 7; radius: 4; color: pickerWin.accentColor } }
+                                            anchors.topMargin: 10; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                            height: 20; spacing: 8
+                                            Rectangle { Layout.preferredWidth: 54; Layout.fillHeight: true; radius: 10; color: pickerWin.aTint(0.16); border.width: 1; border.color: pickerWin.aTint(0.42); Rectangle { x: 7; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: pickerWin.accentColor } }
+                                            Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 10; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.42); Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: pickerWin.fgPrimary } }
+                                            Rectangle { Layout.preferredWidth: 54; Layout.fillHeight: true; radius: 10; color: pickerWin.aTint(0.16); border.width: 1; border.color: pickerWin.aTint(0.42); Rectangle { anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 7; radius: 4; color: pickerWin.accentColor } }
                                         }
 
-                                        // 08 Saffron Recessed Crown (saffron)
+                                        // 08 Crown — flush top-edge center notch + side wings
                                         Item {
                                             visible: parent.bid === "saffron"
                                             anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
-                                            anchors.leftMargin: 10; anchors.rightMargin: 10
-                                            height: 22
-                                            Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 52; height: 17; bottomLeftRadius: 7; bottomRightRadius: 7; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.18); Rectangle { x: 7; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 6; radius: 2; color: pickerWin.accentColor } }
+                                            anchors.leftMargin: 12; anchors.rightMargin: 12
+                                            height: 24
+                                            Rectangle { anchors.top: parent.top; anchors.left: parent.left; width: 52; height: 18; bottomLeftRadius: 7; bottomRightRadius: 7; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.16); Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 6; radius: 2; color: pickerWin.accentColor } }
                                             Rectangle {
-                                                anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter; width: 68; height: 21; bottomLeftRadius: 8; bottomRightRadius: 8; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.55)
+                                                anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter; width: 70; height: 22; bottomLeftRadius: 8; bottomRightRadius: 8; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.50)
                                                 Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 8; anchors.rightMargin: 8; height: 2; color: pickerWin.accentColor }
-                                                Rectangle { anchors.centerIn: parent; width: 28; height: 5; radius: 2; color: pickerWin.fgPrimary }
+                                                Rectangle { anchors.centerIn: parent; width: 28; height: 4; radius: 2; color: pickerWin.fgPrimary }
                                             }
-                                            Rectangle { anchors.top: parent.top; anchors.right: parent.right; width: 52; height: 17; bottomLeftRadius: 7; bottomRightRadius: 7; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.18); Rectangle { anchors.right: parent.right; anchors.rightMargin: 7; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 6; radius: 2; color: pickerWin.accentColor } }
+                                            Rectangle { anchors.top: parent.top; anchors.right: parent.right; width: 52; height: 18; bottomLeftRadius: 7; bottomRightRadius: 7; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.16); Rectangle { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 6; radius: 2; color: pickerWin.accentColor } }
                                         }
                                     }
 
                                     // =================================================
-                                    // DECK 2: LAUNCHER PREVIEWS (active theme palette)
+                                    // DECK 2: LAUNCHER ARCHITECTURAL SILHOUETTES
                                     // =================================================
                                     Item {
                                         anchors.fill: parent
@@ -768,156 +1379,144 @@ PanelWindow {
 
                                         readonly property string lid: vCard.modelData.id
 
-                                        // 01 Editorial Split (sumi-ink)
+                                        // 01 Editorial — sharp left-poster split
                                         Rectangle {
                                             visible: parent.lid === "sumi-ink"
-                                            anchors.centerIn: parent; width: 148; height: 84; radius: 4
-                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.22)
+                                            anchors.centerIn: parent; width: 146; height: 82; radius: 3
+                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.18)
+                                            clip: true
                                             RowLayout {
                                                 anchors.fill: parent; spacing: 0
-                                                Rectangle { Layout.preferredWidth: 46; Layout.fillHeight: true; color: pickerWin.aTint(0.22); Rectangle { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 7; width: 18; height: 4; color: pickerWin.accentColor } }
+                                                Rectangle { Layout.preferredWidth: 46; Layout.fillHeight: true; color: pickerWin.aTint(0.20); Rectangle { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 7; width: 16; height: 3; color: pickerWin.accentColor } }
                                                 ColumnLayout {
-                                                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: 8; spacing: 5
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 12; radius: 2; color: pickerWin.bgTint(0.95); border.width: 1; border.color: pickerWin.accentColor }
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 10; radius: 2; color: pickerWin.aTint(0.32) }
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 8; radius: 2; color: pickerWin.fgTint(0.12) }
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 8; radius: 2; color: pickerWin.fgTint(0.08) }
+                                                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.margins: 8; spacing: 6
+                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 14; radius: 2; color: "#060608"; border.width: 1; border.color: pickerWin.accentColor }
+                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 12; radius: 2; color: pickerWin.aTint(0.26) }
                                                     Item { Layout.fillHeight: true }
                                                 }
                                             }
                                         }
 
-                                        // 02 Detached Spotlight (monolith)
+                                        // 02 Spotlight — detached top pill + smoked sheet
                                         ColumnLayout {
                                             visible: parent.lid === "monolith"
-                                            anchors.centerIn: parent; width: 136; spacing: 6
-                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 18; radius: 9; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.accentColor; Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 4; radius: 2; color: pickerWin.fgPrimary } }
+                                            anchors.centerIn: parent; width: 136; spacing: 7
+                                            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 18; radius: 9; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.accentColor }
                                             Rectangle {
-                                                Layout.fillWidth: true; Layout.preferredHeight: 58; radius: 8; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.18)
-                                                Column { anchors.fill: parent; anchors.margins: 7; spacing: 5
-                                                    Rectangle { width: parent.width; height: 10; radius: 4; color: pickerWin.accentColor }
-                                                    Rectangle { width: parent.width * 0.8; height: 7; radius: 3; color: pickerWin.fgTint(0.18) }
-                                                    Rectangle { width: parent.width * 0.65; height: 7; radius: 3; color: pickerWin.fgTint(0.12) }
-                                                }
+                                                Layout.fillWidth: true; Layout.preferredHeight: 56; radius: 10; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.14)
+                                                Rectangle { x: 8; y: 8; width: parent.width - 16; height: 14; radius: 6; color: pickerWin.accentColor }
                                             }
                                         }
 
-                                        // 03 Velvet Gallery Right Art (kintsugi)
+                                        // 03 Gallery — left command column + right rounded art card
                                         Rectangle {
                                             visible: parent.lid === "kintsugi"
-                                            anchors.centerIn: parent; width: 148; height: 84; radius: 10
-                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.36)
+                                            anchors.centerIn: parent; width: 146; height: 82; radius: 11
+                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.32)
                                             RowLayout {
-                                                anchors.fill: parent; anchors.margins: 7; spacing: 7
+                                                anchors.fill: parent; anchors.margins: 8; spacing: 8
                                                 ColumnLayout {
-                                                    Layout.fillWidth: true; Layout.fillHeight: true; spacing: 5
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 12; radius: 5; color: pickerWin.bgTint(0.90); border.width: 1; border.color: pickerWin.aTint(0.55) }
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 11; radius: 5; color: pickerWin.accentColor }
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 8; radius: 4; color: pickerWin.fgTint(0.14) }
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 8; radius: 4; color: pickerWin.fgTint(0.09) }
+                                                    Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
+                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 14; radius: 6; color: "#060608"; border.width: 1; border.color: pickerWin.aTint(0.48) }
+                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 12; radius: 5; color: pickerWin.accentColor }
                                                     Item { Layout.fillHeight: true }
                                                 }
-                                                Rectangle { Layout.preferredWidth: 46; Layout.fillHeight: true; radius: 7; color: pickerWin.aTint(0.24); border.width: 1; border.color: pickerWin.aTint(0.45) }
+                                                Rectangle { Layout.preferredWidth: 44; Layout.fillHeight: true; radius: 7; color: pickerWin.aTint(0.22); border.width: 1; border.color: pickerWin.aTint(0.40) }
                                             }
                                         }
 
-                                        // 04 Nordic Minimal Spotlight (nordic)
+                                        // 04 Minimal — narrow centered frosted spotlight
                                         Rectangle {
                                             visible: parent.lid === "nordic"
-                                            anchors.centerIn: parent; width: 128; height: 84; radius: 8
-                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.36)
-                                            Column {
+                                            anchors.centerIn: parent; width: 118; height: 82; radius: 9
+                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.30)
+                                            ColumnLayout {
                                                 anchors.fill: parent; anchors.margins: 8; spacing: 6
-                                                Rectangle { width: parent.width; height: 14; radius: 5; color: pickerWin.bgTint(0.95); border.width: 1; border.color: pickerWin.accentColor }
-                                                Rectangle { width: parent.width; height: 10; radius: 4; color: pickerWin.accentColor }
-                                                Rectangle { width: parent.width * 0.85; height: 8; radius: 3; color: pickerWin.fgTint(0.16) }
-                                                Rectangle { width: parent.width * 0.7; height: 8; radius: 3; color: pickerWin.fgTint(0.10) }
+                                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 15; radius: 5; color: "#060608"; border.width: 1; border.color: pickerWin.accentColor }
+                                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 12; radius: 4; color: pickerWin.accentColor }
+                                                Item { Layout.fillHeight: true }
                                             }
                                         }
 
-                                        // 05 Matcha Zen Bento (matcha)
+                                        // 05 Zen Bento — left list + right elevated icon card
                                         Rectangle {
                                             visible: parent.lid === "matcha"
-                                            anchors.centerIn: parent; width: 148; height: 84; radius: 10
-                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.38)
+                                            anchors.centerIn: parent; width: 146; height: 82; radius: 10
+                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.32)
                                             RowLayout {
-                                                anchors.fill: parent; anchors.margins: 7; spacing: 7
+                                                anchors.fill: parent; anchors.margins: 8; spacing: 8
                                                 ColumnLayout {
-                                                    Layout.fillWidth: true; Layout.fillHeight: true; spacing: 5
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 12; radius: 5; color: pickerWin.bgTint(0.90); border.width: 1; border.color: pickerWin.accentColor }
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 10; radius: 4; color: pickerWin.aTint(0.28) }
-                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 8; radius: 4; color: pickerWin.fgTint(0.12) }
+                                                    Layout.fillWidth: true; Layout.fillHeight: true; spacing: 6
+                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 14; radius: 5; color: "#060608"; border.width: 1; border.color: pickerWin.accentColor }
+                                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 12; radius: 4; color: pickerWin.aTint(0.24) }
                                                     Item { Layout.fillHeight: true }
                                                 }
                                                 Rectangle {
-                                                    Layout.preferredWidth: 50; Layout.fillHeight: true; radius: 7; color: pickerWin.bgTint(0.92); border.width: 1; border.color: pickerWin.aTint(0.30)
-                                                    Column { anchors.centerIn: parent; spacing: 5
-                                                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 18; height: 18; radius: 5; color: pickerWin.accentColor }
-                                                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 4; radius: 2; color: pickerWin.fgPrimary }
-                                                    }
+                                                    Layout.preferredWidth: 48; Layout.fillHeight: true; radius: 7; color: "#060608"; border.width: 1; border.color: pickerWin.aTint(0.28)
+                                                    Rectangle { anchors.centerIn: parent; width: 18; height: 18; radius: 5; color: pickerWin.accentColor }
                                                 }
                                             }
                                         }
 
-                                        // 06 Terracotta Left-Rail Folio (terracotta)
+                                        // 06 Folio — left-rail drawer + 2x2 tile grid
                                         Rectangle {
                                             visible: parent.lid === "terracotta"
-                                            anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.margins: 8
+                                            anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.margins: 10
                                             width: 104; radius: 8
-                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45)
+                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.40)
                                             ColumnLayout {
-                                                anchors.fill: parent; anchors.margins: 7; spacing: 5
-                                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 12; radius: 4; color: pickerWin.bgTint(0.95); border.width: 1; border.color: pickerWin.accentColor }
+                                                anchors.fill: parent; anchors.margins: 7; spacing: 6
+                                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 13; radius: 4; color: "#060608"; border.width: 1; border.color: pickerWin.accentColor }
                                                 GridLayout {
-                                                    Layout.fillWidth: true; Layout.fillHeight: true; columns: 2; columnSpacing: 4; rowSpacing: 4
-                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.aTint(0.35); border.width: 1; border.color: pickerWin.accentColor }
-                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.fgTint(0.12) }
-                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.fgTint(0.12) }
-                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.fgTint(0.08) }
+                                                    Layout.fillWidth: true; Layout.fillHeight: true; columns: 2; columnSpacing: 5; rowSpacing: 5
+                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.aTint(0.32); border.width: 1; border.color: pickerWin.accentColor }
+                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: "#060608"; border.width: 1; border.color: pickerWin.fgTint(0.10) }
+                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: "#060608"; border.width: 1; border.color: pickerWin.fgTint(0.10) }
+                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: "#060608"; border.width: 1; border.color: pickerWin.fgTint(0.10) }
                                                 }
                                             }
                                         }
 
-                                        // 07 Yozakura Orb Gallery (yozakura)
+                                        // 07 Orb — centered circular emblem + search pill
                                         Rectangle {
                                             visible: parent.lid === "yozakura"
-                                            anchors.centerIn: parent; width: 136; height: 84; radius: 12
-                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45)
+                                            anchors.centerIn: parent; width: 134; height: 82; radius: 13
+                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.38)
                                             Column {
-                                                anchors.centerIn: parent; width: 112; spacing: 6
-                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 26; height: 26; radius: 13; color: pickerWin.aTint(0.35); border.width: 1; border.color: pickerWin.accentColor }
-                                                Rectangle { width: parent.width; height: 12; radius: 6; color: pickerWin.bgTint(0.92); border.width: 1; border.color: pickerWin.aTint(0.55) }
+                                                anchors.centerIn: parent; width: 108; spacing: 7
+                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 26; height: 26; radius: 13; color: pickerWin.aTint(0.28); border.width: 1; border.color: pickerWin.accentColor }
+                                                Rectangle { width: parent.width; height: 13; radius: 7; color: "#060608"; border.width: 1; border.color: pickerWin.aTint(0.50) }
                                                 Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
-                                                    Rectangle { width: 26; height: 14; radius: 5; color: pickerWin.accentColor }
-                                                    Rectangle { width: 26; height: 14; radius: 5; color: pickerWin.fgTint(0.14) }
-                                                    Rectangle { width: 26; height: 14; radius: 5; color: pickerWin.fgTint(0.14) }
+                                                    Rectangle { width: 28; height: 12; radius: 6; color: pickerWin.accentColor }
+                                                    Rectangle { width: 28; height: 12; radius: 6; color: "#060608"; border.width: 1; border.color: pickerWin.fgTint(0.12) }
+                                                    Rectangle { width: 28; height: 12; radius: 6; color: "#060608"; border.width: 1; border.color: pickerWin.fgTint(0.12) }
                                                 }
                                             }
                                         }
 
-                                        // 08 Saffron Top Command Crown (saffron)
+                                        // 08 Crown — top-docked command crown + 2-col grid
                                         Rectangle {
                                             visible: parent.lid === "saffron"
                                             anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 150; height: 80; bottomLeftRadius: 10; bottomRightRadius: 10
-                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45)
+                                            width: 148; height: 80; bottomLeftRadius: 10; bottomRightRadius: 10
+                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.42)
                                             Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 16; anchors.rightMargin: 16; height: 2; color: pickerWin.accentColor }
                                             ColumnLayout {
                                                 anchors.fill: parent; anchors.margins: 8; spacing: 6
-                                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 13; radius: 5; color: pickerWin.bgTint(0.95); border.width: 1; border.color: pickerWin.accentColor }
+                                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 14; radius: 5; color: "#060608"; border.width: 1; border.color: pickerWin.accentColor }
                                                 GridLayout {
                                                     Layout.fillWidth: true; Layout.fillHeight: true; columns: 2; columnSpacing: 5; rowSpacing: 5
-                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.aTint(0.34); border.width: 1; border.color: pickerWin.accentColor }
-                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.fgTint(0.12) }
-                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.fgTint(0.12) }
-                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.fgTint(0.08) }
+                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: pickerWin.aTint(0.32); border.width: 1; border.color: pickerWin.accentColor }
+                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: "#060608"; border.width: 1; border.color: pickerWin.fgTint(0.10) }
+                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: "#060608"; border.width: 1; border.color: pickerWin.fgTint(0.10) }
+                                                    Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 4; color: "#060608"; border.width: 1; border.color: pickerWin.fgTint(0.10) }
                                                 }
                                             }
                                         }
                                     }
 
                                     // =================================================
-                                    // DECK 3: HYPRLOCK PREVIEWS (active theme palette)
+                                    // DECK 3: HYPRLOCK TYPOGRAPHIC PREVIEWS
                                     // =================================================
                                     Item {
                                         anchors.fill: parent
@@ -925,47 +1524,42 @@ PanelWindow {
 
                                         readonly property string kid: vCard.modelData.id
 
-                                        // Soft obsidian radial ambient backdrop
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            gradient: Gradient {
-                                                orientation: Gradient.Vertical
-                                                GradientStop { position: 0.0; color: pickerWin.aTint(0.10) }
-                                                GradientStop { position: 0.55; color: pickerWin.bgTint(0.96) }
-                                                GradientStop { position: 1.0; color: pickerWin.bgTint(1.0) }
-                                            }
-                                        }
-
                                         // 01 Center
                                         Column {
                                             visible: parent.kid === "center"
-                                            anchors.centerIn: parent; spacing: 6
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "19:24"; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 24; font.bold: true }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 42; height: 3; radius: 2; color: pickerWin.fgTint(0.38) }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 76; height: 14; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.accentColor; Rectangle { anchors.centerIn: parent; width: 22; height: 3; radius: 2; color: pickerWin.fgTint(0.45) } }
+                                            anchors.centerIn: parent; spacing: 5
+                                            Row {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 25; font.bold: true }
+                                                Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 25; font.bold: true }
+                                                Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 25; font.bold: true }
+                                            }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
+                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 76; height: 14; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60) }
                                         }
 
                                         // 02 Stacked
                                         Column {
                                             visible: parent.kid === "stacked"
-                                            anchors.centerIn: parent; spacing: 2
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "19"; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22; font.bold: true }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "24"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22; font.bold: true }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 24; height: 2; radius: 1; color: pickerWin.accentColor }
-                                            Item { width: 1; height: 4 }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 11; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.50) }
+                                            anchors.centerIn: parent; spacing: -2
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26; font.bold: true }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowMM; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26; font.bold: true }
+                                            Item { width: 1; height: 6 }
+                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 2; radius: 1; color: pickerWin.aTint(0.75) }
+                                            Item { width: 1; height: 7 }
+                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 12; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45) }
                                         }
 
                                         // 03 Studio Left Rail
                                         Row {
                                             visible: parent.kid === "studio"
-                                            anchors.left: parent.left; anchors.leftMargin: 22; anchors.verticalCenter: parent.verticalCenter; spacing: 10
-                                            Rectangle { width: 3; height: 56; radius: 2; color: pickerWin.accentColor; anchors.verticalCenter: parent.verticalCenter }
+                                            anchors.left: parent.left; anchors.leftMargin: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+                                            Rectangle { width: 2; height: 60; radius: 1; color: pickerWin.accentColor; anchors.verticalCenter: parent.verticalCenter }
                                             Column {
-                                                spacing: 5; anchors.verticalCenter: parent.verticalCenter
-                                                Text { text: "19:24"; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22; font.bold: true }
-                                                Rectangle { width: 48; height: 3; radius: 2; color: pickerWin.fgTint(0.38) }
-                                                Rectangle { width: 74; height: 13; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.accentColor }
+                                                spacing: 4; anchors.verticalCenter: parent.verticalCenter
+                                                Text { text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 23; font.bold: true }
+                                                Text { text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
+                                                Rectangle { width: 76; height: 13; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60) }
                                             }
                                         }
 
@@ -974,68 +1568,78 @@ PanelWindow {
                                             visible: parent.kid === "split"
                                             anchors.fill: parent; anchors.margins: 12
                                             Column {
-                                                anchors.top: parent.top; anchors.left: parent.left; spacing: 3
-                                                Text { text: "19:24"; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 22; font.bold: true }
-                                                Rectangle { width: 44; height: 3; radius: 2; color: pickerWin.fgTint(0.38) }
+                                                anchors.top: parent.top; anchors.left: parent.left; spacing: 1
+                                                Row {
+                                                    Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 23; font.bold: true }
+                                                    Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 23; font.bold: true }
+                                                    Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 23; font.bold: true }
+                                                }
+                                                Text { text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
                                             }
                                             Rectangle {
                                                 anchors.bottom: parent.bottom; anchors.right: parent.right
-                                                width: 72; height: 14; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.accentColor
+                                                width: 74; height: 14; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60)
                                             }
                                         }
 
-                                        // 05 Bottom Corner
+                                        // 05 Corner
                                         Column {
                                             visible: parent.kid === "corner"
-                                            anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 12; spacing: 4
-                                            Text { text: "19:24"; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18; font.bold: true }
-                                            Rectangle { width: 40; height: 3; radius: 2; color: pickerWin.fgTint(0.36) }
-                                            Rectangle { width: 68; height: 12; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.accentColor }
+                                            anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 12; spacing: 3
+                                            Row {
+                                                Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 19; font.bold: true }
+                                                Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 19; font.bold: true }
+                                                Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 19; font.bold: true }
+                                            }
+                                            Rectangle { width: 70; height: 12; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.55) }
                                         }
 
-                                        // 06 Obsidian Card
+                                        // 06 Card
                                         Rectangle {
                                             visible: parent.kid === "card"
                                             anchors.centerIn: parent; width: 108; height: 76; radius: 10
-                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45)
+                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.38)
                                             Column {
-                                                anchors.centerIn: parent; spacing: 5
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "19:24"; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 19; font.bold: true }
-                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 38; height: 3; radius: 2; color: pickerWin.fgTint(0.32) }
-                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 74; height: 13; radius: 5; color: pickerWin.bgTint(0.95); border.width: 1; border.color: pickerWin.accentColor }
+                                                anchors.centerIn: parent; spacing: 4
+                                                Row {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20; font.bold: true }
+                                                    Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20; font.bold: true }
+                                                    Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20; font.bold: true }
+                                                }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
+                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 76; height: 13; radius: 5; color: "#060608"; border.width: 1; border.color: pickerWin.aTint(0.55) }
                                             }
                                         }
 
-                                        // 07 Sculpted Serif
+                                        // 07 Serif
                                         Column {
                                             visible: parent.kid === "serif"
-                                            anchors.centerIn: parent; spacing: 6
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "19:24"; color: pickerWin.fgPrimary; font.family: "Georgia"; font.pixelSize: 26 }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 46; height: 3; radius: 2; color: pickerWin.aTint(0.65) }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 76; height: 14; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.accentColor }
+                                            anchors.centerIn: parent; spacing: 5
+                                            Row {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "Georgia"; font.pixelSize: 27 }
+                                                Text { text: ":"; color: pickerWin.accentColor; font.family: "Georgia"; font.pixelSize: 27 }
+                                                Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Georgia"; font.pixelSize: 27 }
+                                            }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
+                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 76; height: 14; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60) }
                                         }
 
-                                        // 08 Whisper Mono
+                                        // 08 Whisper
                                         Column {
                                             visible: parent.kid === "whisper"
-                                            anchors.centerIn: parent; spacing: 7
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "19:24"; color: pickerWin.fgTint(0.88); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 17 }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 34; height: 2; radius: 1; color: pickerWin.fgTint(0.28) }
-                                            Row {
-                                                anchors.horizontalCenter: parent.horizontalCenter; spacing: 6
-                                                Rectangle { width: 5; height: 5; radius: 3; color: pickerWin.accentColor }
-                                                Rectangle { width: 5; height: 5; radius: 3; color: pickerWin.accentColor }
-                                                Rectangle { width: 5; height: 5; radius: 3; color: pickerWin.accentColor }
-                                                Rectangle { width: 5; height: 5; radius: 3; color: pickerWin.fgTint(0.30) }
-                                            }
+                                            anchors.centerIn: parent; spacing: 6
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgTint(0.90); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "·  ·  ·"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
                                         }
                                     }
                                 }
 
-                                // Bottom card label row (index + name + active dot + swatches/tag)
+                                // Pure card footer: index + title + active dot (+ kanji & swatches on Theme deck)
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 7
+                                    spacing: 8
 
                                     Text {
                                         text: vCard.modelData.num
@@ -1071,7 +1675,6 @@ PanelWindow {
 
                                     Item { Layout.fillWidth: true }
 
-                                    // Swatches on Theme deck
                                     Row {
                                         visible: pickerWin.activeTab === 0
                                         spacing: 4
@@ -1087,15 +1690,6 @@ PanelWindow {
                                                 border.color: "#30FFFFFF"
                                             }
                                         }
-                                    }
-
-                                    // Compact geometry label on Bar / Launcher / Lock decks
-                                    Text {
-                                        visible: pickerWin.activeTab > 0
-                                        text: (vCard.isCurrent && pickerWin.isTabAuto) ? "Auto" : (vCard.modelData.tag || "")
-                                        color: (vCard.isCurrent && pickerWin.isTabAuto) ? pickerWin.accentColor : pickerWin.fgDim
-                                        font.family: "Inter"
-                                        font.pixelSize: 11
                                     }
                                 }
                             }

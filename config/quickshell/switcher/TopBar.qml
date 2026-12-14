@@ -941,7 +941,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.formatTime()
-                                        color: tb.accentColor
+                                        color: tb.fgPrimary
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                         font.bold: true
@@ -996,7 +996,7 @@ Item {
                                             var prefix = monoMediaBox.pl.isPlaying ? "♪ " : "‖ ";
                                             return prefix + tb.mediaLabel(monoMediaBox.pl, 24);
                                         }
-                                        color: (monoMediaBox.pl && monoMediaBox.pl.isPlaying) ? tb.accentColor : "#b6b2aa"
+                                        color: (monoMediaBox.pl && monoMediaBox.pl.isPlaying) ? tb.fgPrimary : "#b6b2aa"
                                         font.family: "Inter"
                                         font.pixelSize: 12
                                         font.italic: monoMediaBox.pl ? !monoMediaBox.pl.isPlaying : false
@@ -1141,7 +1141,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.batIcon()
-                                        color: monoBatPill.crit ? tb.accentColor : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? tb.accentColor : "#b6b2aa")))
+                                        color: monoBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? tb.fgPrimary : "#b6b2aa")))
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
@@ -1149,7 +1149,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.batPct + "%"
-                                        color: monoBatPill.crit ? tb.accentColor : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? tb.accentColor : "#b6b2aa")))
+                                        color: monoBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? tb.fgPrimary : "#b6b2aa")))
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                     }
@@ -1190,7 +1190,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.focusLabel
-                                        color: tb.focusRunning ? tb.fgOnAccent : tb.accentColor
+                                        color: tb.focusRunning ? tb.fgOnAccent : tb.fgPrimary
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         font.bold: true
