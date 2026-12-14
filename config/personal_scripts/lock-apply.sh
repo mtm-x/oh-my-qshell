@@ -478,29 +478,29 @@ shape {
     zindex = 1
 }
 
-# True 4:5 portrait crop (520x650 -> scaled to height 340 = exact 272x340px)
-# Positioned at x=-194 -> spans -330..-58 (40px margin inside 740px folio)
+# Hyprlock `image.size` scales the SHORTER side: on a 520x650 (4:5) crop,
+# size=290 renders exact 290x362.5px -> 28.5px top/bottom & 28px left inset inside 740x420 folio.
 image {
     monitor =
     path = ${art_pt}
-    size = 340
+    size = 290
     rounding = ${P_ROUND}
     border_size = 1
     border_color = rgba(${P_FG_RGB}, 0.12)
-    position = -194, 0
+    position = -197, 0
     halign = center
     valign = center
     zindex = 2
 }
 
-# Right pane centered at x=+166 (spans -4..+336 -> 340px breathing room)
+# Right pane spans -52..+370 (422px wide) -> exact center x=+159
 label {
     monitor =
     text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.98)
     font_size = 76
     font_family = \$disp_semi
-    position = 166, 76
+    position = 159, 76
     halign = center
     valign = center
     zindex = 2
@@ -512,7 +512,7 @@ label {
     color = rgba(${P_MUTED_RGB}, 0.92)
     font_size = 14
     font_family = \$sans
-    position = 166, 4
+    position = 159, 4
     halign = center
     valign = center
     zindex = 2
@@ -535,7 +535,7 @@ input-field {
     dots_size = 0.24
     dots_spacing = 0.36
     dots_center = true
-    position = 166, -68
+    position = 159, -68
     halign = center
     valign = center
     zindex = 3
@@ -547,7 +547,7 @@ label {
     color = rgba(${P_ACCENT_RGB}, 0.90)
     font_size = 12
     font_family = \$sans
-    position = 166, -132
+    position = 159, -132
     halign = center
     valign = center
     zindex = 2
