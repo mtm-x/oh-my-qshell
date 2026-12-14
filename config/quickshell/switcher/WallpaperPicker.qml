@@ -489,7 +489,7 @@ Item {
                                                     height: 22
                                                     width: pinTagRow.implicitWidth + 14
                                                     radius: 6
-                                                    color: isActiveTheme ? wp.accentColor : "#D80A0A0D"
+                                                    color: isActiveTheme ? "#E8101014" : "#D80A0A0D"
                                                     border.width: 1
                                                     border.color: isActiveTheme ? wp.accentColor : modelData.accent
 
@@ -501,7 +501,7 @@ Item {
                                                         Text {
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             text: pinTag.modelData.jp || "✦"
-                                                            color: pinTag.isActiveTheme ? wp.fgOnAccent : pinTag.modelData.accent
+                                                            color: pinTag.isActiveTheme ? wp.accentColor : pinTag.modelData.accent
                                                             font.family: "Noto Sans CJK JP"
                                                             font.pixelSize: 10
                                                             font.bold: true
@@ -510,7 +510,7 @@ Item {
                                                         Text {
                                                             anchors.verticalCenter: parent.verticalCenter
                                                             text: pinTag.modelData.name || pinTag.modelData.id
-                                                            color: pinTag.isActiveTheme ? wp.fgOnAccent : "#f2ede6"
+                                                            color: "#f2ede6"
                                                             font.family: "Inter"
                                                             font.pixelSize: 10
                                                             font.weight: Font.DemiBold
@@ -648,10 +648,10 @@ Item {
                                 Layout.preferredHeight: 28
                                 radius: 9
                                 color: wp.currentItemPinnedHere
-                                    ? wp.accentColor
-                                    : (pinMa.containsMouse ? wp.accentColor : "#16FFFFFF")
+                                    ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, pinMa.containsMouse ? 0.28 : 0.20)
+                                    : (pinMa.containsMouse ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, 0.18) : "#16FFFFFF")
                                 border.width: 1
-                                border.color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.accentColor : wp.borderColor
+                                border.color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, 0.65) : wp.borderColor
                                 Behavior on color { ColorAnimation { duration: 130 } }
 
                                 Row {
@@ -662,7 +662,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: wp.activeThemeInfo.jp || "✦"
-                                        color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.fgOnAccent : wp.accentColor
+                                        color: wp.accentColor
                                         font.family: "Noto Sans CJK JP"
                                         font.pixelSize: 11
                                         font.bold: true
@@ -673,7 +673,7 @@ Item {
                                         text: wp.currentItemPinnedHere
                                             ? ("Pinned · " + (wp.activeThemeInfo.name || wp.themeId))
                                             : ("Pin to " + (wp.activeThemeInfo.name || wp.themeId))
-                                        color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.fgOnAccent : "#f2ede6"
+                                        color: "#f2ede6"
                                         font.family: "Inter"
                                         font.pixelSize: 11
                                         font.weight: Font.DemiBold
@@ -682,10 +682,9 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "T"
-                                        color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.fgOnAccent : "#8c877f"
+                                        color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.accentColor : "#8c877f"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
-                                        opacity: (wp.currentItemPinnedHere || pinMa.containsMouse) ? 0.78 : 1.0
                                     }
                                 }
 
@@ -703,14 +702,16 @@ Item {
                                 Layout.preferredWidth: 30
                                 Layout.preferredHeight: 28
                                 radius: 9
-                                color: shufMa.containsMouse ? wp.accentColor : "#12FFFFFF"
+                                color: shufMa.containsMouse ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, 0.20) : "#12FFFFFF"
+                                border.width: 1
+                                border.color: shufMa.containsMouse ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, 0.56) : "transparent"
 
                                 Behavior on color { ColorAnimation { duration: 130 } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰒟"
-                                    color: shufMa.containsMouse ? wp.fgOnAccent : "#b6b2aa"
+                                    color: shufMa.containsMouse ? wp.accentColor : "#b6b2aa"
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }

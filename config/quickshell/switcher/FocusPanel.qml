@@ -553,12 +553,14 @@ Item {
                                     Rectangle {
                                         id: addListBtn
                                         width: 22; height: 22; radius: 5
-                                        color: fp.creatingList ? fp.accentColor : (addListMa.containsMouse ? "#1AFFFFFF" : "transparent")
+                                        color: fp.creatingList ? Qt.rgba(fp.accentColor.r, fp.accentColor.g, fp.accentColor.b, 0.20) : (addListMa.containsMouse ? "#1AFFFFFF" : "transparent")
+                                        border.width: fp.creatingList ? 1 : 0
+                                        border.color: Qt.rgba(fp.accentColor.r, fp.accentColor.g, fp.accentColor.b, 0.56)
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: "+"
-                                            color: fp.creatingList ? fp.fgOnAccent : "#9a9aa4"
+                                            color: fp.creatingList ? "#f4f1ea" : "#9a9aa4"
                                             font.family: fp.monoFont
                                             font.pixelSize: 14
                                         }

@@ -934,13 +934,15 @@ Item {
                                             height: 24
                                             radius: 12
                                             visible: modelData.today
-                                            color: nc.accentColor
+                                            color: Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.22)
+                                            border.width: 1
+                                            border.color: Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.65)
                                         }
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: modelData.day
-                                            color: modelData.today ? nc.fgOnAccent : (modelData.current ? "#b6b2aa" : "#3a3835")
+                                            color: modelData.today ? "#f4f1ea" : (modelData.current ? "#b6b2aa" : "#3a3835")
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 11
                                             font.bold: modelData.today

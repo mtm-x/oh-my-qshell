@@ -814,8 +814,10 @@ Item {
                                         height: 28
                                         radius: hc.isSumi ? 4 : 14
                                         color: parent.modelData.today
-                                            ? hc.accentColor
+                                            ? Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, 0.22)
                                             : (dayMa.containsMouse && parent.modelData.cur ? hc.tonalHover : "transparent")
+                                        border.width: parent.modelData.today ? 1 : 0
+                                        border.color: Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, 0.65)
                                         Behavior on color { ColorAnimation { duration: 110 } }
                                     }
 
@@ -823,7 +825,7 @@ Item {
                                         anchors.centerIn: parent
                                         text: parent.modelData.day
                                         color: {
-                                            if (parent.modelData.today) return hc.fgOnAccent;
+                                            if (parent.modelData.today) return hc.textPrimary;
                                             if (!parent.modelData.cur) return hc.textMuted;
                                             return parent.modelData.wknd ? hc.textSub : hc.textPrimary;
                                         }
@@ -1515,7 +1517,9 @@ Item {
                                 width: profTray.segW
                                 height: profTray.height - 8
                                 radius: hc.innerRadius
-                                color: hc.accentColor
+                                color: Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, 0.20)
+                                border.width: 1
+                                border.color: Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, 0.58)
                                 Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
                                 Behavior on color { ColorAnimation { duration: 160 } }
                             }
@@ -1553,7 +1557,7 @@ Item {
                                             Text {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 text: pTile.modelData.ico
-                                                color: pTile.act ? hc.fgOnAccent : (pTileMa.containsMouse ? hc.textPrimary : hc.textSub)
+                                                color: pTile.act ? hc.accentColor : (pTileMa.containsMouse ? hc.textPrimary : hc.textSub)
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 15
                                                 Behavior on color { ColorAnimation { duration: 140 } }
@@ -1562,7 +1566,7 @@ Item {
                                             Text {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 text: pTile.modelData.label
-                                                color: pTile.act ? hc.fgOnAccent : (pTileMa.containsMouse ? hc.textPrimary : hc.textMuted)
+                                                color: pTile.act ? hc.textPrimary : (pTileMa.containsMouse ? hc.textPrimary : hc.textMuted)
                                                 font.family: "Inter"
                                                 font.pixelSize: 11
                                                 font.weight: pTile.act ? Font.DemiBold : Font.Medium
