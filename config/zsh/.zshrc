@@ -1,47 +1,91 @@
-# we added a config file for you to customize HyDE before loading zshrc
-# Edit $ZDOTDIR/.user.zsh to customize HyDE before loading zshrc
+# Standalone interactive Zsh configuration
 
-#  Plugins 
-# oh-my-zsh plugins are loaded  in $ZDOTDIR/.user.zsh file, see the file for more information
+# History
+export HISTFILE="${HISTFILE:-$ZDOTDIR/.zsh_history}"
+export HISTSIZE=10000
+export SAVEHIST=10000
 
-#  Aliases 
-# Override aliases here in '$ZDOTDIR/.zshrc' (already set in .zshenv)
+# Optional terminal startup art
+if command -v pokego >/dev/null 2>&1; then
+    pokego --no-title -r 1,3,6
+elif command -v pokemon-colorscripts >/dev/null 2>&1; then
+    pokemon-colorscripts --no-title -r 1,3,6
+fi
 
-# # Helpful aliases
-# alias c='clear'                                                        # clear terminal
-# alias l='eza -lh --icons=auto'                                         # long list
-# alias ls='eza -1 --icons=auto'                                         # short list
-# alias ll='eza -lha --icons=auto --sort=name --group-directories-first' # long list all
-# alias lt='eza --icons=auto --tree'                                     # list folder as tree
-# alias un='$aurhelper -Rns'                                             # uninstall package
-# alias up='$aurhelper -Syu'                                             # update system/package/aur
-# alias pl='$aurhelper -Qs'                                              # list installed package
-# alias pa='$aurhelper -Ss'                                              # list available package
-# alias pc='$aurhelper -Sc'                                              # remove unused cache
-# alias po='$aurhelper -Qtdq | $aurhelper -Rns -'                        # remove unused packages, also try > $aurhelper -Qqd | $aurhelper -Rsu --print -
-# alias vc='code'                                                        # gui code editor
-# fastfetch uses ~/.config/fastfetch/config.jsonc (symlinked per theme by theme-switch.sh)
+# Oh-My-Zsh & plugins
+for _zsh_path in /usr/share/oh-my-zsh /usr/local/share/oh-my-zsh "$HOME/.oh-my-zsh"; do
+    [[ -d $_zsh_path ]] && export ZSH="$_zsh_path" && break
+done
+unset _zsh_path
 
-# # Directory navigation shortcuts
-# alias ..='cd ..'
-# alias ...='cd ../..'
-# alias .3='cd ../../..'
-# alias .4='cd ../../../..'
-# alias .5='cd ../../../../..'
+ZSH_DISABLE_COMPFIX=true
+DISABLE_AUTO_UPDATE=true
+DISABLE_AUTO_TITLE=true
+ZSH_COMPDUMP="${ZDOTDIR:-$HOME/.config/zsh}/.zcompdump"
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
+export ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+zstyle ':omz:alpha:lib:git' async-prompt no
 
-# # Always mkdir a path (this doesn't inhibit functionality to make a single dir)
-# alias mkdir='mkdir -p'
+plugins=(git sudo zsh-autosuggestions zsh-syntax-highlighting)
 
-# Add your configurations here
+if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
+    source "$ZSH/oh-my-zsh.sh"
+    _comp_options+=(globdots)
+fi
+
+# Starship prompt (cached init + static pre-render per precmd)
+if command -v starship >/dev/null 2>&1; then
+    export STARSHIP_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/starship"
+    export STARSHIP_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/starship/starship.toml"
+    _starship_init="$STARSHIP_CACHE/init.zsh"
+    _starship_bin="$(command -v starship)"
+    if [[ ! -r "$_starship_init" || "$_starship_bin" -nt "$_starship_init" ]]; then
+        mkdir -p "$STARSHIP_CACHE"
+        starship init zsh >| "$_starship_init"
+    fi
+    export _STARSHIP_BIN="$_starship_bin"
+    source "$_starship_init"
+    unset _starship_init _starship_bin
+    _starship_render_static() {
+        PROMPT="$("$_STARSHIP_BIN" prompt --terminal-width="$COLUMNS" --keymap="${KEYMAP:-}" --status="${STARSHIP_CMD_STATUS:-}" --pipestatus="${STARSHIP_PIPE_STATUS[*]:-}" --cmd-duration="${STARSHIP_DURATION:-}" --jobs="$STARSHIP_JOBS_COUNT")"
+        RPROMPT=""
+    }
+    add-zsh-hook precmd _starship_render_static
+    RPROMPT=""
+fi
+
+# Custom keybindings, helper functions & completions
+[[ -r "$ZDOTDIR/conf.d/binds.zsh" ]] && source "$ZDOTDIR/conf.d/binds.zsh"
+for _file in "$ZDOTDIR/functions/"*.zsh "$ZDOTDIR/completions/"*.zsh; do
+    [[ -r "$_file" ]] && source "$_file"
+done
+unset _file
+
+# Package manager & navigation helpers
+alias c='clear' \
+    in='yay -S' \
+    un='yay -Rns' \
+    up='yay -Syu' \
+    pl='yay -Qs' \
+    pa='yay -Ss' \
+    vc='code' \
+    ..='cd ..' \
+    ...='cd ../..' \
+    .3='cd ../../..' \
+    .4='cd ../../../..' \
+    .5='cd ../../../../..' \
+    mkdir='mkdir -p'
+
+# User environment & aliases
 export EDITOR=vim
 export CSCOPE_EDITOR=vim
 export DOCKER_CLI_EXPERIMENTAL=enabled
+
 alias dock=~/.config/personal_scripts/docker.sh
-# Monitor Swap Aliases
 alias desk="~/.config/personal_scripts/monitor.sh --desk"
 alias tv="~/.config/personal_scripts/monitor.sh --tv"
-
 alias d1="docker exec -it training-test /bin/bash"
+alias dd="docker exec -it training-test /bin/bash"
 alias cscope='EDITOR=vim cscope'
 alias lx="cd ~/Linux/linux_mainline/"
 alias linux='cd "$HOME/workspace/Linux/linux_mainline"'
@@ -49,7 +93,7 @@ alias projects='cd "$HOME/Personal_projects"'
 alias config='cd "$HOME/.config"'
 alias xv6='cd "$HOME/Personal_projects/os/xv6-riscv"'
 
-# Zephyr exports
+# Zephyr exports & helpers
 export ZEPHYR_SDK_INSTALL_DIR=/opt/sdk/zephyr-sdk-1.0.0
 zep() {
 	cd "$HOME/zep/zephyr" || return 1
@@ -98,6 +142,12 @@ kmenu() {
 	make O="$output_dir" LLVM=1 menuconfig
 }
 
+unalias md 2>/dev/null
+function md {
+	export GLOW_TEXT_SIZING=off 
+	glow -w "$(tput cols)" -p "$1"
+}
+
 rf() {
 	[[ -f build/CMakeCache.txt ]] || {
 		print "Refusing: build/CMakeCache.txt was not found"
@@ -113,13 +163,11 @@ venv() {
 tas() {
     local bin="/opt/Tools/DAS/8.3.0/bin/tas_server"
 
-    # Check if already running
     if pgrep -f "$bin" >/dev/null 2>&1; then
         echo "tas_server is already running (PID: $(pgrep -f "$bin" | tr '\n' ' '))"
         return 0
     fi
 
-    # Start it fully detached so it survives the parent shell closing
     setsid nohup "$bin" >/tmp/tas_server.log 2>&1 < /dev/null &
     disown
 
@@ -127,17 +175,10 @@ tas() {
     echo "tas_server started with PID: $pid"
 }
 
-#ff() { find . -type f -iname "*$1*"; }
-#fd() { find . -type d -iname "*$1*"; }
-
-# ALIAS SECTION
 alias tricore-gdb="/opt/Tools/tricore-gdb/bin/tricore-elf-gdb"
 alias tricore-openocd="/opt/Tools/tricore-openocd/bin/openocd"
-
 alias wb='zbuild'
 alias wf='zflash'
-
-# Dual monitor walls
 alias dualwall="~/.config/personal_scripts/dual_wall.sh --source"
 alias dualwallapp="~/.config/personal_scripts/dual_wall.sh --apply-only"
 alias TAS_DIR="/home/mtm/aurix/das/TAS_V1_1_0/bin/"

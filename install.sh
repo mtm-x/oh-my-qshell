@@ -87,7 +87,7 @@ deploy_dir() {
 install_packages() {
     local pacman_pkgs=(
         hyprland hyprlock hypridle hyprsunset hyprpicker hyprpolkitagent
-        xdg-desktop-portal-hyprland uwsm
+        xdg-desktop-portal-hyprland
         gvfs gvfs-mtp python-dbus python-gobject fd wl-clipboard
         kitty zsh starship fastfetch vim yazi loupe btop jq
         grim slurp satty playerctl brightnessctl imagemagick libvips
@@ -124,7 +124,6 @@ deploy_dir "$SCRIPT_DIR/config/fastfetch"        "$HOME/.config/fastfetch"      
 deploy_dir "$SCRIPT_DIR/config/kitty"            "$HOME/.config/kitty"            "Kitty"
 deploy_dir "$SCRIPT_DIR/config/starship"         "$HOME/.config/starship"         "Starship"
 deploy_dir "$SCRIPT_DIR/config/zsh"              "$HOME/.config/zsh"              "Zsh"
-deploy_dir "$SCRIPT_DIR/config/uwsm"             "$HOME/.config/uwsm"             "UWSM env"
 deploy_dir "$SCRIPT_DIR/config/clipse"           "$HOME/.config/clipse"           "Clipse"
 deploy_dir "$SCRIPT_DIR/config/yazi"             "$HOME/.config/yazi"             "Yazi"
 deploy_dir "$SCRIPT_DIR/config/sioyek"           "$HOME/.config/sioyek"           "Sioyek"
@@ -181,7 +180,7 @@ if [[ ! -f "$HOME/.zshenv" ]]; then
     if $DRY_RUN; then
         echo -e "  ${CYAN}[dry-run]${NC} write ~/.zshenv (ZDOTDIR=~/.config/zsh)"
     else
-        printf 'export ZDOTDIR="$HOME/.config/zsh"\n' > "$HOME/.zshenv"
+        printf 'export ZDOTDIR="$HOME/.config/zsh"\n[[ -r "$ZDOTDIR/.zshenv" ]] && source "$ZDOTDIR/.zshenv"\n' > "$HOME/.zshenv"
     fi
     log_ok "Created ~/.zshenv -> ZDOTDIR=\$HOME/.config/zsh"
 fi
