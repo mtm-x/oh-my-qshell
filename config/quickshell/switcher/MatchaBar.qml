@@ -252,23 +252,26 @@ Item {
         Hyprland.refreshWorkspaces();
     }
 
-    Variants {
-        model: Quickshell.screens
+    LazyLoader {
+        active: mb.barVisible
 
-        delegate: Component {
-            PanelWindow {
-                id: matchaWin
-                required property var modelData
-                screen: modelData
-                readonly property var hyprMon: Hyprland.monitorFor(modelData)
-                readonly property bool screenFullscreen: !!(hyprMon && hyprMon.activeWorkspace && hyprMon.activeWorkspace.hasFullscreen)
+        Variants {
+            model: Quickshell.screens
 
-                WlrLayershell.layer: WlrLayer.Top
-                WlrLayershell.namespace: "quickshell-topbar"
-                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-                exclusionMode: ExclusionMode.Auto
-                visible: mb.barVisible && !screenFullscreen
-                color: "transparent"
+            delegate: Component {
+                PanelWindow {
+                    id: matchaWin
+                    required property var modelData
+                    screen: modelData
+                    readonly property var hyprMon: Hyprland.monitorFor(modelData)
+                    readonly property bool screenFullscreen: !!(hyprMon && hyprMon.activeWorkspace && hyprMon.activeWorkspace.hasFullscreen)
+
+                    WlrLayershell.layer: WlrLayer.Top
+                    WlrLayershell.namespace: "quickshell-topbar"
+                    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                    visible: !screenFullscreen
+                    exclusionMode: visible ? ExclusionMode.Auto : ExclusionMode.Ignore
+                    color: "transparent"
 
                 anchors {
                     top: true
@@ -878,5 +881,6 @@ Item {
                 }
             }
         }
+    }
     }
 }
