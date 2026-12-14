@@ -247,7 +247,7 @@ Item {
                     WlrLayershell.layer: WlrLayer.Top
                     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                     visible: !screenFullscreen
-                    exclusionMode: visible ? ExclusionMode.Auto : ExclusionMode.Ignore
+                    exclusionMode: ExclusionMode.Auto
 
                 anchors {
                     top: true

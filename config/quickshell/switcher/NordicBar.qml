@@ -231,7 +231,7 @@ Item {
 
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "quickshell-topbar"
-                exclusionMode: visible ? ExclusionMode.Auto : ExclusionMode.Ignore
+                exclusionMode: ExclusionMode.Auto
                 color: "transparent"
 
                 anchors {
