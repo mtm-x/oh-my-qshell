@@ -1665,7 +1665,7 @@ PanelWindow {
                                             }
                                             Column {
                                                 anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 12; spacing: 3
-                                                Text { text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "IBM Plex Sans Light"; font.pixelSize: 22 }
+                                                Text { text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Inter"; font.weight: Font.Medium; font.pixelSize: 22 }
                                                 Rectangle { width: 68; height: 11; radius: 6; color: pickerWin.bgTint(0.84); border.width: 1; border.color: pickerWin.fgTint(0.24) }
                                             }
                                         }
@@ -1681,8 +1681,8 @@ PanelWindow {
                                                 Rectangle { anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.left: parent.left; width: 1; color: pickerWin.fgTint(0.12) }
                                                 Column {
                                                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                                                    Text { anchors.right: parent.right; text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "IBM Plex Sans Light"; font.pixelSize: 22 }
-                                                    Text { anchors.right: parent.right; text: pickerWin.nowMM; color: pickerWin.accentColor; font.family: "IBM Plex Sans Light"; font.pixelSize: 22 }
+                                                    Text { anchors.right: parent.right; text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "Inter"; font.weight: Font.ExtraBold; font.pixelSize: 21 }
+                                                    Text { anchors.right: parent.right; text: pickerWin.nowMM; color: pickerWin.accentColor; font.family: "Inter"; font.weight: Font.ExtraBold; font.pixelSize: 21 }
                                                     Item { width: 1; height: 4 }
                                                     Rectangle { anchors.right: parent.right; width: 58; height: 10; radius: 4; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.fgTint(0.18) }
                                                 }
@@ -1706,7 +1706,7 @@ PanelWindow {
                                                     }
                                                     Column {
                                                         Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter; spacing: 6
-                                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Georgia"; font.pixelSize: 20 }
+                                                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Inter"; font.weight: Font.DemiBold; font.pixelSize: 19 }
                                                         Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 11; radius: 4; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.52) }
                                                     }
                                                 }
@@ -1720,7 +1720,7 @@ PanelWindow {
                                             Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(400, 260); asynchronous: true; cache: false; opacity: 0.44 }
                                             Column {
                                                 anchors.centerIn: parent; spacing: 8
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "IBM Plex Sans Light"; font.pixelSize: 36 }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Inter"; font.weight: Font.ExtraBold; font.pixelSize: 34 }
                                                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 66; height: 11; radius: 6; color: pickerWin.bgTint(0.82); border.width: 1; border.color: pickerWin.fgTint(0.24) }
                                             }
                                         }
@@ -1732,7 +1732,7 @@ PanelWindow {
                                             Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(300, 200); asynchronous: true; cache: false; opacity: 0.24 }
                                             Column {
                                                 anchors.top: parent.top; anchors.left: parent.left; anchors.margins: 14; spacing: 4
-                                                Text { text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Georgia"; font.pixelSize: 25 }
+                                                Text { text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Inter"; font.weight: Font.DemiBold; font.pixelSize: 24 }
                                                 Rectangle { width: 36; height: 1; color: pickerWin.accentColor }
                                             }
                                             Rectangle {
@@ -1754,7 +1754,7 @@ PanelWindow {
                                                     color: pickerWin.tonalBg; border.width: 2; border.color: pickerWin.aTint(0.75)
                                                     Image { anchors.fill: parent; visible: pickerWin.currentWallSrc !== ""; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(160, 160); asynchronous: true; cache: false }
                                                 }
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "IBM Plex Sans Light"; font.pixelSize: 19 }
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Inter"; font.weight: Font.Medium; font.pixelSize: 19 }
                                                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 11; radius: 6; color: pickerWin.bgTint(0.90); border.width: 1; border.color: pickerWin.fgTint(0.20) }
                                             }
                                         }
@@ -1787,7 +1787,7 @@ PanelWindow {
                                                 Column {
                                                     anchors.centerIn: parent; spacing: 5
                                                     Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.themeMark; color: pickerWin.accentColor; font.family: "Noto Sans CJK JP"; font.pixelSize: 10 }
-                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "IBM Plex Sans Light"; font.pixelSize: 20 }
+                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.weight: Font.DemiBold; font.pixelSize: 18 }
                                                     Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 76; height: 12; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.50) }
                                                 }
                                             }
