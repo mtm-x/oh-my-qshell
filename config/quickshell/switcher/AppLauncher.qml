@@ -960,7 +960,7 @@ Item {
                                     TextInput {
                                         id: monoInput
                                         Layout.fillWidth: true
-                                        color: lp.accentColor
+                                        color: lp.fgPrimary
                                         selectionColor: lp.accentColor
                                         selectedTextColor: lp.fgOnAccent
                                         font.family: lp.uiFont
