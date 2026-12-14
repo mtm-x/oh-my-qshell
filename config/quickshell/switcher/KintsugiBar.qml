@@ -37,6 +37,22 @@ Item {
     signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
     signal widgetHoverExit()
 
+
+    property color accentColor: "#9a8ec2"
+    property color accentHi: "#c0b8d8"
+    property color fgOnAccent: "#0b0b0f"
+    property color surfaceBg: "#0b0b0f"
+    property color tonalBg: "#14141c"
+    property color fgPrimary: "#ebe9f2"
+    property color fgMuted: "#c0b8d8"
+    property color fgDim: "#726f82"
+    property string themeMark: "紫"
+
+    function aTint(alpha) { return Qt.rgba(kb.accentColor.r, kb.accentColor.g, kb.accentColor.b, alpha); }
+    function hiTint(alpha) { return Qt.rgba(kb.accentHi.r, kb.accentHi.g, kb.accentHi.b, alpha); }
+    function fgTint(alpha) { return Qt.rgba(kb.fgPrimary.r, kb.fgPrimary.g, kb.fgPrimary.b, alpha); }
+    function bgTint(alpha) { return Qt.rgba(kb.surfaceBg.r, kb.surfaceBg.g, kb.surfaceBg.b, alpha); }
+
     property bool barVisible: true
 
     PwObjectTracker {
@@ -256,9 +272,9 @@ Item {
                     height: 36
                     width: leftRow.implicitWidth + 14
                     radius: 14
-                    color: "#EA0B0B0F"
+                    color: kb.bgTint(0.918)
                     border.width: 1
-                    border.color: "#249A8EC2"
+                    border.color: kb.aTint(0.141)
 
                     RowLayout {
                         id: leftRow
@@ -270,15 +286,15 @@ Item {
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 26
                             radius: 10
-                            color: kbLaunchMa.containsMouse ? "#9a8ec2" : "#1C9A8EC2"
+                            color: kbLaunchMa.containsMouse ? kb.accentColor : kb.aTint(0.11)
                             border.width: 1
-                            border.color: kbLaunchMa.containsMouse ? "#c0b8d8" : "#349A8EC2"
+                            border.color: kbLaunchMa.containsMouse ? kb.accentHi : kb.aTint(0.204)
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "紫"
-                                color: kbLaunchMa.containsMouse ? "#0b0b0f" : "#c0b8d8"
+                                text: kb.themeMark
+                                color: kbLaunchMa.containsMouse ? kb.fgOnAccent : kb.accentHi
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 12
                                 font.weight: Font.Bold
@@ -313,14 +329,14 @@ Item {
                                     width: visible ? (active ? 28 : 22) : 0
                                     height: 22
                                     radius: 8
-                                    color: active ? "#9a8ec2" : (kbWsMa.containsMouse ? "#1E9A8EC2" : (occupied ? "#149A8EC2" : "transparent"))
+                                    color: active ? kb.accentColor : (kbWsMa.containsMouse ? kb.aTint(0.118) : (occupied ? kb.aTint(0.078) : "transparent"))
                                     Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: String(kbWsCell.wsId)
-                                        color: kbWsCell.active ? "#0b0b0f" : (kbWsCell.occupied ? "#c8c2dc" : "#646173")
+                                        color: kbWsCell.active ? kb.fgOnAccent : (kbWsCell.occupied ? kb.fgMuted : kb.fgDim)
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 11
                                         font.weight: kbWsCell.active ? Font.Bold : Font.Medium
@@ -349,7 +365,7 @@ Item {
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 1; height: 14
-                                color: "#229A8EC2"
+                                color: kb.aTint(0.133)
                             }
 
                             Row {
@@ -371,7 +387,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.min(implicitWidth, 190)
                                     text: kbWinCell.info ? kbWinCell.info.title : ""
-                                    color: "#c5c1d2"
+                                    color: kb.fgMuted
                                     font.family: "Inter"
                                     font.pixelSize: 12
                                     elide: Text.ElideRight
@@ -390,9 +406,9 @@ Item {
                     height: 36
                     width: centerRow.implicitWidth + 28
                     radius: 14
-                    color: "#EA0B0B0F"
+                    color: kb.bgTint(0.918)
                     border.width: 1
-                    border.color: "#249A8EC2"
+                    border.color: kb.aTint(0.141)
 
                     RowLayout {
                         id: centerRow
@@ -414,7 +430,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.formatTime()
-                                    color: "#ebe9f2"
+                                    color: kb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                     font.weight: Font.DemiBold
@@ -423,7 +439,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.formatShortDate()
-                                    color: "#9a8ec2"
+                                    color: kb.accentColor
                                     font.family: "Inter"
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
@@ -448,7 +464,7 @@ Item {
                             visible: centerIsland.hasMedia
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 14
-                            color: "#249A8EC2"
+                            color: kb.aTint(0.141)
                         }
 
                         Item {
@@ -465,7 +481,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: (centerIsland.pl && centerIsland.pl.isPlaying) ? "♪" : "󰏤"
-                                    color: "#9a8ec2"
+                                    color: kb.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
@@ -474,7 +490,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.min(implicitWidth, 180)
                                     text: centerIsland.pl ? (centerIsland.pl.trackTitle || "") : ""
-                                    color: (centerIsland.pl && centerIsland.pl.isPlaying) ? "#ebe9f2" : "#7b788a"
+                                    color: (centerIsland.pl && centerIsland.pl.isPlaying) ? kb.fgPrimary : kb.fgDim
                                     font.family: "Inter"
                                     font.pixelSize: 12
                                     elide: Text.ElideRight
@@ -511,9 +527,9 @@ Item {
                     height: 36
                     width: rightRow.implicitWidth + 14
                     radius: 14
-                    color: "#EA0B0B0F"
+                    color: kb.bgTint(0.918)
                     border.width: 1
-                    border.color: "#249A8EC2"
+                    border.color: kb.aTint(0.141)
 
                     RowLayout {
                         id: rightRow
@@ -526,7 +542,7 @@ Item {
                             Layout.preferredWidth: kbVolRow.implicitWidth + 14
                             Layout.preferredHeight: 26
                             radius: 9
-                            color: kbVolMa.containsMouse ? "#1E9A8EC2" : "transparent"
+                            color: kbVolMa.containsMouse ? kb.aTint(0.118) : "transparent"
 
                             Row {
                                 id: kbVolRow
@@ -536,7 +552,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.volIcon()
-                                    color: kb.volMuted ? "#d9778b" : "#9a8ec2"
+                                    color: kb.volMuted ? "#d9778b" : kb.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -544,7 +560,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.volMuted ? "MUTE" : (kb.volPct + "%")
-                                    color: kb.volMuted ? "#7b788a" : "#dcd8e8"
+                                    color: kb.volMuted ? kb.fgDim : kb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                 }
@@ -577,12 +593,12 @@ Item {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 26
                             radius: 9
-                            color: kbNetMa.containsMouse ? "#1E9A8EC2" : "transparent"
+                            color: kbNetMa.containsMouse ? kb.aTint(0.118) : "transparent"
 
                             Text {
                                 anchors.centerIn: parent
                                 text: kb.netInfo.icon
-                                color: kb.netInfo.connected ? "#9a8ec2" : "#646173"
+                                color: kb.netInfo.connected ? kb.accentColor : kb.fgDim
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -614,7 +630,7 @@ Item {
                             Layout.preferredWidth: kbBatRow.implicitWidth + 14
                             Layout.preferredHeight: 26
                             radius: 9
-                            color: crit ? "#38D9778B" : (kbBatMa.containsMouse ? "#1E9A8EC2" : "transparent")
+                            color: crit ? "#38D9778B" : (kbBatMa.containsMouse ? kb.aTint(0.118) : "transparent")
 
                             Row {
                                 id: kbBatRow
@@ -624,7 +640,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.batIcon()
-                                    color: kbBatPill.crit ? "#d9778b" : (kb.batCharging ? "#86c5a3" : (kbBatPill.warn ? "#d9b87a" : "#9a8ec2"))
+                                    color: kbBatPill.crit ? "#d9778b" : (kb.batCharging ? "#86c5a3" : (kbBatPill.warn ? "#d9b87a" : kb.accentColor))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -632,7 +648,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.batPct + "%"
-                                    color: kbBatPill.crit ? "#ebe9f2" : (kb.batCharging ? "#86c5a3" : "#dcd8e8")
+                                    color: kbBatPill.crit ? kb.fgPrimary : (kb.batCharging ? "#86c5a3" : kb.fgPrimary)
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                 }
@@ -657,9 +673,9 @@ Item {
                             Layout.preferredWidth: visible ? (kbFocRow.implicitWidth + 14) : 0
                             Layout.preferredHeight: 26
                             radius: 9
-                            color: kb.focusRunning ? "#229A8EC2" : (kbFocMa.containsMouse ? "#169A8EC2" : "transparent")
+                            color: kb.focusRunning ? kb.aTint(0.133) : (kbFocMa.containsMouse ? kb.aTint(0.086) : "transparent")
                             border.width: kb.focusRunning ? 1 : 0
-                            border.color: "#449A8EC2"
+                            border.color: kb.aTint(0.267)
 
                             Row {
                                 id: kbFocRow
@@ -668,14 +684,14 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "󰔟"
-                                    color: kb.focusRunning ? "#c0b8d8" : "#7b788a"
+                                    color: kb.focusRunning ? kb.accentHi : kb.fgDim
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.focusLabel
-                                    color: "#ebe9f2"
+                                    color: kb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                     font.weight: kb.focusRunning ? Font.DemiBold : Font.Normal
@@ -700,13 +716,13 @@ Item {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 26
                             radius: 9
-                            color: kb.caffeineActive ? "#229A8EC2" : (kbCafMa.containsMouse ? "#169A8EC2" : "transparent")
+                            color: kb.caffeineActive ? kb.aTint(0.133) : (kbCafMa.containsMouse ? kb.aTint(0.086) : "transparent")
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: kb.caffeineActive ? "󰅶" : "󰛊"
-                                color: kb.caffeineActive ? "#c0b8d8" : (kbCafMa.containsMouse ? "#ebe9f2" : "#726f82")
+                                color: kb.caffeineActive ? kb.accentHi : (kbCafMa.containsMouse ? kb.fgPrimary : kb.fgDim)
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -723,11 +739,11 @@ Item {
                         // System Tray
                         TrayStrip {
                             fullHeightDivider: false
-                            dividerColor: "#209A8EC2"
-                            hoverBg: "#1E9A8EC2"
-                            activeBg: "#2E9A8EC2"
-                            accentColor: "#9a8ec2"
-                            textColor: "#ebe9f2"
+                            dividerColor: kb.aTint(0.125)
+                            hoverBg: kb.aTint(0.118)
+                            activeBg: kb.aTint(0.18)
+                            accentColor: kb.accentColor
+                            textColor: kb.fgPrimary
                             pillRadius: 8
                             itemWidth: 24
                             itemHeight: 24
@@ -742,7 +758,7 @@ Item {
                             Layout.preferredWidth: kbBellRow.implicitWidth + 14
                             Layout.preferredHeight: 26
                             radius: 9
-                            color: kbBell.hasUnread ? "#9a8ec2" : (kbBellMa.containsMouse ? "#1E9A8EC2" : "transparent")
+                            color: kbBell.hasUnread ? kb.accentColor : (kbBellMa.containsMouse ? kb.aTint(0.118) : "transparent")
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Row {
@@ -753,7 +769,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: kb.dndActive ? "󰂛" : (kb.noPopupsActive ? "󰂟" : (kb.unreadCount > 0 ? "󱅫" : "󰂚"))
-                                    color: kbBell.hasUnread ? "#0b0b0f" : (kb.dndActive ? "#646173" : "#c0b8d8")
+                                    color: kbBell.hasUnread ? kb.fgOnAccent : (kb.dndActive ? kb.fgDim : kb.accentHi)
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -762,7 +778,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: kbBell.hasUnread
                                     text: String(kb.unreadCount)
-                                    color: "#0b0b0f"
+                                    color: kb.fgOnAccent
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                     font.weight: Font.Bold

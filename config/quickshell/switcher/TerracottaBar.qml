@@ -38,6 +38,22 @@ Item {
     signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
     signal widgetHoverExit()
 
+
+    property color accentColor: "#e05a33"
+    property color accentHi: "#e6c296"
+    property color fgOnAccent: "#0a0807"
+    property color surfaceBg: "#0a0807"
+    property color tonalBg: "#1a1411"
+    property color fgPrimary: "#f5ede4"
+    property color fgMuted: "#bfaea0"
+    property color fgDim: "#75665b"
+    property string themeMark: "陶"
+
+    function aTint(alpha) { return Qt.rgba(tc.accentColor.r, tc.accentColor.g, tc.accentColor.b, alpha); }
+    function hiTint(alpha) { return Qt.rgba(tc.accentHi.r, tc.accentHi.g, tc.accentHi.b, alpha); }
+    function fgTint(alpha) { return Qt.rgba(tc.fgPrimary.r, tc.fgPrimary.g, tc.fgPrimary.b, alpha); }
+    function bgTint(alpha) { return Qt.rgba(tc.surfaceBg.r, tc.surfaceBg.g, tc.surfaceBg.b, alpha); }
+
     property bool barVisible: true
 
     PwObjectTracker {
@@ -286,9 +302,9 @@ Item {
                     id: tcRail
                     anchors.fill: parent
                     radius: 10
-                    color: "#F20A0807"
+                    color: tc.bgTint(0.949)
                     border.width: 1
-                    border.color: "#1AF5EDE4"
+                    border.color: tc.fgTint(0.102)
                     clip: true
 
                     // Top molten terracotta architectural crown notch
@@ -299,7 +315,7 @@ Item {
                         width: 20
                         height: 2
                         radius: 1
-                        color: "#e05a33"
+                        color: tc.accentColor
                     }
 
                     // Bottom warm sand balance notch
@@ -310,7 +326,7 @@ Item {
                         width: 14
                         height: 2
                         radius: 1
-                        color: "#55E6C296"
+                        color: tc.hiTint(0.333)
                     }
 
                     // ── TOP GROUP: Molten 陶 Seal · Vertical Live Open App Icons ──
@@ -328,15 +344,15 @@ Item {
                             width: 32
                             height: 32
                             radius: 8
-                            color: tcLaunchMa.containsMouse ? "#e05a33" : "#1FE05A33"
+                            color: tcLaunchMa.containsMouse ? tc.accentColor : tc.aTint(0.122)
                             border.width: 1
-                            border.color: tcLaunchMa.containsMouse ? "#e6c296" : "#44E05A33"
+                            border.color: tcLaunchMa.containsMouse ? tc.accentHi : tc.aTint(0.267)
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "陶"
-                                color: tcLaunchMa.containsMouse ? "#0a0807" : "#e6c296"
+                                text: tc.themeMark
+                                color: tcLaunchMa.containsMouse ? tc.fgOnAccent : tc.accentHi
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 13
                                 font.bold: true
@@ -361,7 +377,7 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 18
                             height: 1
-                            color: "#1EF5EDE4"
+                            color: tc.fgTint(0.118)
                         }
 
                         // Vertical Live App Taskbar (Left: focus · Mid: close · Right: fullscreen)
@@ -395,9 +411,9 @@ Item {
                                         Rectangle {
                                             anchors.fill: parent
                                             radius: 7
-                                            color: tcApp.focused ? "#22E05A33" : (tcAppMa.containsMouse ? "#14F5EDE4" : "transparent")
+                                            color: tcApp.focused ? tc.aTint(0.133) : (tcAppMa.containsMouse ? tc.fgTint(0.078) : "transparent")
                                             border.width: tcApp.focused ? 1 : 0
-                                            border.color: "#44E05A33"
+                                            border.color: tc.aTint(0.267)
                                             Behavior on color { ColorAnimation { duration: 120 } }
 
                                             // Glowing left molten ember pillar on active app
@@ -408,7 +424,7 @@ Item {
                                                 width: 3
                                                 height: tcApp.focused ? 16 : 0
                                                 radius: 1.5
-                                                color: "#e05a33"
+                                                color: tc.accentColor
                                                 Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
                                             }
 
@@ -429,7 +445,7 @@ Item {
                                                 anchors.horizontalCenterOffset: tcApp.focused ? 2 : 0
                                                 visible: !tcAppImg.visible
                                                 text: tcApp.fallbackChar
-                                                color: tcApp.focused ? "#e6c296" : "#bfaea0"
+                                                color: tcApp.focused ? tc.accentHi : tc.fgMuted
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 11
                                                 font.bold: true
@@ -468,9 +484,9 @@ Item {
                             width: 34
                             height: 68
                             radius: 8
-                            color: tcClockMa.containsMouse ? "#1E1612" : "#FF120E0C"
+                            color: tcClockMa.containsMouse ? tc.tonalBg : tc.tonalBg
                             border.width: 1
-                            border.color: tcClockMa.containsMouse ? "#55E05A33" : "#1AF5EDE4"
+                            border.color: tcClockMa.containsMouse ? tc.aTint(0.333) : tc.fgTint(0.102)
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Column {
@@ -480,7 +496,7 @@ Item {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.formatHours()
-                                    color: "#f5ede4"
+                                    color: tc.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                     font.bold: true
@@ -492,13 +508,13 @@ Item {
                                     width: 16
                                     height: 2
                                     radius: 1
-                                    color: "#e05a33"
+                                    color: tc.accentColor
                                 }
 
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.formatMinutes()
-                                    color: "#e6c296"
+                                    color: tc.accentHi
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                     font.bold: true
@@ -527,7 +543,7 @@ Item {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: tc.formatDayNum()
-                                color: "#bfaea0"
+                                color: tc.fgMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 10
                                 font.bold: true
@@ -536,7 +552,7 @@ Item {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: tc.formatMonthShort()
-                                color: "#75665b"
+                                color: tc.fgDim
                                 font.family: "IBM Plex Sans"
                                 font.pixelSize: 9
                                 font.letterSpacing: 0.6
@@ -553,15 +569,15 @@ Item {
                             width: 32
                             height: 32
                             radius: 8
-                            color: tcMediaMa.containsMouse ? "#2EE05A33" : ((pl && pl.isPlaying) ? "#1CE05A33" : "#FF14100E")
+                            color: tcMediaMa.containsMouse ? tc.aTint(0.18) : ((pl && pl.isPlaying) ? tc.aTint(0.11) : tc.tonalBg)
                             border.width: 1
-                            border.color: (pl && pl.isPlaying) ? "#55E05A33" : "#1AF5EDE4"
+                            border.color: (pl && pl.isPlaying) ? tc.aTint(0.333) : tc.fgTint(0.102)
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: (tcMediaOrb.pl && tcMediaOrb.pl.isPlaying) ? "󰎈" : "󰏤"
-                                color: (tcMediaOrb.pl && tcMediaOrb.pl.isPlaying) ? "#e05a33" : "#857568"
+                                color: (tcMediaOrb.pl && tcMediaOrb.pl.isPlaying) ? tc.accentColor : tc.fgDim
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -574,7 +590,7 @@ Item {
                                 width: 4
                                 height: 4
                                 radius: 2
-                                color: "#e6c296"
+                                color: tc.accentHi
                             }
 
                             MouseArea {
@@ -615,7 +631,7 @@ Item {
                             width: 34
                             height: 36
                             radius: 7
-                            color: tc.focusRunning ? "#e05a33" : "#1EE05A33"
+                            color: tc.focusRunning ? tc.accentColor : tc.aTint(0.118)
 
                             Column {
                                 anchors.centerIn: parent
@@ -623,14 +639,14 @@ Item {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: "󰔟"
-                                    color: tc.focusRunning ? "#0a0807" : "#e6c296"
+                                    color: tc.focusRunning ? tc.fgOnAccent : tc.accentHi
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.focusLabel
-                                    color: tc.focusRunning ? "#0a0807" : "#f5ede4"
+                                    color: tc.focusRunning ? tc.fgOnAccent : tc.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 9
                                     font.bold: true
@@ -665,7 +681,7 @@ Item {
                                     width: 28
                                     height: 26
                                     radius: 6
-                                    color: tcTrayMa.pressed ? "#2EE05A33" : (tcTrayMa.containsMouse ? "#1CE05A33" : "transparent")
+                                    color: tcTrayMa.pressed ? tc.aTint(0.18) : (tcTrayMa.containsMouse ? tc.aTint(0.11) : "transparent")
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     readonly property string icoSrc: tc.resolvedTrayIcon(modelData)
@@ -683,7 +699,7 @@ Item {
                                         anchors.centerIn: parent
                                         visible: !tcTrayImg.visible
                                         text: tc.trayFallbackGlyph(tcTrayBtn.modelData)
-                                        color: tcTrayMa.containsMouse ? "#e6c296" : "#bfaea0"
+                                        color: tcTrayMa.containsMouse ? tc.accentHi : tc.fgMuted
                                         font.family: "IBM Plex Sans"
                                         font.pixelSize: 10
                                         font.bold: true
@@ -717,7 +733,7 @@ Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 width: 18
                                 height: 1
-                                color: "#1EF5EDE4"
+                                color: tc.fgTint(0.118)
                             }
                         }
 
@@ -728,9 +744,9 @@ Item {
                             width: 34
                             height: 38
                             radius: 7
-                            color: tcVolMa.containsMouse ? "#1CE05A33" : "#FF120E0C"
+                            color: tcVolMa.containsMouse ? tc.aTint(0.11) : tc.tonalBg
                             border.width: 1
-                            border.color: tcVolMa.containsMouse ? "#44E05A33" : "#14F5EDE4"
+                            border.color: tcVolMa.containsMouse ? tc.aTint(0.267) : tc.fgTint(0.078)
 
                             Column {
                                 anchors.centerIn: parent
@@ -739,7 +755,7 @@ Item {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.volIcon()
-                                    color: tc.volMuted ? "#e04840" : "#e6c296"
+                                    color: tc.volMuted ? "#e04840" : tc.accentHi
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
@@ -747,7 +763,7 @@ Item {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.volMuted ? "M" : String(tc.volPct)
-                                    color: tc.volMuted ? "#e04840" : "#f5ede4"
+                                    color: tc.volMuted ? "#e04840" : tc.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 9
                                     font.bold: true
@@ -759,7 +775,7 @@ Item {
                                     width: 22
                                     height: 2
                                     radius: 1
-                                    color: "#22F5EDE4"
+                                    color: tc.fgTint(0.133)
 
                                     Rectangle {
                                         anchors.left: parent.left
@@ -767,7 +783,7 @@ Item {
                                         anchors.bottom: parent.bottom
                                         width: tc.volMuted ? 0 : Math.min(parent.width, Math.round(parent.width * Math.min(100, tc.volPct) / 100))
                                         radius: 1
-                                        color: "#e05a33"
+                                        color: tc.accentColor
                                     }
                                 }
                             }
@@ -800,12 +816,12 @@ Item {
                             width: 32
                             height: 26
                             radius: 7
-                            color: tcNetMa.containsMouse ? "#1CE05A33" : "transparent"
+                            color: tcNetMa.containsMouse ? tc.aTint(0.11) : "transparent"
 
                             Text {
                                 anchors.centerIn: parent
                                 text: tc.netInfo.icon
-                                color: tc.netInfo.connected ? "#bfaea0" : "#5e5148"
+                                color: tc.netInfo.connected ? tc.fgMuted : tc.fgDim
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -849,9 +865,9 @@ Item {
                             width: 34
                             height: 34
                             radius: 7
-                            color: crit ? "#e04840" : (tcBatMa.containsMouse ? "#1CE05A33" : "#FF120E0C")
+                            color: crit ? "#e04840" : (tcBatMa.containsMouse ? tc.aTint(0.11) : tc.tonalBg)
                             border.width: crit ? 0 : 1
-                            border.color: tcBatMa.containsMouse ? "#44E05A33" : "#14F5EDE4"
+                            border.color: tcBatMa.containsMouse ? tc.aTint(0.267) : tc.fgTint(0.078)
 
                             Column {
                                 anchors.centerIn: parent
@@ -860,7 +876,7 @@ Item {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.batIcon()
-                                    color: tcBatPill.crit ? "#0a0807" : (tc.batCharging ? "#8db876" : (tcBatPill.warn ? "#e6c296" : "#bfaea0"))
+                                    color: tcBatPill.crit ? tc.fgOnAccent : (tc.batCharging ? "#8db876" : (tcBatPill.warn ? tc.accentHi : tc.fgMuted))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
@@ -868,7 +884,7 @@ Item {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: String(tc.batPct)
-                                    color: tcBatPill.crit ? "#0a0807" : (tc.batCharging ? "#8db876" : (tcBatPill.warn ? "#e6c296" : "#f5ede4"))
+                                    color: tcBatPill.crit ? tc.fgOnAccent : (tc.batCharging ? "#8db876" : (tcBatPill.warn ? tc.accentHi : tc.fgPrimary))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 9
                                     font.bold: true
@@ -894,13 +910,13 @@ Item {
                             width: 32
                             height: 26
                             radius: 7
-                            color: tc.caffeineActive ? "#24E05A33" : (tcCafMa.containsMouse ? "#1CE05A33" : "transparent")
+                            color: tc.caffeineActive ? tc.aTint(0.141) : (tcCafMa.containsMouse ? tc.aTint(0.11) : "transparent")
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: tc.caffeineActive ? "󰅶" : "󰛊"
-                                color: tc.caffeineActive ? "#e05a33" : (tcCafMa.containsMouse ? "#f5ede4" : "#75665b")
+                                color: tc.caffeineActive ? tc.accentColor : (tcCafMa.containsMouse ? tc.fgPrimary : tc.fgDim)
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -918,7 +934,7 @@ Item {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: 18
                             height: 1
-                            color: "#1EF5EDE4"
+                            color: tc.fgTint(0.118)
                         }
 
                         // Theme Switcher Mark 陶
@@ -927,13 +943,13 @@ Item {
                             width: 32
                             height: 26
                             radius: 7
-                            color: tcThemeMa.containsMouse ? "#e05a33" : "transparent"
+                            color: tcThemeMa.containsMouse ? tc.accentColor : "transparent"
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "陶"
-                                color: tcThemeMa.containsMouse ? "#0a0807" : "#e05a33"
+                                text: tc.themeMark
+                                color: tcThemeMa.containsMouse ? tc.fgOnAccent : tc.accentColor
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -960,9 +976,9 @@ Item {
                             width: 32
                             height: hasUnread ? 36 : 30
                             radius: 8
-                            color: hasUnread ? "#e05a33" : (tcBellMa.containsMouse ? "#1EE05A33" : "#FF14100E")
+                            color: hasUnread ? tc.accentColor : (tcBellMa.containsMouse ? tc.aTint(0.118) : tc.tonalBg)
                             border.width: hasUnread ? 0 : 1
-                            border.color: "#1AF5EDE4"
+                            border.color: tc.fgTint(0.102)
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             Column {
@@ -972,7 +988,7 @@ Item {
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: tc.dndActive ? "󰂛" : (tc.noPopupsActive ? "󰂟" : (tc.unreadCount > 0 ? "󱅫" : "󰂚"))
-                                    color: tcBell.hasUnread ? "#0a0807" : (tc.dndActive ? "#5e5148" : "#f5ede4")
+                                    color: tcBell.hasUnread ? tc.fgOnAccent : (tc.dndActive ? tc.fgDim : tc.fgPrimary)
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -981,7 +997,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     visible: tcBell.hasUnread
                                     text: String(tc.unreadCount)
-                                    color: "#0a0807"
+                                    color: tc.fgOnAccent
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 10
                                     font.bold: true

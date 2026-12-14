@@ -40,6 +40,18 @@ Item {
     signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
     signal widgetHoverExit()
 
+
+    property color accentColor: "#dc2626"
+    property color fgOnAccent: "#ffffff"
+    property color surfaceBg: "#07070a"
+    property color fgPrimary: "#ece7df"
+    property color fgMuted: "#9e9a93"
+    property color fgDim: "#68655f"
+    property string themeMark: "零"
+
+    function aTint(alpha) { return Qt.rgba(tb.accentColor.r, tb.accentColor.g, tb.accentColor.b, alpha); }
+    function bgTint(alpha) { return Qt.rgba(tb.surfaceBg.r, tb.surfaceBg.g, tb.surfaceBg.b, alpha); }
+
     property bool barVisible: true
 
     readonly property bool isSumi: themeId === "sumi-ink"
@@ -272,7 +284,7 @@ Item {
                     Rectangle {
                         visible: tb.isSumi
                         anchors.fill: parent
-                        color: "#000000"
+                        color: tb.bgTint(0.96)
 
                         // 1px bottom hairline border
                         Rectangle {
@@ -295,13 +307,13 @@ Item {
                             Rectangle {
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: 42
-                                color: sumiEmblemMa.containsMouse ? "#29dc2626" : "transparent"
+                                color: sumiEmblemMa.containsMouse ? tb.aTint(0.161) : "transparent"
                                 Behavior on color { ColorAnimation { duration: 140 } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "✦"
-                                    color: sumiEmblemMa.containsMouse ? "#ece7df" : "#dc2626"
+                                    color: sumiEmblemMa.containsMouse ? tb.fgPrimary : tb.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                     Behavior on color { ColorAnimation { duration: 140 } }
@@ -375,7 +387,7 @@ Item {
                                                 anchors.left: parent.left
                                                 anchors.right: parent.right
                                                 height: 2
-                                                color: sumiWin.focused ? "#dc2626" : "transparent"
+                                                color: sumiWin.focused ? tb.accentColor : "transparent"
                                                 Behavior on color { ColorAnimation { duration: 140 } }
                                             }
 
@@ -425,7 +437,7 @@ Item {
                                         var prefix = sumiMediaBox.pl.isPlaying ? "♪  " : "‖  ";
                                         return prefix + tb.mediaLabel(sumiMediaBox.pl, 28);
                                     }
-                                    color: sumiMediaMa.containsMouse ? "#dc2626" : ((sumiMediaBox.pl && sumiMediaBox.pl.isPlaying) ? "#ece7df" : "#7a7572")
+                                    color: sumiMediaMa.containsMouse ? tb.accentColor : ((sumiMediaBox.pl && sumiMediaBox.pl.isPlaying) ? tb.fgPrimary : "#7a7572")
                                     font.family: "Inter"
                                     font.pixelSize: 13
                                     font.italic: sumiMediaBox.pl ? !sumiMediaBox.pl.isPlaying : false
@@ -468,7 +480,7 @@ Item {
 
                                 Text {
                                     text: tb.formatTime()
-                                    color: "#ece7df"
+                                    color: tb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                     font.bold: true
@@ -476,7 +488,7 @@ Item {
 
                                 Text {
                                     text: "|"
-                                    color: "#dc2626"
+                                    color: tb.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                     font.bold: true
@@ -484,7 +496,7 @@ Item {
 
                                 Text {
                                     text: tb.formatNumDate()
-                                    color: "#ece7df"
+                                    color: tb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                     font.bold: true
@@ -526,14 +538,14 @@ Item {
 
                                     Text {
                                         text: tb.volIcon()
-                                        color: tb.volMuted ? "#7a7572" : "#ece7df"
+                                        color: tb.volMuted ? "#7a7572" : tb.fgPrimary
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
 
                                     Text {
                                         text: tb.volMuted ? "MUTE" : (tb.volPct + "%")
-                                        color: tb.volMuted ? "#7a7572" : "#ece7df"
+                                        color: tb.volMuted ? "#7a7572" : tb.fgPrimary
                                         font.family: "Inter"
                                         font.pixelSize: 13
                                     }
@@ -571,7 +583,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent
                                     text: tb.netInfo.icon
-                                    color: tb.netInfo.connected ? "#ece7df" : "#7a7572"
+                                    color: tb.netInfo.connected ? tb.fgPrimary : "#7a7572"
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                 }
@@ -602,7 +614,7 @@ Item {
                                 visible: tb.batPct >= 0
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: sumiBatRow.implicitWidth + 20
-                                color: crit ? "#dc2626" : (sumiBatMa.containsMouse ? "#0FFFFFFF" : "transparent")
+                                color: crit ? tb.accentColor : (sumiBatMa.containsMouse ? "#0FFFFFFF" : "transparent")
 
                                 Row {
                                     id: sumiBatRow
@@ -611,14 +623,14 @@ Item {
 
                                     Text {
                                         text: tb.batIcon()
-                                        color: sumiBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (sumiBatPill.warn ? "#f59e0b" : "#ece7df"))
+                                        color: sumiBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (sumiBatPill.warn ? "#f59e0b" : tb.fgPrimary))
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
 
                                     Text {
                                         text: tb.batPct + "%"
-                                        color: sumiBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (sumiBatPill.warn ? "#f59e0b" : "#ece7df"))
+                                        color: sumiBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (sumiBatPill.warn ? "#f59e0b" : tb.fgPrimary))
                                         font.family: "Inter"
                                         font.pixelSize: 13
                                     }
@@ -642,7 +654,7 @@ Item {
                                 visible: tb.focusLabel !== ""
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: visible ? (sumiFocRow.implicitWidth + 20) : 0
-                                color: tb.focusRunning ? "#22dc2626" : (sumiFocMa.containsMouse ? "#12FFFFFF" : "transparent")
+                                color: tb.focusRunning ? tb.aTint(0.133) : (sumiFocMa.containsMouse ? "#12FFFFFF" : "transparent")
 
                                 Rectangle {
                                     anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
@@ -656,14 +668,14 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "󰔟"
-                                        color: tb.focusRunning ? "#dc2626" : "#9e9a93"
+                                        color: tb.focusRunning ? tb.accentColor : "#9e9a93"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.focusLabel
-                                        color: "#ece7df"
+                                        color: tb.fgPrimary
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         font.bold: tb.focusRunning
@@ -687,7 +699,7 @@ Item {
                             Rectangle {
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: 34
-                                color: tb.caffeineActive ? "#24dc2626" : (sumiCafMa.containsMouse ? "#12FFFFFF" : "transparent")
+                                color: tb.caffeineActive ? tb.aTint(0.141) : (sumiCafMa.containsMouse ? "#12FFFFFF" : "transparent")
                                 Behavior on color { ColorAnimation { duration: 130 } }
 
                                 Rectangle {
@@ -698,7 +710,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent
                                     text: tb.caffeineActive ? "󰅶" : "󰛊"
-                                    color: tb.caffeineActive ? "#dc2626" : (sumiCafMa.containsMouse ? "#ece7df" : "#7a7572")
+                                    color: tb.caffeineActive ? tb.accentColor : (sumiCafMa.containsMouse ? tb.fgPrimary : "#7a7572")
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                 }
@@ -717,9 +729,9 @@ Item {
                                 fullHeightDivider: true
                                 dividerColor: "#14FFFFFF"
                                 hoverBg: "#18FFFFFF"
-                                activeBg: "#28dc2626"
-                                accentColor: "#dc2626"
-                                textColor: "#ece7df"
+                                activeBg: tb.aTint(0.157)
+                                accentColor: tb.accentColor
+                                textColor: tb.fgPrimary
                                 pillRadius: 2
                                 itemWidth: 26
                                 itemHeight: 26
@@ -732,7 +744,7 @@ Item {
                                 readonly property bool hasUnread: !tb.dndActive && tb.unreadCount > 0
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: sumiBellRow.implicitWidth + 28
-                                color: sumiBellMa.containsMouse ? "#29dc2626" : "transparent"
+                                color: sumiBellMa.containsMouse ? tb.aTint(0.161) : "transparent"
                                 Behavior on color { ColorAnimation { duration: 140 } }
 
                                 Rectangle {
@@ -751,7 +763,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.dndActive ? "󰂛" : (tb.noPopupsActive ? "󰂟" : (tb.unreadCount > 0 ? "󱅫" : "󰂚"))
-                                        color: sumiBellMa.containsMouse ? "#ece7df" : (parent.parent.hasUnread ? "#dc2626" : "#7a7572")
+                                        color: sumiBellMa.containsMouse ? tb.fgPrimary : (parent.parent.hasUnread ? tb.accentColor : "#7a7572")
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 14
                                     }
@@ -760,7 +772,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: parent.parent.hasUnread
                                         text: String(tb.unreadCount)
-                                        color: sumiBellMa.containsMouse ? "#ece7df" : "#dc2626"
+                                        color: sumiBellMa.containsMouse ? tb.fgPrimary : tb.accentColor
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         font.bold: true
@@ -789,7 +801,7 @@ Item {
                         visible: tb.isMonolith
                         anchors.fill: parent
                         radius: 14
-                        color: "#CC0A0A0D"
+                        color: tb.bgTint(0.86)
                         border.width: 1
                         border.color: "#1AFFFFFF"
 
@@ -817,13 +829,13 @@ Item {
                                 Layout.preferredWidth: 32
                                 Layout.preferredHeight: 26
                                 radius: 9
-                                color: monoEmblemMa.containsMouse ? "#f4f1ea" : "#12FFFFFF"
+                                color: monoEmblemMa.containsMouse ? tb.accentColor : "#12FFFFFF"
                                 Behavior on color { ColorAnimation { duration: 150 } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "✦"
-                                    color: monoEmblemMa.containsMouse ? "#09090b" : "#f4f1ea"
+                                    color: monoEmblemMa.containsMouse ? tb.fgOnAccent : tb.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
                                 }
@@ -866,7 +878,7 @@ Item {
                                         Rectangle {
                                             anchors.fill: parent
                                             radius: 9
-                                            color: monoWin.focused ? "#1Ff4f1ea" : (monoWinMa.containsMouse ? "#14FFFFFF" : "transparent")
+                                            color: monoWin.focused ? tb.aTint(0.12) : (monoWinMa.containsMouse ? "#14FFFFFF" : "transparent")
                                             Behavior on color { ColorAnimation { duration: 140 } }
 
                                             IconImage {
@@ -885,7 +897,7 @@ Item {
                                                 width: monoWin.focused ? 16 : 0
                                                 height: 2
                                                 radius: 1
-                                                color: "#f4f1ea"
+                                                color: tb.accentColor
                                                 Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
                                             }
 
@@ -929,7 +941,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.formatTime()
-                                        color: "#f4f1ea"
+                                        color: tb.accentColor
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                         font.bold: true
@@ -984,7 +996,7 @@ Item {
                                             var prefix = monoMediaBox.pl.isPlaying ? "♪ " : "‖ ";
                                             return prefix + tb.mediaLabel(monoMediaBox.pl, 24);
                                         }
-                                        color: (monoMediaBox.pl && monoMediaBox.pl.isPlaying) ? "#f4f1ea" : "#b6b2aa"
+                                        color: (monoMediaBox.pl && monoMediaBox.pl.isPlaying) ? tb.accentColor : "#b6b2aa"
                                         font.family: "Inter"
                                         font.pixelSize: 12
                                         font.italic: monoMediaBox.pl ? !monoMediaBox.pl.isPlaying : false
@@ -1037,7 +1049,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.volIcon()
-                                        color: tb.volMuted ? "#dc2626" : (monoVolMa.containsMouse ? "#f4f1ea" : "#b6b2aa")
+                                        color: tb.volMuted ? "#dc2626" : (monoVolMa.containsMouse ? tb.accentColor : "#b6b2aa")
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
@@ -1046,7 +1058,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: !tb.volMuted
                                         text: tb.volPct + "%"
-                                        color: monoVolMa.containsMouse ? "#f4f1ea" : "#b6b2aa"
+                                        color: monoVolMa.containsMouse ? tb.accentColor : "#b6b2aa"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                     }
@@ -1086,7 +1098,7 @@ Item {
                                 Text {
                                     anchors.centerIn: parent
                                     text: tb.netInfo.icon
-                                    color: tb.netInfo.connected ? (monoNetMa.containsMouse ? "#f4f1ea" : "#b6b2aa") : "#68655f"
+                                    color: tb.netInfo.connected ? (monoNetMa.containsMouse ? tb.accentColor : "#b6b2aa") : "#68655f"
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -1129,7 +1141,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.batIcon()
-                                        color: monoBatPill.crit ? "#f4f1ea" : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? "#f4f1ea" : "#b6b2aa")))
+                                        color: monoBatPill.crit ? tb.accentColor : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? tb.accentColor : "#b6b2aa")))
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
@@ -1137,7 +1149,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.batPct + "%"
-                                        color: monoBatPill.crit ? "#f4f1ea" : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? "#f4f1ea" : "#b6b2aa")))
+                                        color: monoBatPill.crit ? tb.accentColor : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? tb.accentColor : "#b6b2aa")))
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                     }
@@ -1162,7 +1174,7 @@ Item {
                                 Layout.preferredWidth: visible ? (monoFocRow.implicitWidth + 16) : 0
                                 Layout.preferredHeight: 26
                                 radius: 9
-                                color: tb.focusRunning ? "#f4f1ea" : (monoFocMa.containsMouse ? "#1EFFFFFF" : "#10FFFFFF")
+                                color: tb.focusRunning ? tb.accentColor : (monoFocMa.containsMouse ? "#1EFFFFFF" : "#10FFFFFF")
 
                                 Row {
                                     id: monoFocRow
@@ -1171,14 +1183,14 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "󰔟"
-                                        color: tb.focusRunning ? "#09090b" : "#b6b2aa"
+                                        color: tb.focusRunning ? tb.fgOnAccent : "#b6b2aa"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.focusLabel
-                                        color: tb.focusRunning ? "#09090b" : "#f4f1ea"
+                                        color: tb.focusRunning ? tb.fgOnAccent : tb.accentColor
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         font.bold: true
@@ -1203,13 +1215,13 @@ Item {
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 26
                                 radius: 9
-                                color: tb.caffeineActive ? "#f4f1ea" : (monoCafMa.containsMouse ? "#14FFFFFF" : "transparent")
+                                color: tb.caffeineActive ? tb.accentColor : (monoCafMa.containsMouse ? "#14FFFFFF" : "transparent")
                                 Behavior on color { ColorAnimation { duration: 140 } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: tb.caffeineActive ? "󰅶" : "󰛊"
-                                    color: tb.caffeineActive ? "#09090b" : (monoCafMa.containsMouse ? "#f4f1ea" : "#7a766e")
+                                    color: tb.caffeineActive ? tb.fgOnAccent : (monoCafMa.containsMouse ? tb.accentColor : "#7a766e")
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -1228,7 +1240,7 @@ Item {
                                 dividerColor: "#14FFFFFF"
                                 hoverBg: "#18FFFFFF"
                                 activeBg: "#26FFFFFF"
-                                accentColor: "#f4f1ea"
+                                accentColor: tb.accentColor
                                 textColor: "#b6b2aa"
                                 pillRadius: 8
                                 itemWidth: 24
@@ -1249,13 +1261,13 @@ Item {
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 26
                                 radius: 9
-                                color: monoThemeMa.containsMouse ? "#f4f1ea" : "transparent"
+                                color: monoThemeMa.containsMouse ? tb.accentColor : "transparent"
                                 Behavior on color { ColorAnimation { duration: 140 } }
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: "零"
-                                    color: monoThemeMa.containsMouse ? "#09090b" : "#68655f"
+                                    text: tb.themeMark
+                                    color: monoThemeMa.containsMouse ? tb.fgOnAccent : "#68655f"
                                     font.family: "Noto Sans CJK JP"
                                     font.pixelSize: 12
                                     font.bold: true
@@ -1281,7 +1293,7 @@ Item {
                                 Layout.preferredWidth: monoBellRow.implicitWidth + 18
                                 Layout.preferredHeight: 26
                                 radius: 9
-                                color: hasUnread ? "#f4f1ea" : (monoBellMa.containsMouse ? "#24FFFFFF" : "#0FFFFFFF")
+                                color: hasUnread ? tb.accentColor : (monoBellMa.containsMouse ? "#24FFFFFF" : "#0FFFFFFF")
                                 Behavior on color { ColorAnimation { duration: 150 } }
 
                                 Row {
@@ -1292,7 +1304,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tb.dndActive ? "󰂛" : (tb.noPopupsActive ? "󰂟" : (tb.unreadCount > 0 ? "󱅫" : "󰂚"))
-                                        color: monoBellPill.hasUnread ? "#09090b" : (tb.dndActive ? "#68655f" : (monoBellMa.containsMouse ? "#f4f1ea" : "#b6b2aa"))
+                                        color: monoBellPill.hasUnread ? tb.fgOnAccent : (tb.dndActive ? "#68655f" : (monoBellMa.containsMouse ? tb.accentColor : "#b6b2aa"))
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
@@ -1301,7 +1313,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: monoBellPill.hasUnread
                                         text: String(tb.unreadCount)
-                                        color: "#09090b"
+                                        color: tb.fgOnAccent
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 11
                                         font.bold: true

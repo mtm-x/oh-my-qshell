@@ -37,6 +37,22 @@ Item {
     signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
     signal widgetHoverExit()
 
+
+    property color accentColor: "#7aa2c4"
+    property color accentHi: "#a8c7e0"
+    property color fgOnAccent: "#0f131a"
+    property color surfaceBg: "#0f131a"
+    property color tonalBg: "#17202e"
+    property color fgPrimary: "#e5ecf4"
+    property color fgMuted: "#cfd9e5"
+    property color fgDim: "#6c7d94"
+    property string themeMark: "霜"
+
+    function aTint(alpha) { return Qt.rgba(nb.accentColor.r, nb.accentColor.g, nb.accentColor.b, alpha); }
+    function hiTint(alpha) { return Qt.rgba(nb.accentHi.r, nb.accentHi.g, nb.accentHi.b, alpha); }
+    function fgTint(alpha) { return Qt.rgba(nb.fgPrimary.r, nb.fgPrimary.g, nb.fgPrimary.b, alpha); }
+    function bgTint(alpha) { return Qt.rgba(nb.surfaceBg.r, nb.surfaceBg.g, nb.surfaceBg.b, alpha); }
+
     property bool barVisible: true
 
     PwObjectTracker {
@@ -232,7 +248,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: "#DE0F131A"
+                    color: nb.bgTint(0.871)
 
                     // Frost bottom hairline
                     Rectangle {
@@ -240,7 +256,7 @@ Item {
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         height: 1
-                        color: "#22A8C7E0"
+                        color: nb.aTint(0.133)
                     }
 
                     // LEFT: Launcher + Kinetic Workspaces + Active Window Title
@@ -257,13 +273,13 @@ Item {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: nLaunchMa.containsMouse ? "#7aa2c4" : "#18A8C7E0"
+                            color: nLaunchMa.containsMouse ? nb.accentColor : nb.aTint(0.094)
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "✦"
-                                color: nLaunchMa.containsMouse ? "#0f131a" : "#a8c7e0"
+                                color: nLaunchMa.containsMouse ? nb.fgOnAccent : nb.accentHi
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -302,7 +318,7 @@ Item {
                                         width: parent.act ? 24 : (parent.occ ? 8 : 5)
                                         height: parent.act ? 8 : (parent.occ ? 8 : 5)
                                         radius: 4
-                                        color: parent.act ? "#7aa2c4" : (parent.occ ? "#8ea4ba" : "#2EA8C7E0")
+                                        color: parent.act ? nb.accentColor : (parent.occ ? nb.fgDim : nb.aTint(0.18))
                                         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
                                         Behavior on color { ColorAnimation { duration: 140 } }
                                     }
@@ -321,7 +337,7 @@ Item {
                             visible: nb.activeWinInfo.title !== ""
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 14
-                            color: "#22A8C7E0"
+                            color: nb.aTint(0.133)
                         }
 
                         Row {
@@ -339,7 +355,7 @@ Item {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: nb.activeWinInfo.title
-                                color: "#c2d0de"
+                                color: nb.fgMuted
                                 font.family: "Inter"
                                 font.pixelSize: 12
                             }
@@ -353,9 +369,9 @@ Item {
                         height: 26
                         width: nClockRow.implicitWidth + 24
                         radius: 8
-                        color: nClockMa.containsMouse ? "#1CA8C7E0" : "#10A8C7E0"
+                        color: nClockMa.containsMouse ? nb.aTint(0.11) : nb.aTint(0.063)
                         border.width: 1
-                        border.color: "#1CA8C7E0"
+                        border.color: nb.aTint(0.11)
                         Behavior on color { ColorAnimation { duration: 140 } }
 
                         Row {
@@ -366,7 +382,7 @@ Item {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: nb.formatTime()
-                                color: "#e5ecf4"
+                                color: nb.fgPrimary
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                                 font.bold: true
@@ -375,7 +391,7 @@ Item {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: nb.formatDate()
-                                color: "#8fa3b8"
+                                color: nb.fgDim
                                 font.family: "Inter"
                                 font.pixelSize: 12
                             }
@@ -413,14 +429,14 @@ Item {
                             Layout.preferredWidth: active ? Math.min(200, nMediaTxt.implicitWidth + 20) : 0
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: nMediaMa.containsMouse ? "#1CA8C7E0" : "#10A8C7E0"
+                            color: nMediaMa.containsMouse ? nb.aTint(0.11) : nb.aTint(0.063)
 
                             Text {
                                 id: nMediaTxt
                                 anchors.centerIn: parent
                                 width: Math.min(implicitWidth, 180)
                                 text: nMediaChip.active ? ((nMediaChip.pl.isPlaying ? "♪ " : "‖ ") + nMediaChip.pl.trackTitle) : ""
-                                color: (nMediaChip.pl && nMediaChip.pl.isPlaying) ? "#e5ecf4" : "#8fa3b8"
+                                color: (nMediaChip.pl && nMediaChip.pl.isPlaying) ? nb.fgPrimary : nb.fgDim
                                 font.family: "Inter"
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
@@ -453,7 +469,7 @@ Item {
                             Layout.preferredWidth: nVolRow.implicitWidth + 14
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: nVolMa.containsMouse ? "#18A8C7E0" : "transparent"
+                            color: nVolMa.containsMouse ? nb.aTint(0.094) : "transparent"
 
                             Row {
                                 id: nVolRow
@@ -463,7 +479,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: nb.volIcon()
-                                    color: nb.volMuted ? "#d1777f" : "#a8c7e0"
+                                    color: nb.volMuted ? "#d1777f" : nb.accentHi
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -472,7 +488,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: !nb.volMuted
                                     text: nb.volPct + "%"
-                                    color: "#cfd9e5"
+                                    color: nb.fgMuted
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
@@ -505,12 +521,12 @@ Item {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: nNetMa.containsMouse ? "#18A8C7E0" : "transparent"
+                            color: nNetMa.containsMouse ? nb.aTint(0.094) : "transparent"
 
                             Text {
                                 anchors.centerIn: parent
                                 text: nb.netInfo.icon
-                                color: nb.netInfo.connected ? "#a8c7e0" : "#5e6d80"
+                                color: nb.netInfo.connected ? nb.accentHi : nb.fgDim
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -542,7 +558,7 @@ Item {
                             Layout.preferredWidth: nBatRow.implicitWidth + 14
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: crit ? "#d1777f" : (nBatMa.containsMouse ? "#18A8C7E0" : "transparent")
+                            color: crit ? "#d1777f" : (nBatMa.containsMouse ? nb.aTint(0.094) : "transparent")
 
                             Row {
                                 id: nBatRow
@@ -552,7 +568,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: nb.batIcon()
-                                    color: nBatPill.crit ? "#0f131a" : (nb.batCharging ? "#8fbc9b" : (nBatPill.warn ? "#d9b97e" : "#a8c7e0"))
+                                    color: nBatPill.crit ? nb.fgOnAccent : (nb.batCharging ? "#8fbc9b" : (nBatPill.warn ? "#d9b97e" : nb.accentHi))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -560,7 +576,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: nb.batPct + "%"
-                                    color: nBatPill.crit ? "#0f131a" : (nb.batCharging ? "#8fbc9b" : (nBatPill.warn ? "#d9b97e" : "#cfd9e5"))
+                                    color: nBatPill.crit ? nb.fgOnAccent : (nb.batCharging ? "#8fbc9b" : (nBatPill.warn ? "#d9b97e" : nb.fgMuted))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
@@ -585,7 +601,7 @@ Item {
                             Layout.preferredWidth: visible ? (nFocRow.implicitWidth + 14) : 0
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: nb.focusRunning ? "#7aa2c4" : "#18A8C7E0"
+                            color: nb.focusRunning ? nb.accentColor : nb.aTint(0.094)
 
                             Row {
                                 id: nFocRow
@@ -594,14 +610,14 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "󰔟"
-                                    color: nb.focusRunning ? "#0f131a" : "#a8c7e0"
+                                    color: nb.focusRunning ? nb.fgOnAccent : nb.accentHi
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: nb.focusLabel
-                                    color: nb.focusRunning ? "#0f131a" : "#e5ecf4"
+                                    color: nb.focusRunning ? nb.fgOnAccent : nb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                     font.bold: true
@@ -624,13 +640,13 @@ Item {
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: nb.caffeineActive ? "#7aa2c4" : (nCafMa.containsMouse ? "#18A8C7E0" : "transparent")
+                            color: nb.caffeineActive ? nb.accentColor : (nCafMa.containsMouse ? nb.aTint(0.094) : "transparent")
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: nb.caffeineActive ? "󰅶" : "󰛊"
-                                color: nb.caffeineActive ? "#0f131a" : (nCafMa.containsMouse ? "#e5ecf4" : "#6c7d94")
+                                color: nb.caffeineActive ? nb.fgOnAccent : (nCafMa.containsMouse ? nb.fgPrimary : nb.fgDim)
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -646,11 +662,11 @@ Item {
 
                         // System Tray (background apps)
                         TrayStrip {
-                            dividerColor: "#22A8C7E0"
-                            hoverBg: "#18A8C7E0"
-                            activeBg: "#28A8C7E0"
-                            accentColor: "#a8c7e0"
-                            textColor: "#cfd9e5"
+                            dividerColor: nb.aTint(0.133)
+                            hoverBg: nb.aTint(0.094)
+                            activeBg: nb.aTint(0.157)
+                            accentColor: nb.accentHi
+                            textColor: nb.fgMuted
                             pillRadius: 7
                             itemWidth: 24
                             itemHeight: 24
@@ -660,7 +676,7 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 14
-                            color: "#22A8C7E0"
+                            color: nb.aTint(0.133)
                         }
 
                         // Theme Mark 霜
@@ -668,13 +684,13 @@ Item {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: nThemeMa.containsMouse ? "#7aa2c4" : "transparent"
+                            color: nThemeMa.containsMouse ? nb.accentColor : "transparent"
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "霜"
-                                color: nThemeMa.containsMouse ? "#0f131a" : "#7aa2c4"
+                                text: nb.themeMark
+                                color: nThemeMa.containsMouse ? nb.fgOnAccent : nb.accentColor
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -700,7 +716,7 @@ Item {
                             Layout.preferredWidth: nBellRow.implicitWidth + 16
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: hasUnread ? "#7aa2c4" : (nBellMa.containsMouse ? "#20A8C7E0" : "#10A8C7E0")
+                            color: hasUnread ? nb.accentColor : (nBellMa.containsMouse ? nb.aTint(0.125) : nb.aTint(0.063))
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             Row {
@@ -711,7 +727,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: nb.dndActive ? "󰂛" : (nb.noPopupsActive ? "󰂟" : (nb.unreadCount > 0 ? "󱅫" : "󰂚"))
-                                    color: nBell.hasUnread ? "#0f131a" : (nb.dndActive ? "#5e6d80" : "#cfd9e5")
+                                    color: nBell.hasUnread ? nb.fgOnAccent : (nb.dndActive ? nb.fgDim : nb.fgMuted)
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -720,7 +736,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: nBell.hasUnread
                                     text: String(nb.unreadCount)
-                                    color: "#0f131a"
+                                    color: nb.fgOnAccent
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                     font.bold: true

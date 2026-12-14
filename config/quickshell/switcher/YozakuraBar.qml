@@ -37,6 +37,22 @@ Item {
     signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
     signal widgetHoverExit()
 
+
+    property color accentColor: "#dfa3b7"
+    property color accentHi: "#f5eef2"
+    property color fgOnAccent: "#0e0b10"
+    property color surfaceBg: "#0e0b10"
+    property color tonalBg: "#1a141e"
+    property color fgPrimary: "#f5eef2"
+    property color fgMuted: "#cfb9c6"
+    property color fgDim: "#8e7684"
+    property string themeMark: "桜"
+
+    function aTint(alpha) { return Qt.rgba(yz.accentColor.r, yz.accentColor.g, yz.accentColor.b, alpha); }
+    function hiTint(alpha) { return Qt.rgba(yz.accentHi.r, yz.accentHi.g, yz.accentHi.b, alpha); }
+    function fgTint(alpha) { return Qt.rgba(yz.fgPrimary.r, yz.fgPrimary.g, yz.fgPrimary.b, alpha); }
+    function bgTint(alpha) { return Qt.rgba(yz.surfaceBg.r, yz.surfaceBg.g, yz.surfaceBg.b, alpha); }
+
     property bool barVisible: true
 
     PwObjectTracker {
@@ -247,9 +263,9 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: 18
-                    color: "#E20E0B10"
+                    color: yz.bgTint(0.886)
                     border.width: 1
-                    border.color: "#2ADFA3B7"
+                    border.color: yz.aTint(0.165)
 
                     // LEFT: Blossom Orb Launcher + Workspace Badge + Open App Icons
                     RowLayout {
@@ -263,15 +279,15 @@ Item {
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 26
                             radius: 13
-                            color: yzLaunchMa.containsMouse ? "#dfa3b7" : "#22DFA3B7"
+                            color: yzLaunchMa.containsMouse ? yz.accentColor : yz.aTint(0.133)
                             border.width: 1
-                            border.color: yzLaunchMa.containsMouse ? "#f5eef2" : "#38DFA3B7"
+                            border.color: yzLaunchMa.containsMouse ? yz.fgPrimary : yz.aTint(0.22)
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "桜"
-                                color: yzLaunchMa.containsMouse ? "#0e0b10" : "#dfa3b7"
+                                text: yz.themeMark
+                                color: yzLaunchMa.containsMouse ? yz.fgOnAccent : yz.accentColor
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -296,15 +312,15 @@ Item {
                             Layout.preferredWidth: yzWsTxt.implicitWidth + 14
                             Layout.preferredHeight: 22
                             radius: 11
-                            color: "#16DFA3B7"
+                            color: yz.aTint(0.086)
                             border.width: 1
-                            border.color: "#24DFA3B7"
+                            border.color: yz.aTint(0.141)
 
                             Text {
                                 id: yzWsTxt
                                 anchors.centerIn: parent
                                 text: "0" + String(yz.activeWorkspaceId())
-                                color: "#dfa3b7"
+                                color: yz.accentColor
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                                 font.bold: true
@@ -326,7 +342,7 @@ Item {
                             visible: Hyprland.toplevels.values.length > 0
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 14
-                            color: "#24DFA3B7"
+                            color: yz.aTint(0.141)
                         }
 
                         // Open App Icons with Rose-Petal Underline
@@ -348,7 +364,7 @@ Item {
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: 13
-                                    color: yzApp.focused ? "#22DFA3B7" : (yzAppMa.containsMouse ? "#14FFFFFF" : "transparent")
+                                    color: yzApp.focused ? yz.aTint(0.133) : (yzAppMa.containsMouse ? "#14FFFFFF" : "transparent")
                                     Behavior on color { ColorAnimation { duration: 130 } }
 
                                     IconImage {
@@ -368,7 +384,7 @@ Item {
                                         width: yzApp.focused ? 10 : 0
                                         height: 2
                                         radius: 1
-                                        color: "#dfa3b7"
+                                        color: yz.accentColor
                                         Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
                                     }
 
@@ -395,9 +411,9 @@ Item {
                         height: 26
                         width: yzCenterRow.implicitWidth + 26
                         radius: 13
-                        color: yzCenterMa.containsMouse ? "#24DFA3B7" : "#14DFA3B7"
+                        color: yzCenterMa.containsMouse ? yz.aTint(0.141) : yz.aTint(0.078)
                         border.width: 1
-                        border.color: yzCenterMa.containsMouse ? "#66DFA3B7" : "#26DFA3B7"
+                        border.color: yzCenterMa.containsMouse ? yz.aTint(0.4) : yz.aTint(0.149)
                         Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
                         Behavior on color { ColorAnimation { duration: 140 } }
 
@@ -409,7 +425,7 @@ Item {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: yz.formatTime()
-                                color: "#f5eef2"
+                                color: yz.fgPrimary
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                                 font.bold: true
@@ -418,7 +434,7 @@ Item {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "◇"
-                                color: "#dfa3b7"
+                                color: yz.accentColor
                                 font.family: "Inter"
                                 font.pixelSize: 9
                             }
@@ -426,7 +442,7 @@ Item {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: yz.formatShortDate()
-                                color: "#a8929f"
+                                color: yz.fgMuted
                                 font.family: "Inter"
                                 font.pixelSize: 12
                             }
@@ -442,13 +458,13 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 1
                                     height: 11
-                                    color: "#36DFA3B7"
+                                    color: yz.aTint(0.212)
                                 }
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: (yzMediaRow.pl && yzMediaRow.pl.isPlaying) ? "♪" : "󰏤"
-                                    color: "#dfa3b7"
+                                    color: yz.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
@@ -457,7 +473,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.min(implicitWidth, 165)
                                     text: yzMediaRow.pl ? (yzMediaRow.pl.trackTitle || "") : ""
-                                    color: (yzMediaRow.pl && yzMediaRow.pl.isPlaying) ? "#f5eef2" : "#8e7684"
+                                    color: (yzMediaRow.pl && yzMediaRow.pl.isPlaying) ? yz.fgPrimary : yz.fgDim
                                     font.family: "Inter"
                                     font.pixelSize: 12
                                     elide: Text.ElideRight
@@ -519,7 +535,7 @@ Item {
                             Layout.preferredWidth: yzVolRow.implicitWidth + 14
                             Layout.preferredHeight: 24
                             radius: 12
-                            color: yzVolMa.containsMouse ? "#1FDFA3B7" : "transparent"
+                            color: yzVolMa.containsMouse ? yz.aTint(0.122) : "transparent"
 
                             Row {
                                 id: yzVolRow
@@ -529,7 +545,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: yz.volIcon()
-                                    color: yz.volMuted ? "#d97a8c" : "#dfa3b7"
+                                    color: yz.volMuted ? "#d97a8c" : yz.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -537,7 +553,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: yz.volMuted ? "MUTE" : (yz.volPct + "%")
-                                    color: yz.volMuted ? "#8e7684" : "#f5eef2"
+                                    color: yz.volMuted ? yz.fgDim : yz.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
@@ -570,12 +586,12 @@ Item {
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 24
                             radius: 12
-                            color: yzNetMa.containsMouse ? "#1FDFA3B7" : "transparent"
+                            color: yzNetMa.containsMouse ? yz.aTint(0.122) : "transparent"
 
                             Text {
                                 anchors.centerIn: parent
                                 text: yz.netInfo.icon
-                                color: yz.netInfo.connected ? "#dfa3b7" : "#6e5c67"
+                                color: yz.netInfo.connected ? yz.accentColor : yz.fgDim
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -607,7 +623,7 @@ Item {
                             Layout.preferredWidth: yzBatRow.implicitWidth + 12
                             Layout.preferredHeight: 24
                             radius: 12
-                            color: crit ? "#d97a8c" : (yzBatMa.containsMouse ? "#1FDFA3B7" : "transparent")
+                            color: crit ? "#d97a8c" : (yzBatMa.containsMouse ? yz.aTint(0.122) : "transparent")
 
                             Row {
                                 id: yzBatRow
@@ -617,7 +633,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: yz.batIcon()
-                                    color: yzBatPill.crit ? "#0e0b10" : (yz.batCharging ? "#95bfa4" : (yzBatPill.warn ? "#e3c296" : "#cfb9c6"))
+                                    color: yzBatPill.crit ? yz.fgOnAccent : (yz.batCharging ? "#95bfa4" : (yzBatPill.warn ? "#e3c296" : yz.fgMuted))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -625,7 +641,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: yz.batPct + "%"
-                                    color: yzBatPill.crit ? "#0e0b10" : (yz.batCharging ? "#95bfa4" : (yzBatPill.warn ? "#e3c296" : "#f5eef2"))
+                                    color: yzBatPill.crit ? yz.fgOnAccent : (yz.batCharging ? "#95bfa4" : (yzBatPill.warn ? "#e3c296" : yz.fgPrimary))
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
@@ -650,7 +666,7 @@ Item {
                             Layout.preferredWidth: visible ? (yzFocRow.implicitWidth + 16) : 0
                             Layout.preferredHeight: 24
                             radius: 12
-                            color: yz.focusRunning ? "#dfa3b7" : "#1FDFA3B7"
+                            color: yz.focusRunning ? yz.accentColor : yz.aTint(0.122)
 
                             Row {
                                 id: yzFocRow
@@ -659,14 +675,14 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "󰔟"
-                                    color: yz.focusRunning ? "#0e0b10" : "#dfa3b7"
+                                    color: yz.focusRunning ? yz.fgOnAccent : yz.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: yz.focusLabel
-                                    color: yz.focusRunning ? "#0e0b10" : "#f5eef2"
+                                    color: yz.focusRunning ? yz.fgOnAccent : yz.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                     font.bold: true
@@ -689,13 +705,13 @@ Item {
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 24
                             radius: 12
-                            color: yz.caffeineActive ? "#dfa3b7" : (yzCafMa.containsMouse ? "#1FDFA3B7" : "transparent")
+                            color: yz.caffeineActive ? yz.accentColor : (yzCafMa.containsMouse ? yz.aTint(0.122) : "transparent")
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: yz.caffeineActive ? "󰅶" : "󰛊"
-                                color: yz.caffeineActive ? "#0e0b10" : (yzCafMa.containsMouse ? "#f5eef2" : "#856e7b")
+                                color: yz.caffeineActive ? yz.fgOnAccent : (yzCafMa.containsMouse ? yz.fgPrimary : yz.fgDim)
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -711,11 +727,11 @@ Item {
 
                         // System Tray (background apps)
                         TrayStrip {
-                            dividerColor: "#26DFA3B7"
-                            hoverBg: "#1FDFA3B7"
-                            activeBg: "#2EDFA3B7"
-                            accentColor: "#f5eef2"
-                            textColor: "#f5eef2"
+                            dividerColor: yz.aTint(0.149)
+                            hoverBg: yz.aTint(0.122)
+                            activeBg: yz.aTint(0.18)
+                            accentColor: yz.fgPrimary
+                            textColor: yz.fgPrimary
                             pillRadius: 12
                             itemWidth: 24
                             itemHeight: 24
@@ -725,7 +741,7 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 14
-                            color: "#26DFA3B7"
+                            color: yz.aTint(0.149)
                         }
 
                         // Theme Mark 桜
@@ -733,13 +749,13 @@ Item {
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 24
                             radius: 12
-                            color: yzThemeMa.containsMouse ? "#dfa3b7" : "transparent"
+                            color: yzThemeMa.containsMouse ? yz.accentColor : "transparent"
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "桜"
-                                color: yzThemeMa.containsMouse ? "#0e0b10" : "#dfa3b7"
+                                text: yz.themeMark
+                                color: yzThemeMa.containsMouse ? yz.fgOnAccent : yz.accentColor
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -765,7 +781,7 @@ Item {
                             Layout.preferredWidth: yzBellRow.implicitWidth + 16
                             Layout.preferredHeight: 24
                             radius: 12
-                            color: hasUnread ? "#dfa3b7" : (yzBellMa.containsMouse ? "#24DFA3B7" : "#14DFA3B7")
+                            color: hasUnread ? yz.accentColor : (yzBellMa.containsMouse ? yz.aTint(0.141) : yz.aTint(0.078))
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             Row {
@@ -776,7 +792,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: yz.dndActive ? "󰂛" : (yz.noPopupsActive ? "󰂟" : (yz.unreadCount > 0 ? "󱅫" : "󰂚"))
-                                    color: yzBell.hasUnread ? "#0e0b10" : (yz.dndActive ? "#6e5c67" : "#f5eef2")
+                                    color: yzBell.hasUnread ? yz.fgOnAccent : (yz.dndActive ? yz.fgDim : yz.fgPrimary)
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -785,7 +801,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: yzBell.hasUnread
                                     text: String(yz.unreadCount)
-                                    color: "#0e0b10"
+                                    color: yz.fgOnAccent
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                     font.bold: true

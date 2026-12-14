@@ -37,6 +37,22 @@ Item {
     signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
     signal widgetHoverExit()
 
+
+    property color accentColor: "#f4c430"
+    property color accentHi: "#fde68a"
+    property color fgOnAccent: "#0b0a07"
+    property color surfaceBg: "#0b0a07"
+    property color tonalBg: "#17150f"
+    property color fgPrimary: "#f7f3e6"
+    property color fgMuted: "#c9c1ad"
+    property color fgDim: "#7d7664"
+    property string themeMark: "黄"
+
+    function aTint(alpha) { return Qt.rgba(sb.accentColor.r, sb.accentColor.g, sb.accentColor.b, alpha); }
+    function hiTint(alpha) { return Qt.rgba(sb.accentHi.r, sb.accentHi.g, sb.accentHi.b, alpha); }
+    function fgTint(alpha) { return Qt.rgba(sb.fgPrimary.r, sb.fgPrimary.g, sb.fgPrimary.b, alpha); }
+    function bgTint(alpha) { return Qt.rgba(sb.surfaceBg.r, sb.surfaceBg.g, sb.surfaceBg.b, alpha); }
+
     property bool barVisible: true
 
     PwObjectTracker {
@@ -282,9 +298,9 @@ Item {
                     topRightRadius: 0
                     bottomLeftRadius: 14
                     bottomRightRadius: 14
-                    color: "#F30B0A07"
+                    color: sb.bgTint(0.953)
                     border.width: 1
-                    border.color: "#1AF7F3E6"
+                    border.color: sb.fgTint(0.102)
                     clip: true
 
                     // Mask top border seam so tab sits flush with screen top edge
@@ -293,7 +309,7 @@ Item {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: 1
-                        color: "#F30B0A07"
+                        color: sb.bgTint(0.953)
                     }
 
                     Row {
@@ -309,15 +325,15 @@ Item {
                             width: 26
                             height: 23
                             radius: 7
-                            color: sLaunchMa.containsMouse ? "#f4c430" : "#1CF4C430"
+                            color: sLaunchMa.containsMouse ? sb.accentColor : sb.aTint(0.11)
                             border.width: 1
-                            border.color: sLaunchMa.containsMouse ? "#fde68a" : "#3CF4C430"
+                            border.color: sLaunchMa.containsMouse ? sb.accentHi : sb.aTint(0.235)
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "黄"
-                                color: sLaunchMa.containsMouse ? "#0b0a07" : "#f4c430"
+                                text: sb.themeMark
+                                color: sLaunchMa.containsMouse ? sb.fgOnAccent : sb.accentColor
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -342,7 +358,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 1
                             height: 13
-                            color: "#1AF7F3E6"
+                            color: sb.fgTint(0.102)
                         }
 
                         // Live Open App-Icon Taskbar (Left: focus · Mid: close · Right: fullscreen)
@@ -369,7 +385,7 @@ Item {
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: 7
-                                        color: sWin.focused ? "#20F4C430" : (sWinMa.containsMouse ? "#14F7F3E6" : "transparent")
+                                        color: sWin.focused ? sb.aTint(0.125) : (sWinMa.containsMouse ? sb.fgTint(0.078) : "transparent")
                                         Behavior on color { ColorAnimation { duration: 120 } }
 
                                         // Top-edge active saffron bar mirroring the docked crown
@@ -380,7 +396,7 @@ Item {
                                             width: sWin.focused ? 14 : 0
                                             height: 2
                                             radius: 1
-                                            color: "#f4c430"
+                                            color: sb.accentColor
                                             Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
                                         }
 
@@ -401,7 +417,7 @@ Item {
                                             anchors.verticalCenterOffset: sWin.focused ? 1 : 0
                                             visible: !sWinImg.visible
                                             text: sWin.fallbackChar
-                                            color: sWin.focused ? "#f4c430" : "#c9c1ad"
+                                            color: sWin.focused ? sb.accentColor : sb.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 11
                                             font.bold: true
@@ -440,9 +456,9 @@ Item {
                     topRightRadius: 0
                     bottomLeftRadius: 16
                     bottomRightRadius: 16
-                    color: "#F50B0A07"
+                    color: sb.bgTint(0.961)
                     border.width: 1
-                    border.color: sCenterCrown.mediaActive ? "#38F4C430" : "#1FF7F3E6"
+                    border.color: sCenterCrown.mediaActive ? sb.aTint(0.22) : sb.fgTint(0.122)
 
                     // Signature top-edge saffron gradient crown bar
                     Rectangle {
@@ -454,11 +470,11 @@ Item {
                         height: 2
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: "#00F4C430" }
-                            GradientStop { position: 0.25; color: "#CCF4C430" }
-                            GradientStop { position: 0.50; color: "#FFFDE68A" }
-                            GradientStop { position: 0.75; color: "#CCF4C430" }
-                            GradientStop { position: 1.0; color: "#00F4C430" }
+                            GradientStop { position: 0.0; color: sb.aTint(0.0) }
+                            GradientStop { position: 0.25; color: sb.aTint(0.8) }
+                            GradientStop { position: 0.50; color: sb.accentHi }
+                            GradientStop { position: 0.75; color: sb.aTint(0.8) }
+                            GradientStop { position: 1.0; color: sb.aTint(0.0) }
                         }
                     }
 
@@ -475,7 +491,7 @@ Item {
                             width: sClockRow.implicitWidth + 12
                             height: 24
                             radius: 8
-                            color: sClockMa.containsMouse ? "#1CF4C430" : "transparent"
+                            color: sClockMa.containsMouse ? sb.aTint(0.11) : "transparent"
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Row {
@@ -490,7 +506,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: sb.formatHour()
-                                        color: "#f7f3e6"
+                                        color: sb.fgPrimary
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         font.bold: true
@@ -498,7 +514,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: ":"
-                                        color: "#f4c430"
+                                        color: sb.accentColor
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         font.bold: true
@@ -506,7 +522,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: sb.formatMin()
-                                        color: "#f7f3e6"
+                                        color: sb.fgPrimary
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         font.bold: true
@@ -516,7 +532,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: sb.formatShortDate()
-                                    color: "#9a927e"
+                                    color: sb.fgDim
                                     font.family: "Inter"
                                     font.pixelSize: 11
                                 }
@@ -547,7 +563,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 1
                                 height: 14
-                                color: "#22F4C430"
+                                color: sb.aTint(0.133)
                             }
 
                             Rectangle {
@@ -556,9 +572,9 @@ Item {
                                 width: Math.min(188, sMediaContent.implicitWidth + 16)
                                 height: 24
                                 radius: 8
-                                color: sMediaMa.containsMouse ? "#24F4C430" : "#17150F"
+                                color: sMediaMa.containsMouse ? sb.aTint(0.141) : sb.tonalBg
                                 border.width: 1
-                                border.color: (sCenterCrown.pl && sCenterCrown.pl.isPlaying) ? "#3CF4C430" : "#18F7F3E6"
+                                border.color: (sCenterCrown.pl && sCenterCrown.pl.isPlaying) ? sb.aTint(0.235) : sb.fgTint(0.094)
                                 Behavior on color { ColorAnimation { duration: 130 } }
 
                                 Row {
@@ -571,14 +587,14 @@ Item {
                                         width: 5
                                         height: 5
                                         radius: 3
-                                        color: (sCenterCrown.pl && sCenterCrown.pl.isPlaying) ? "#f4c430" : "#7d7664"
+                                        color: (sCenterCrown.pl && sCenterCrown.pl.isPlaying) ? sb.accentColor : sb.fgDim
                                     }
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: Math.min(implicitWidth, 158)
                                         text: sCenterCrown.mediaActive ? (sCenterCrown.pl.trackTitle || "") : ""
-                                        color: (sCenterCrown.pl && sCenterCrown.pl.isPlaying) ? "#f7f3e6" : "#a39b86"
+                                        color: (sCenterCrown.pl && sCenterCrown.pl.isPlaying) ? sb.fgPrimary : sb.fgMuted
                                         font.family: "Inter"
                                         font.pixelSize: 12
                                         elide: Text.ElideRight
@@ -620,9 +636,9 @@ Item {
                     topRightRadius: 0
                     bottomLeftRadius: 14
                     bottomRightRadius: 14
-                    color: "#F30B0A07"
+                    color: sb.bgTint(0.953)
                     border.width: 1
-                    border.color: "#1AF7F3E6"
+                    border.color: sb.fgTint(0.102)
 
                     // Mask top border seam so tab sits flush with screen top edge
                     Rectangle {
@@ -630,7 +646,7 @@ Item {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: 1
-                        color: "#F30B0A07"
+                        color: sb.bgTint(0.953)
                     }
 
                     RowLayout {
@@ -643,9 +659,9 @@ Item {
                             Layout.preferredWidth: sClusterRow.implicitWidth + 6
                             Layout.preferredHeight: 24
                             radius: 8
-                            color: "#17150F"
+                            color: sb.tonalBg
                             border.width: 1
-                            border.color: "#14F7F3E6"
+                            border.color: sb.fgTint(0.078)
 
                             RowLayout {
                                 id: sClusterRow
@@ -658,7 +674,7 @@ Item {
                                     Layout.preferredWidth: sVolRow.implicitWidth + 10
                                     Layout.preferredHeight: 20
                                     radius: 6
-                                    color: sVolMa.containsMouse ? "#24F4C430" : "transparent"
+                                    color: sVolMa.containsMouse ? sb.aTint(0.141) : "transparent"
 
                                     Row {
                                         id: sVolRow
@@ -668,7 +684,7 @@ Item {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: sb.volIcon()
-                                            color: sb.volMuted ? "#e06c5a" : (sVolMa.containsMouse ? "#f4c430" : "#c9c1ad")
+                                            color: sb.volMuted ? "#e06c5a" : (sVolMa.containsMouse ? sb.accentColor : sb.fgMuted)
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 13
                                         }
@@ -677,7 +693,7 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: !sb.volMuted
                                             text: sb.volPct + "%"
-                                            color: "#f7f3e6"
+                                            color: sb.fgPrimary
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 11
                                         }
@@ -710,12 +726,12 @@ Item {
                                     Layout.preferredWidth: 24
                                     Layout.preferredHeight: 20
                                     radius: 6
-                                    color: sNetMa.containsMouse ? "#24F4C430" : "transparent"
+                                    color: sNetMa.containsMouse ? sb.aTint(0.141) : "transparent"
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: sb.netInfo.icon
-                                        color: sb.netInfo.connected ? (sNetMa.containsMouse ? "#f4c430" : "#c9c1ad") : "#665f4e"
+                                        color: sb.netInfo.connected ? (sNetMa.containsMouse ? sb.accentColor : sb.fgMuted) : sb.fgDim
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                     }
@@ -747,7 +763,7 @@ Item {
                                     Layout.preferredWidth: sBatRow.implicitWidth + 10
                                     Layout.preferredHeight: 20
                                     radius: 6
-                                    color: crit ? "#e06c5a" : (sBatMa.containsMouse ? "#24F4C430" : "transparent")
+                                    color: crit ? "#e06c5a" : (sBatMa.containsMouse ? sb.aTint(0.141) : "transparent")
 
                                     Row {
                                         id: sBatRow
@@ -757,7 +773,7 @@ Item {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: sb.batIcon()
-                                            color: sBatPill.crit ? "#0b0a07" : (sb.batCharging ? "#f4c430" : (sBatPill.warn ? "#fde68a" : "#c9c1ad"))
+                                            color: sBatPill.crit ? sb.fgOnAccent : (sb.batCharging ? sb.accentColor : (sBatPill.warn ? sb.accentHi : sb.fgMuted))
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 13
                                         }
@@ -765,7 +781,7 @@ Item {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: sb.batPct + "%"
-                                            color: sBatPill.crit ? "#0b0a07" : (sb.batCharging ? "#fde68a" : (sBatPill.warn ? "#fde68a" : "#f7f3e6"))
+                                            color: sBatPill.crit ? sb.fgOnAccent : (sb.batCharging ? sb.accentHi : (sBatPill.warn ? sb.accentHi : sb.fgPrimary))
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 11
                                         }
@@ -792,7 +808,7 @@ Item {
                             Layout.preferredWidth: visible ? (sFocRow.implicitWidth + 14) : 0
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: sb.focusRunning ? "#f4c430" : "#1CF4C430"
+                            color: sb.focusRunning ? sb.accentColor : sb.aTint(0.11)
 
                             Row {
                                 id: sFocRow
@@ -801,14 +817,14 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "󰔟"
-                                    color: sb.focusRunning ? "#0b0a07" : "#fde68a"
+                                    color: sb.focusRunning ? sb.fgOnAccent : sb.accentHi
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: sb.focusLabel
-                                    color: sb.focusRunning ? "#0b0a07" : "#f7f3e6"
+                                    color: sb.focusRunning ? sb.fgOnAccent : sb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                     font.bold: true
@@ -831,13 +847,13 @@ Item {
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: sb.caffeineActive ? "#24F4C430" : (sCafMa.containsMouse ? "#1AF4C430" : "transparent")
+                            color: sb.caffeineActive ? sb.aTint(0.141) : (sCafMa.containsMouse ? sb.aTint(0.102) : "transparent")
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: sb.caffeineActive ? "󰅶" : "󰛊"
-                                color: sb.caffeineActive ? "#f4c430" : (sCafMa.containsMouse ? "#f7f3e6" : "#7d7664")
+                                color: sb.caffeineActive ? sb.accentColor : (sCafMa.containsMouse ? sb.fgPrimary : sb.fgDim)
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                             }
@@ -853,11 +869,11 @@ Item {
 
                         // System Tray (background apps)
                         TrayStrip {
-                            dividerColor: "#1AF7F3E6"
-                            hoverBg: "#1CF4C430"
-                            activeBg: "#2EF4C430"
-                            accentColor: "#f4c430"
-                            textColor: "#f7f3e6"
+                            dividerColor: sb.fgTint(0.102)
+                            hoverBg: sb.aTint(0.11)
+                            activeBg: sb.aTint(0.18)
+                            accentColor: sb.accentColor
+                            textColor: sb.fgPrimary
                             pillRadius: 7
                             itemWidth: 24
                             itemHeight: 24
@@ -867,7 +883,7 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: 13
-                            color: "#1AF7F3E6"
+                            color: sb.fgTint(0.102)
                         }
 
                         // Theme Mark 黄
@@ -875,13 +891,13 @@ Item {
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: sThemeMa.containsMouse ? "#f4c430" : "transparent"
+                            color: sThemeMa.containsMouse ? sb.accentColor : "transparent"
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "黄"
-                                color: sThemeMa.containsMouse ? "#0b0a07" : "#f4c430"
+                                text: sb.themeMark
+                                color: sThemeMa.containsMouse ? sb.fgOnAccent : sb.accentColor
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -907,7 +923,7 @@ Item {
                             Layout.preferredWidth: sBellRow.implicitWidth + 14
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: hasUnread ? "#f4c430" : (sBellMa.containsMouse ? "#20F4C430" : "#17150F")
+                            color: hasUnread ? sb.accentColor : (sBellMa.containsMouse ? sb.aTint(0.125) : sb.tonalBg)
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Row {
@@ -918,7 +934,7 @@ Item {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: sb.dndActive ? "󰂛" : (sb.noPopupsActive ? "󰂟" : (sb.unreadCount > 0 ? "󱅫" : "󰂚"))
-                                    color: sBell.hasUnread ? "#0b0a07" : (sb.dndActive ? "#665f4e" : "#f7f3e6")
+                                    color: sBell.hasUnread ? sb.fgOnAccent : (sb.dndActive ? sb.fgDim : sb.fgPrimary)
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -927,7 +943,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: sBell.hasUnread
                                     text: String(sb.unreadCount)
-                                    color: "#0b0a07"
+                                    color: sb.fgOnAccent
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 11
                                     font.bold: true

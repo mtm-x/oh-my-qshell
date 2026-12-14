@@ -145,7 +145,11 @@ apply_theme() {
     link_if_exists "$tdir/hypr-theme.lua"      "$HOME/.config/hypr/theme.lua"
     link_if_exists "$tdir/wlogout-layout"      "$HOME/.config/wlogout/layout_custom"
     link_if_exists "$tdir/wlogout-style.css"   "$HOME/.config/wlogout/style_custom.css"
-    link_if_exists "$tdir/hyprlock.conf"       "$HOME/.config/hypr/hyprlock.conf"
+    if [[ -x "$HOME/.config/personal_scripts/lock-apply.sh" ]]; then
+        "$HOME/.config/personal_scripts/lock-apply.sh" --sync "$id"
+    else
+        link_if_exists "$tdir/hyprlock.conf"   "$HOME/.config/hypr/hyprlock.conf"
+    fi
     link_if_exists "$tdir/kitty-theme.conf"    "$HOME/.config/kitty/theme.conf"
     link_if_exists "$tdir/fastfetch.jsonc"     "$HOME/.config/fastfetch/config.jsonc"
 
