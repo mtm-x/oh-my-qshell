@@ -275,13 +275,17 @@ Item {
                             delegate: Rectangle {
                                 id: pill
                                 readonly property bool active: index === pm.focusedIdx
-                                readonly property color fillCol: modelData.danger ? "#dc2626" : pm.accentColor
-                                readonly property color txtCol: modelData.danger ? "#f4f1ea" : pm.fgOnAccent
+                                readonly property color fillCol: modelData.danger ? Qt.rgba(0.86, 0.15, 0.15, 0.24) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.20)
+                                readonly property color edgeCol: modelData.danger ? Qt.rgba(0.94, 0.27, 0.27, 0.72) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.65)
+                                readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
+                                readonly property color txtCol: "#f4f1ea"
 
                                 width: active ? 148 : 58
                                 height: 58
                                 radius: 29
                                 color: active ? fillCol : "#12FFFFFF"
+                                border.width: 1
+                                border.color: active ? edgeCol : "#14FFFFFF"
                                 clip: true
 
                                 Behavior on width { NumberAnimation { duration: 210; easing.type: Easing.OutExpo } }
@@ -294,7 +298,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.icon
-                                        color: pill.active ? pill.txtCol : (modelData.danger ? "#ef4444" : "#d8d3ca")
+                                        color: pill.active ? pill.icoCol : (modelData.danger ? "#ef4444" : "#d8d3ca")
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 21
                                     }
@@ -354,15 +358,17 @@ Item {
                             delegate: Rectangle {
                                 id: bTile
                                 readonly property bool active: index === pm.focusedIdx
-                                readonly property color fillCol: modelData.danger ? "#dc2626" : pm.accentColor
-                                readonly property color txtCol: modelData.danger ? "#f4f1ea" : pm.fgOnAccent
+                                readonly property color fillCol: modelData.danger ? Qt.rgba(0.86, 0.15, 0.15, 0.24) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.20)
+                                readonly property color edgeCol: modelData.danger ? Qt.rgba(0.94, 0.27, 0.27, 0.72) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.65)
+                                readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
+                                readonly property color txtCol: "#f4f1ea"
 
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 radius: 16
                                 color: active ? fillCol : "#0FFFFFFF"
                                 border.width: 1
-                                border.color: active ? fillCol : "#14FFFFFF"
+                                border.color: active ? edgeCol : "#14FFFFFF"
                                 scale: active ? 1.02 : 1.0
 
                                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
@@ -374,8 +380,8 @@ Item {
                                     anchors.topMargin: 10
                                     anchors.rightMargin: 12
                                     text: modelData.keyLabel
-                                    color: bTile.active ? bTile.txtCol : "#5a5a64"
-                                    opacity: bTile.active ? 0.65 : 0.8
+                                    color: bTile.active ? bTile.icoCol : "#5a5a64"
+                                    opacity: bTile.active ? 0.9 : 0.8
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 10
                                     font.bold: true
@@ -388,7 +394,7 @@ Item {
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: modelData.icon
-                                        color: bTile.active ? bTile.txtCol : (modelData.danger ? "#ef4444" : "#e4e0d8")
+                                        color: bTile.active ? bTile.icoCol : (modelData.danger ? "#ef4444" : "#e4e0d8")
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 28
                                     }
@@ -447,13 +453,17 @@ Item {
                             delegate: Rectangle {
                                 id: rRow
                                 readonly property bool active: index === pm.focusedIdx
-                                readonly property color fillCol: modelData.danger ? "#dc2626" : pm.accentColor
-                                readonly property color txtCol: modelData.danger ? "#f4f1ea" : pm.fgOnAccent
+                                readonly property color fillCol: modelData.danger ? Qt.rgba(0.86, 0.15, 0.15, 0.24) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.20)
+                                readonly property color edgeCol: modelData.danger ? Qt.rgba(0.94, 0.27, 0.27, 0.72) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.65)
+                                readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
+                                readonly property color txtCol: "#f4f1ea"
 
                                 width: parent.width
                                 height: 50
                                 radius: 13
                                 color: active ? fillCol : "#0BFFFFFF"
+                                border.width: 1
+                                border.color: active ? edgeCol : "transparent"
 
                                 Behavior on color { ColorAnimation { duration: 140 } }
 
@@ -465,7 +475,7 @@ Item {
 
                                     Text {
                                         text: modelData.icon
-                                        color: rRow.active ? rRow.txtCol : (modelData.danger ? "#ef4444" : "#d8d3ca")
+                                        color: rRow.active ? rRow.icoCol : (modelData.danger ? "#ef4444" : "#d8d3ca")
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 19
                                     }
@@ -481,8 +491,8 @@ Item {
 
                                     Text {
                                         text: modelData.keyLabel
-                                        color: rRow.active ? rRow.txtCol : "#68666e"
-                                        opacity: rRow.active ? 0.7 : 0.9
+                                        color: rRow.active ? rRow.icoCol : "#68666e"
+                                        opacity: rRow.active ? 0.9 : 0.9
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 11
                                         font.bold: true
@@ -575,8 +585,9 @@ Item {
                             id: radNode
                             readonly property bool active: index === pm.focusedIdx
                             readonly property real angleRad: (-Math.PI / 2.0) + (index * Math.PI / 3.0)
-                            readonly property color fillCol: modelData.danger ? "#dc2626" : pm.accentColor
-                            readonly property color txtCol: modelData.danger ? "#f4f1ea" : pm.fgOnAccent
+                            readonly property color fillCol: modelData.danger ? Qt.rgba(0.86, 0.15, 0.15, 0.28) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.22)
+                            readonly property color edgeCol: modelData.danger ? Qt.rgba(0.94, 0.27, 0.27, 0.78) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.72)
+                            readonly property color txtCol: modelData.danger ? "#f87171" : pm.accentColor
 
                             width: active ? 68 : 58
                             height: active ? 68 : 58
@@ -585,7 +596,7 @@ Item {
                             y: Math.round((radialHub.height / 2) + Math.sin(angleRad) * 128 - (height / 2))
                             color: active ? fillCol : pm.bgColor
                             border.width: 1
-                            border.color: active ? fillCol : pm.borderColor
+                            border.color: active ? edgeCol : pm.borderColor
 
                             Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
                             Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
@@ -697,15 +708,17 @@ Item {
                                 delegate: Rectangle {
                                     id: spRow
                                     readonly property bool active: index === pm.focusedIdx
-                                    readonly property color fillCol: modelData.danger ? "#dc2626" : pm.accentColor
-                                    readonly property color txtCol: modelData.danger ? "#f4f1ea" : pm.fgOnAccent
+                                    readonly property color fillCol: modelData.danger ? Qt.rgba(0.86, 0.15, 0.15, 0.24) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.20)
+                                    readonly property color edgeCol: modelData.danger ? Qt.rgba(0.94, 0.27, 0.27, 0.72) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.65)
+                                    readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
+                                    readonly property color txtCol: "#f4f1ea"
 
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     radius: Math.max(pm.panelRadius - 4, 8)
                                     color: active ? fillCol : "#0FFFFFFF"
                                     border.width: 1
-                                    border.color: active ? fillCol : "#12FFFFFF"
+                                    border.color: active ? edgeCol : "#12FFFFFF"
                                     Behavior on color { ColorAnimation { duration: 130 } }
 
                                     RowLayout {
@@ -716,7 +729,7 @@ Item {
 
                                         Text {
                                             text: modelData.icon
-                                            color: spRow.active ? spRow.txtCol : (modelData.danger ? "#ef4444" : "#d8d3ca")
+                                            color: spRow.active ? spRow.icoCol : (modelData.danger ? "#ef4444" : "#d8d3ca")
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 17
                                         }
@@ -739,7 +752,7 @@ Item {
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: modelData.keyLabel
-                                                color: spRow.active ? spRow.txtCol : "#8a857d"
+                                                color: spRow.active ? spRow.icoCol : "#8a857d"
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 10
                                                 font.bold: true

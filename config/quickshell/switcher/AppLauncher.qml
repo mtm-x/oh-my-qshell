@@ -990,12 +990,14 @@ Item {
                                         Layout.preferredHeight: 26
                                         Layout.preferredWidth: mCalcTxt.implicitWidth + 16
                                         radius: 13
-                                        color: lp.accentColor
+                                        color: lp.aTint(0.18)
+                                        border.width: 1
+                                        border.color: lp.aTint(0.56)
                                         Text {
                                             id: mCalcTxt
                                             anchors.centerIn: parent
                                             text: "= " + lp.calcResult
-                                            color: lp.fgOnAccent
+                                            color: lp.fgPrimary
                                             font.family: lp.monoFont
                                             font.pixelSize: 12
                                             font.weight: Font.DemiBold
@@ -1081,7 +1083,9 @@ Item {
                                             anchors.fill: parent
                                             anchors.margins: 4
                                             radius: 13
-                                            color: isSel ? lp.accentColor : (mgMa.containsMouse ? "#14FFFFFF" : "transparent")
+                                            color: isSel ? lp.aTint(0.20) : (mgMa.containsMouse ? "#14FFFFFF" : "transparent")
+                                            border.width: isSel ? 1 : 0
+                                            border.color: lp.aTint(0.58)
                                             Behavior on color { ColorAnimation { duration: 90 } }
 
                                             RowLayout {
@@ -1103,7 +1107,7 @@ Item {
                                                         anchors.centerIn: parent
                                                         visible: modelData.iconUrl === ""
                                                         text: modelData.glyph || modelData.initial || "A"
-                                                        color: isSel ? lp.fgOnAccent : lp.fgMuted
+                                                        color: isSel ? lp.accentColor : lp.fgMuted
                                                         font.family: modelData.glyph ? lp.iconFont : lp.uiFont
                                                         font.pixelSize: 13
                                                         font.weight: Font.DemiBold
@@ -1113,7 +1117,7 @@ Item {
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: modelData.name || ""
-                                                    color: isSel ? lp.fgOnAccent : lp.fgPrimary
+                                                    color: lp.fgPrimary
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 13
                                                     font.weight: isSel ? Font.DemiBold : Font.Normal
@@ -1278,9 +1282,9 @@ Item {
                                                 anchors.fill: parent
                                                 anchors.margins: 4
                                                 radius: 12
-                                                color: isSel ? lp.accentColor : (kMa.containsMouse ? lp.aTint(0.094) : lp.tonalBg)
+                                                color: isSel ? lp.aTint(0.20) : (kMa.containsMouse ? lp.aTint(0.094) : lp.tonalBg)
                                                 border.width: 1
-                                                border.color: isSel ? lp.accentHi : lp.aTint(0.078)
+                                                border.color: isSel ? lp.aTint(0.62) : lp.aTint(0.078)
                                                 Behavior on color { ColorAnimation { duration: 100 } }
 
                                                 RowLayout {
@@ -1302,7 +1306,7 @@ Item {
                                                             anchors.centerIn: parent
                                                             visible: modelData.iconUrl === ""
                                                             text: modelData.glyph || modelData.initial || "A"
-                                                            color: isSel ? lp.fgOnAccent : lp.accentHi
+                                                            color: isSel ? lp.accentColor : lp.accentHi
                                                             font.family: modelData.glyph ? lp.iconFont : lp.uiFont
                                                             font.pixelSize: 13
                                                             font.weight: Font.DemiBold
@@ -1312,7 +1316,7 @@ Item {
                                                     Text {
                                                         Layout.fillWidth: true
                                                         text: modelData.name || ""
-                                                        color: isSel ? lp.fgOnAccent : lp.fgPrimary
+                                                        color: lp.fgPrimary
                                                         font.family: lp.uiFont
                                                         font.pixelSize: 13
                                                         font.weight: isSel ? Font.DemiBold : Font.Normal
@@ -1372,15 +1376,15 @@ Item {
                                                 height: 26
                                                 width: kModeLbl.implicitWidth + 18
                                                 radius: 13
-                                                color: act ? lp.accentColor : lp.tonalTint(0.722)
+                                                color: act ? lp.aTint(0.24) : lp.tonalTint(0.722)
                                                 border.width: 1
-                                                border.color: act ? lp.accentHi : lp.aTint(0.149)
+                                                border.color: act ? lp.aTint(0.68) : lp.aTint(0.149)
 
                                                 Text {
                                                     id: kModeLbl
                                                     anchors.centerIn: parent
                                                     text: modelData.label
-                                                    color: act ? lp.fgOnAccent : lp.fgMuted
+                                                    color: act ? lp.fgPrimary : lp.fgMuted
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 11
                                                     font.weight: act ? Font.DemiBold : Font.Medium
@@ -1545,7 +1549,9 @@ Item {
                                         width: nordList.width - (nordList.contentHeight > nordList.height + 1 ? 10 : 0)
                                         height: 44
                                         radius: 10
-                                        color: isSel ? lp.accentColor : (nMa.containsMouse ? lp.aTint(0.071) : "transparent")
+                                        color: isSel ? lp.aTint(0.20) : (nMa.containsMouse ? lp.aTint(0.071) : "transparent")
+                                        border.width: isSel ? 1 : 0
+                                        border.color: lp.aTint(0.58)
                                         Behavior on color { ColorAnimation { duration: 90 } }
 
                                         RowLayout {
@@ -1567,7 +1573,7 @@ Item {
                                                     anchors.centerIn: parent
                                                     visible: modelData.iconUrl === ""
                                                     text: modelData.glyph || modelData.initial || "A"
-                                                    color: isSel ? lp.fgOnAccent : lp.accentColor
+                                                    color: lp.accentColor
                                                     font.family: modelData.glyph ? lp.iconFont : lp.uiFont
                                                     font.pixelSize: 12
                                                     font.weight: Font.DemiBold
@@ -1577,7 +1583,7 @@ Item {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: modelData.name || ""
-                                                color: isSel ? lp.fgOnAccent : lp.fgMuted
+                                                color: isSel ? lp.fgPrimary : lp.fgMuted
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 13
                                                 font.weight: isSel ? Font.DemiBold : Font.Normal
@@ -1984,12 +1990,14 @@ Item {
                                         width: 28
                                         height: 28
                                         radius: 6
-                                        color: lp.accentColor
+                                        color: lp.aTint(0.18)
+                                        border.width: 1
+                                        border.color: lp.aTint(0.56)
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: lp.themeMark
-                                            color: lp.fgOnAccent
+                                            color: lp.accentColor
                                             font.family: "Noto Sans CJK JP"
                                             font.pixelSize: 13
                                             font.bold: true
@@ -2170,7 +2178,9 @@ Item {
                                                 Layout.fillWidth: true
                                                 Layout.preferredHeight: 34
                                                 radius: 6
-                                                color: terraLaunchBtnMa.containsMouse ? lp.accentColor : lp.accentColor
+                                                color: lp.aTint(terraLaunchBtnMa.containsMouse ? 0.28 : 0.18)
+                                                border.width: 1
+                                                border.color: lp.aTint(terraLaunchBtnMa.containsMouse ? 0.78 : 0.58)
                                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                                 Row {
@@ -2180,7 +2190,7 @@ Item {
                                                     Text {
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: "LAUNCH"
-                                                        color: lp.fgOnAccent
+                                                        color: lp.fgPrimary
                                                         font.family: "IBM Plex Sans"
                                                         font.pixelSize: 11
                                                         font.bold: true
@@ -2190,7 +2200,7 @@ Item {
                                                     Text {
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: "↵"
-                                                        color: lp.fgOnAccent
+                                                        color: lp.accentColor
                                                         font.family: lp.monoFont
                                                         font.pixelSize: 12
                                                         font.bold: true
@@ -2710,12 +2720,14 @@ Item {
                                                 Layout.preferredWidth: 26
                                                 Layout.preferredHeight: 26
                                                 radius: 8
-                                                color: lp.accentColor
+                                                color: lp.aTint(0.18)
+                                                border.width: 1
+                                                border.color: lp.aTint(0.56)
 
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: lp.themeMark
-                                                    color: lp.fgOnAccent
+                                                    color: lp.accentColor
                                                     font.family: "Noto Sans CJK JP"
                                                     font.pixelSize: 13
                                                     font.bold: true
@@ -2802,7 +2814,9 @@ Item {
                                             width: sModeTray.segW
                                             height: parent.height - 6
                                             radius: 9
-                                            color: lp.accentColor
+                                            color: lp.aTint(0.20)
+                                            border.width: 1
+                                            border.color: lp.aTint(0.58)
                                             Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
                                         }
 
@@ -2823,7 +2837,7 @@ Item {
                                                     Text {
                                                         anchors.centerIn: parent
                                                         text: modelData.label
-                                                        color: isCur ? lp.fgOnAccent : lp.fgMuted
+                                                        color: isCur ? lp.fgPrimary : lp.fgMuted
                                                         font.family: lp.uiFont
                                                         font.pixelSize: 12
                                                         font.weight: isCur ? Font.DemiBold : Font.Medium

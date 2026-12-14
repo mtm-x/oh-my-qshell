@@ -403,17 +403,19 @@ Item {
                                     Layout.preferredWidth: catTxt.implicitWidth + 22
                                     Layout.preferredHeight: 28
                                     radius: 8
-                                    color: active ? kb.accentColor : (catMa.containsMouse ? "#16FFFFFF" : "#0BFFFFFF")
+                                    color: active ? Qt.rgba(kb.accentColor.r, kb.accentColor.g, kb.accentColor.b, catMa.containsMouse ? 0.24 : 0.17) : (catMa.containsMouse ? "#16FFFFFF" : "#0BFFFFFF")
+                                    border.width: 1
+                                    border.color: active ? Qt.rgba(kb.accentColor.r, kb.accentColor.g, kb.accentColor.b, 0.56) : "#14FFFFFF"
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Text {
                                         id: catTxt
                                         anchors.centerIn: parent
                                         text: modelData
-                                        color: parent.active ? kb.fgOnAccent : "#a8a49c"
+                                        color: parent.active ? "#f4f1ea" : "#a8a49c"
                                         font.family: kb.uiFont
                                         font.pixelSize: 12
-                                        font.bold: parent.active
+                                        font.weight: parent.active ? Font.DemiBold : Font.Medium
                                     }
 
                                     MouseArea {
