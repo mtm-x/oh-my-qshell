@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Hyprlock Layout Preset Generator & Switcher (Hyprlock v0.9.7+)
 # Applies either the active theme's native hyprlock.conf ("auto") or one of
-# 8 bespoke dark-native OLED lockscreen architectures pigmented to the active theme.
+# 8 disciplined dark-native OLED lockscreen architectures pigmented to the active theme.
 #
 # Presets:
-#   auto     — Theme's native hyprlock.conf
-#   poster   — Crisp live wallpaper + monumental Anurati editorial day poster + bottom scrim
-#   curtain  — 50/50 split: live wallpaper left + full-height obsidian studio panel right
-#   folio    — Centered obsidian gallery card with framed wallpaper artwork + Georgia serif clock
-#   kanji    — Monumental theme kanji watermark + 90-deg vertical date spine & accent rule
-#   brutal   — Oversized Alfa Slab One Swiss poster typography + sharp diagonal bottom-right input
-#   cinema   — Unobstructed widescreen live wallpaper framed by top & bottom obsidian letterbox bars
-#   vinyl    — Centered circular live wallpaper orb + refined light sans clock & glass pill
-#   terminal — Pure OLED sharp-framed auth console with mono clock & > prompt
+#   auto      — Theme's native hyprlock.conf
+#   horizon   — Unobstructed live wallpaper + quiet bottom-left IBM Plex Light type & glass pill
+#   atelier   — 68/32 split: live wallpaper left + right-aligned obsidian studio column
+#   gallery   — Centered obsidian folio with true 4:5 cropped live wallpaper print + Georgia serif
+#   monument  — Monumental 190px IBM Plex Light centerpiece over dimmed wallpaper + floating pill
+#   editorial — Georgia serif top-left + diagonal bottom-right passphrase across calm negative space
+#   medallion — True 1:1 circular live wallpaper disc + light editorial clock & pill
+#   sumi      — Japanese washi layout: quiet right kanji seal + strict left-aligned mono stack
+#   monolith  — Centered dark-native obsidian glass monolith card on deep OLED canvas
 #
 # Usage:
 #   lock-apply.sh <style-id> [theme-id]
@@ -28,7 +28,11 @@ GEN_CONF="$THEMES_DIR/hyprlock_generated.conf"
 TARGET_LINK="$HOME/.config/hypr/hyprlock.conf"
 WALL_LINK="$HOME/.config/hypr/current_wallpaper"
 
-VALID_STYLES=(auto poster curtain folio kanji brutal cinema vinyl terminal)
+ART_SQUARE="$THEMES_DIR/lock_art_square.jpg"
+ART_PORTRAIT="$THEMES_DIR/lock_art_portrait.jpg"
+ART_STAMP="$THEMES_DIR/.lock_art_src"
+
+VALID_STYLES=(auto horizon atelier gallery monument editorial medallion sumi monolith)
 
 is_valid_style() {
     local s="$1" item
@@ -68,78 +72,99 @@ get_wall_path() {
     fi
 }
 
+# Pre-crop live wallpaper into true 1:1 (640x640) and 4:5 (520x650) crops so
+# Hyprlock's `image` widget never stretches/overflows 16:9 wallpapers.
+ensure_cropped_art() {
+    [[ -f "$WALL_LINK" ]] || return 0
+    command -v magick >/dev/null 2>&1 || return 0
+
+    local real_wall prev=""
+    real_wall="$(realpath "$WALL_LINK" 2>/dev/null || echo "")"
+    [[ -n "$real_wall" && -f "$real_wall" ]] || return 0
+
+    [[ -f "$ART_STAMP" ]] && prev="$(tr -d '\r\n' < "$ART_STAMP")"
+    if [[ "$prev" == "$real_wall" && -s "$ART_SQUARE" && -s "$ART_PORTRAIT" ]]; then
+        return 0
+    fi
+
+    mkdir -p "$THEMES_DIR"
+    magick "$real_wall" -auto-orient -gravity center -resize 640x640^ -extent 640x640 -quality 90 "$ART_SQUARE" 2>/dev/null || true
+    magick "$real_wall" -auto-orient -gravity center -resize 520x650^ -extent 520x650 -quality 90 "$ART_PORTRAIT" 2>/dev/null || true
+    printf '%s\n' "$real_wall" > "$ART_STAMP"
+}
+
 load_palette() {
     local tid="$1"
     case "$tid" in
         monolith)
             P_NAME="Monolith"; P_JP="零"
-            P_BG_RGB="9, 9, 11";       P_TONAL_RGB="20, 20, 24"
+            P_BG_RGB="9, 9, 11";       P_TONAL_RGB="22, 22, 27"
             P_ACCENT_HEX="f4f1ea";     P_ACCENT_RGB="244, 241, 234"
-            P_ALT_RGB="168, 164, 156"
-            P_FG_RGB="244, 241, 234";  P_MUTED_RGB="182, 178, 170"; P_DIM_HEX="7a766e"; P_DIM_RGB="122, 118, 110"
+            P_ALT_RGB="182, 178, 170"
+            P_FG_RGB="244, 241, 234";  P_MUTED_RGB="176, 172, 164"; P_DIM_HEX="88847c"; P_DIM_RGB="136, 132, 124"
             P_FAIL_HEX="dc2626";       P_FAIL_RGB="220, 38, 38"
             P_ROUND="12"
             ;;
         kintsugi)
             P_NAME="Velvet"; P_JP="紫"
-            P_BG_RGB="11, 11, 15";     P_TONAL_RGB="20, 20, 28"
+            P_BG_RGB="11, 11, 15";     P_TONAL_RGB="22, 22, 31"
             P_ACCENT_HEX="9a8ec2";     P_ACCENT_RGB="154, 142, 194"
-            P_ALT_RGB="192, 184, 216"
-            P_FG_RGB="235, 233, 242";  P_MUTED_RGB="192, 184, 216"; P_DIM_HEX="7b788a"; P_DIM_RGB="123, 120, 138"
+            P_ALT_RGB="198, 191, 222"
+            P_FG_RGB="235, 233, 242";  P_MUTED_RGB="184, 178, 206"; P_DIM_HEX="898599"; P_DIM_RGB="137, 133, 153"
             P_FAIL_HEX="d9778b";       P_FAIL_RGB="217, 119, 139"
             P_ROUND="14"
             ;;
         nordic)
             P_NAME="Nordic"; P_JP="霜"
-            P_BG_RGB="15, 19, 26";     P_TONAL_RGB="23, 32, 46"
+            P_BG_RGB="15, 19, 26";     P_TONAL_RGB="25, 34, 48"
             P_ACCENT_HEX="7aa2c4";     P_ACCENT_RGB="122, 162, 196"
-            P_ALT_RGB="168, 199, 224"
-            P_FG_RGB="229, 236, 244";  P_MUTED_RGB="207, 217, 229"; P_DIM_HEX="7b8a9c"; P_DIM_RGB="123, 138, 156"
+            P_ALT_RGB="174, 203, 226"
+            P_FG_RGB="229, 236, 244";  P_MUTED_RGB="186, 200, 214"; P_DIM_HEX="8696aa"; P_DIM_RGB="134, 150, 170"
             P_FAIL_HEX="d1777f";       P_FAIL_RGB="209, 119, 127"
             P_ROUND="12"
             ;;
         matcha)
             P_NAME="Matcha"; P_JP="茶"
-            P_BG_RGB="9, 12, 10";      P_TONAL_RGB="19, 27, 21"
+            P_BG_RGB="9, 12, 10";      P_TONAL_RGB="20, 29, 22"
             P_ACCENT_HEX="a3c962";     P_ACCENT_RGB="163, 201, 98"
             P_ALT_RGB="205, 224, 160"
-            P_FG_RGB="241, 239, 230";  P_MUTED_RGB="185, 192, 180"; P_DIM_HEX="6e786b"; P_DIM_RGB="110, 120, 107"
+            P_FG_RGB="241, 239, 230";  P_MUTED_RGB="182, 190, 176"; P_DIM_HEX="7f8a7c"; P_DIM_RGB="127, 138, 124"
             P_FAIL_HEX="e06c65";       P_FAIL_RGB="224, 108, 101"
             P_ROUND="14"
             ;;
         terracotta)
             P_NAME="Terracotta"; P_JP="陶"
-            P_BG_RGB="10, 8, 7";       P_TONAL_RGB="26, 20, 17"
+            P_BG_RGB="10, 8, 7";       P_TONAL_RGB="28, 21, 18"
             P_ACCENT_HEX="e05a33";     P_ACCENT_RGB="224, 90, 51"
             P_ALT_RGB="230, 194, 150"
-            P_FG_RGB="245, 237, 228";  P_MUTED_RGB="191, 174, 160"; P_DIM_HEX="75665b"; P_DIM_RGB="117, 102, 91"
+            P_FG_RGB="245, 237, 228";  P_MUTED_RGB="194, 178, 164"; P_DIM_HEX="8c7b6e"; P_DIM_RGB="140, 123, 110"
             P_FAIL_HEX="e04840";       P_FAIL_RGB="224, 72, 64"
             P_ROUND="10"
             ;;
         yozakura)
             P_NAME="Yozakura"; P_JP="桜"
-            P_BG_RGB="14, 11, 16";     P_TONAL_RGB="26, 20, 30"
+            P_BG_RGB="14, 11, 16";     P_TONAL_RGB="28, 21, 33"
             P_ACCENT_HEX="dfa3b7";     P_ACCENT_RGB="223, 163, 183"
-            P_ALT_RGB="245, 238, 242"
-            P_FG_RGB="245, 238, 242";  P_MUTED_RGB="199, 179, 190"; P_DIM_HEX="8e7684"; P_DIM_RGB="142, 118, 132"
+            P_ALT_RGB="238, 218, 226"
+            P_FG_RGB="245, 238, 242";  P_MUTED_RGB="198, 178, 190"; P_DIM_HEX="9a8290"; P_DIM_RGB="154, 130, 144"
             P_FAIL_HEX="d97a8c";       P_FAIL_RGB="217, 122, 140"
             P_ROUND="16"
             ;;
         saffron)
             P_NAME="Saffron"; P_JP="黄"
-            P_BG_RGB="11, 10, 7";      P_TONAL_RGB="23, 21, 15"
+            P_BG_RGB="11, 10, 7";      P_TONAL_RGB="26, 23, 16"
             P_ACCENT_HEX="f4c430";     P_ACCENT_RGB="244, 196, 48"
             P_ALT_RGB="253, 230, 138"
-            P_FG_RGB="247, 243, 230";  P_MUTED_RGB="201, 193, 173"; P_DIM_HEX="827a66"; P_DIM_RGB="130, 122, 102"
+            P_FG_RGB="247, 243, 230";  P_MUTED_RGB="200, 192, 172"; P_DIM_HEX="948c76"; P_DIM_RGB="148, 140, 118"
             P_FAIL_HEX="e06c5a";       P_FAIL_RGB="224, 108, 90"
             P_ROUND="12"
             ;;
         *)
             P_NAME="Sumi-Ink"; P_JP="墨"
-            P_BG_RGB="7, 7, 10";       P_TONAL_RGB="17, 17, 22"
+            P_BG_RGB="7, 7, 10";       P_TONAL_RGB="19, 19, 25"
             P_ACCENT_HEX="dc2626";     P_ACCENT_RGB="220, 38, 38"
             P_ALT_RGB="236, 231, 223"
-            P_FG_RGB="236, 231, 223";  P_MUTED_RGB="168, 162, 158"; P_DIM_HEX="7a7572"; P_DIM_RGB="122, 117, 114"
+            P_FG_RGB="236, 231, 223";  P_MUTED_RGB="172, 166, 160"; P_DIM_HEX="88837e"; P_DIM_RGB="136, 131, 126"
             P_FAIL_HEX="dc2626";       P_FAIL_RGB="220, 38, 38"
             P_ROUND="6"
             ;;
@@ -152,13 +177,9 @@ write_preamble() {
 # Generated Hyprlock Configuration — Layout: ${style} · Theme: ${P_NAME} (${P_JP})
 
 \$mono = JetBrainsMono Nerd Font
-\$sans = Inter
-\$plex = IBM Plex Sans
-\$plexLight = IBM Plex Sans Light
-\$firaBold = Fira Sans ExtraBold
+\$sans = IBM Plex Sans
+\$light = IBM Plex Sans Light
 \$serif = Georgia
-\$slab = Alfa Slab One
-\$anurati = Anurati
 \$jp = Noto Sans CJK JP
 
 general {
@@ -181,7 +202,13 @@ generate_layout() {
     local tid="$2"
     local wall
     wall="$(get_wall_path)"
+    ensure_cropped_art
     load_palette "$tid"
+
+    local art_sq='$HOME/.config/hypr-themes/lock_art_square.jpg'
+    local art_pt='$HOME/.config/hypr-themes/lock_art_portrait.jpg'
+    [[ -s "$ART_SQUARE" ]] || art_sq="$wall"
+    [[ -s "$ART_PORTRAIT" ]] || art_pt="$wall"
 
     mkdir -p "$THEMES_DIR" "$(dirname "$TARGET_LINK")"
 
@@ -190,9 +217,9 @@ generate_layout() {
 
         case "$style" in
             # ==================================================================
-            # 01. POSTER — Crisp Live Wallpaper + Monumental Anurati Day Poster
+            # 01. HORIZON — Crisp Live Wallpaper + Quiet Bottom-Left Editorial Stack
             # ==================================================================
-            poster)
+            horizon)
                 cat <<EOF
 
 background {
@@ -200,113 +227,73 @@ background {
     path = ${wall}
     blur_passes = 0
     contrast = 1.02
-    brightness = 0.68
-    vibrancy = 0.18
+    brightness = 0.72
+    vibrancy = 0.16
 }
 
-# Bottom subtle dark obsidian scrim band for crisp legibility over bright wallpaper art
-shape {
-    monitor =
-    size = 4000, 210
-    color = rgba(${P_BG_RGB}, 0.72)
-    border_size = 1
-    border_color = rgba(${P_FG_RGB}, 0.08)
-    rounding = 0
-    position = 0, 0
-    halign = center
-    valign = bottom
-    zindex = 1
-}
-
-# Monumental Anurati wide-tracked weekday title
 label {
     monitor =
-    text = cmd[update:60000] date +"%A" | tr '[:lower:]' '[:upper:]' | sed 's/./& /g; s/ $//'
-    color = rgba(${P_FG_RGB}, 0.96)
-    font_size = 64
-    font_family = \$anurati
-    shadow_passes = 2
-    shadow_size = 12
-    shadow_color = rgba(${P_BG_RGB}, 0.85)
-    position = 0, 210
-    halign = center
-    valign = center
-    zindex = 2
-}
-
-# Crisp accent hairline rule
-shape {
-    monitor =
-    size = 140, 2
-    color = rgba(${P_ACCENT_RGB}, 0.85)
-    rounding = 1
-    position = 0, 146
-    halign = center
-    valign = center
-    zindex = 2
-}
-
-# Thin editorial date caption
-label {
-    monitor =
-    text = cmd[update:60000] date +"%d  ·  %B  ·  %Y" | tr '[:lower:]' '[:upper:]'
-    color = rgba(${P_ALT_RGB}, 0.92)
-    font_size = 14
-    font_family = \$plexLight
-    shadow_passes = 2
-    shadow_size = 6
-    shadow_color = rgba(${P_BG_RGB}, 0.80)
-    position = 0, 118
-    halign = center
-    valign = center
-    zindex = 2
-}
-
-# Clean monumental time in bottom obsidian band (left)
-label {
-    monitor =
-    text = cmd[update:1000] date +"%H<span foreground='##${P_ACCENT_HEX}'>:</span>%M"
+    text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 76
-    font_family = \$plexLight
-    position = 88, 62
+    font_size = 116
+    font_family = \$light
+    shadow_passes = 2
+    shadow_size = 14
+    shadow_color = rgba(${P_BG_RGB}, 0.80)
+    position = 88, 176
     halign = left
     valign = bottom
     zindex = 2
 }
 
-# Pill passphrase input anchored center of bottom band
+label {
+    monitor =
+    text = cmd[update:60000] date +"%A, %d %B"
+    color = rgba(${P_FG_RGB}, 0.86)
+    font_size = 16
+    font_family = \$sans
+    shadow_passes = 2
+    shadow_size = 8
+    shadow_color = rgba(${P_BG_RGB}, 0.82)
+    position = 94, 146
+    halign = left
+    valign = bottom
+    zindex = 2
+}
+
 input-field {
     monitor =
-    size = 304, 48
+    size = 280, 44
     outline_thickness = 1
-    inner_color = rgba(${P_TONAL_RGB}, 0.95)
-    outer_color = rgba(${P_ACCENT_RGB}, 0.62)
-    check_color = rgba(${P_ALT_RGB}, 0.95)
-    fail_color = rgba(${P_FAIL_RGB}, 0.96)
+    inner_color = rgba(${P_BG_RGB}, 0.82)
+    outer_color = rgba(${P_FG_RGB}, 0.22)
+    check_color = rgba(${P_ACCENT_RGB}, 0.92)
+    fail_color = rgba(${P_FAIL_RGB}, 0.95)
     font_color = rgb(${P_FG_RGB})
     fade_on_empty = false
-    rounding = 99
+    rounding = 22
     font_family = \$sans
-    placeholder_text = <span foreground="##${P_DIM_HEX}">Unlock session</span>
+    placeholder_text = <span foreground="##${P_DIM_HEX}">Password</span>
     fail_text = <span foreground="##${P_FAIL_HEX}">\$PAMFAIL</span>
-    dots_size = 0.25
+    dots_size = 0.24
     dots_spacing = 0.36
-    dots_center = true
-    position = 0, 82
-    halign = center
+    dots_center = false
+    position = 88, 76
+    halign = left
     valign = bottom
     zindex = 3
 }
 
-# Now playing & battery stacked right in bottom band
 label {
     monitor =
     text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
-    color = rgba(${P_ACCENT_RGB}, 0.94)
+    color = rgba(${P_FG_RGB}, 0.90)
     font_size = 13
     font_family = \$sans
-    position = -88, 108
+    shadow_passes = 2
+    shadow_size = 8
+    shadow_color = rgba(${P_BG_RGB}, 0.82)
+    position = -88, 102
     halign = right
     valign = bottom
     zindex = 2
@@ -314,10 +301,13 @@ label {
 
 label {
     monitor =
-    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap% · \$st" || echo ""'
-    color = rgba(${P_MUTED_RGB}, 0.85)
+    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap%  \$st" || echo ""'
+    color = rgba(${P_MUTED_RGB}, 0.86)
     font_size = 12
     font_family = \$mono
+    shadow_passes = 1
+    shadow_size = 6
+    shadow_color = rgba(${P_BG_RGB}, 0.80)
     position = -88, 76
     halign = right
     valign = bottom
@@ -327,9 +317,10 @@ EOF
                 ;;
 
             # ==================================================================
-            # 02. CURTAIN — 50/50 Asymmetric Live Wallpaper + Obsidian Studio Curtain
+            # 02. ATELIER — 68/32 Split: Live Wallpaper Left + Right Obsidian Studio Column
+            # Every text & control shares ONE strict right-aligned edge (-96px)
             # ==================================================================
-            curtain)
+            atelier)
                 cat <<EOF
 
 background {
@@ -338,16 +329,16 @@ background {
     blur_passes = 0
     contrast = 1.02
     brightness = 0.84
-    vibrancy = 0.16
+    vibrancy = 0.14
 }
 
-# Full-height opaque pigmented obsidian studio curtain anchored right
+# Full-height opaque obsidian studio column on the right
 shape {
     monitor =
-    size = 560, 2400
+    size = 540, 2400
     color = rgba(${P_BG_RGB}, 0.96)
     border_size = 1
-    border_color = rgba(${P_ACCENT_RGB}, 0.28)
+    border_color = rgba(${P_FG_RGB}, 0.10)
     rounding = 0
     position = 0, 0
     halign = right
@@ -355,260 +346,215 @@ shape {
     zindex = 1
 }
 
-# Subtle monumental theme kanji watermark inside the obsidian curtain
+# Quiet top-right theme seal
 label {
     monitor =
     text = ${P_JP}
-    color = rgba(${P_ACCENT_RGB}, 0.08)
-    font_size = 260
+    color = rgba(${P_ACCENT_RGB}, 0.88)
+    font_size = 20
     font_family = \$jp
-    position = -140, 220
+    position = -96, -76
     halign = right
-    valign = center
+    valign = top
     zindex = 2
 }
 
-# Vertical accent architectural pin on top-right
-shape {
-    monitor =
-    size = 3, 44
-    color = rgba(${P_ACCENT_RGB}, 0.92)
-    rounding = 2
-    position = -470, -84
-    halign = right
-    valign = top
-    zindex = 3
-}
-
-label {
-    monitor =
-    text = ${P_NAME}  ·  ${P_JP}
-    color = rgba(${P_MUTED_RGB}, 0.85)
-    font_size = 13
-    font_family = \$plex
-    position = -336, -96
-    halign = right
-    valign = top
-    zindex = 3
-}
-
-# Stacked monumental hours & minutes inside curtain
+# Clean stacked hours & minutes (144px vertical separation -> zero overlap)
 label {
     monitor =
     text = cmd[update:1000] date +"%H"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 136
-    font_family = \$firaBold
-    position = -290, 152
+    font_size = 124
+    font_family = \$light
+    position = -92, 174
     halign = right
     valign = center
-    zindex = 3
+    zindex = 2
 }
 
 label {
     monitor =
     text = cmd[update:1000] date +"%M"
     color = rgba(${P_ACCENT_RGB}, 0.98)
-    font_size = 136
-    font_family = \$firaBold
-    position = -290, 24
+    font_size = 124
+    font_family = \$light
+    position = -92, 32
     halign = right
     valign = center
-    zindex = 3
+    zindex = 2
 }
 
 label {
     monitor =
-    text = cmd[update:60000] date +"%A, %d %B %Y"
+    text = cmd[update:60000] date +"%A, %d %B"
     color = rgba(${P_MUTED_RGB}, 0.92)
-    font_size = 14
-    font_family = \$plex
-    position = -196, -74
+    font_size = 15
+    font_family = \$sans
+    position = -96, -54
     halign = right
     valign = center
-    zindex = 3
+    zindex = 2
 }
 
-# Tactile obsidian passphrase field with diamond dots
 input-field {
     monitor =
-    size = 360, 50
+    size = 348, 46
     outline_thickness = 1
     inner_color = rgba(${P_TONAL_RGB}, 0.98)
-    outer_color = rgba(${P_ACCENT_RGB}, 0.56)
-    check_color = rgba(${P_ALT_RGB}, 0.95)
+    outer_color = rgba(${P_FG_RGB}, 0.16)
+    check_color = rgba(${P_ACCENT_RGB}, 0.94)
     fail_color = rgba(${P_FAIL_RGB}, 0.96)
     font_color = rgb(${P_FG_RGB})
     fade_on_empty = false
     rounding = ${P_ROUND}
-    font_family = \$plex
-    placeholder_text = <span foreground="##${P_DIM_HEX}">Passphrase · \$USER</span>
+    font_family = \$sans
+    placeholder_text = <span foreground="##${P_DIM_HEX}">Password</span>
     fail_text = <span foreground="##${P_FAIL_HEX}">\$PAMFAIL</span>
-    dots_text_format = ◆
     dots_size = 0.24
-    dots_spacing = 0.42
+    dots_spacing = 0.36
     dots_center = false
-    position = -100, -150
+    position = -96, -124
     halign = right
     valign = center
     zindex = 3
 }
 
-# Footer telemetry inside curtain
 label {
     monitor =
     text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
     color = rgba(${P_ACCENT_RGB}, 0.92)
     font_size = 13
     font_family = \$sans
-    position = -100, 82
+    position = -96, 86
     halign = right
     valign = bottom
-    zindex = 3
+    zindex = 2
 }
 
 label {
     monitor =
-    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap% · \$st" || echo ""'
+    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap%  \$st" || echo ""'
     color = rgba(${P_DIM_RGB}, 0.90)
-    font_size = 11
+    font_size = 12
     font_family = \$mono
-    position = -100, 52
+    position = -96, 56
     halign = right
     valign = bottom
-    zindex = 3
+    zindex = 2
 }
 EOF
                 ;;
 
             # ==================================================================
-            # 03. FOLIO — Centered Obsidian Gallery Card + Framed Live Artwork
+            # 03. GALLERY — Centered Obsidian Folio + True 4:5 Portrait Art Print
             # ==================================================================
-            folio)
+            gallery)
                 cat <<EOF
 
 background {
     monitor =
     path = screenshot
     blur_passes = 4
-    blur_size = 8
-    noise = 0.012
+    blur_size = 9
+    noise = 0.010
     contrast = 0.96
-    brightness = 0.24
-    vibrancy = 0.14
+    brightness = 0.22
+    vibrancy = 0.12
 }
 
-# Centered obsidian gallery folio card
+# Centered pigmented obsidian folio (border only, no competing glow)
 shape {
     monitor =
-    size = 780, 390
-    color = rgba(${P_BG_RGB}, 0.95)
+    size = 740, 420
+    color = rgba(${P_BG_RGB}, 0.96)
     border_size = 1
-    border_color = rgba(${P_ACCENT_RGB}, 0.30)
-    rounding = $(( P_ROUND + 10 ))
-    shadow_passes = 2
-    shadow_size = 28
-    shadow_color = rgba(0, 0, 0, 0.80)
+    border_color = rgba(${P_FG_RGB}, 0.10)
+    rounding = $(( P_ROUND + 8 ))
     position = 0, 0
     halign = center
     valign = center
     zindex = 1
 }
 
-# Framed live wallpaper art square on left half of the folio
+# True 4:5 portrait crop (520x650 -> scaled to height 340 = exact 272x340px)
+# Positioned at x=-194 -> spans -330..-58 (40px margin inside 740px folio)
 image {
     monitor =
-    path = ${wall}
-    size = 316
-    rounding = $(( P_ROUND + 2 ))
+    path = ${art_pt}
+    size = 340
+    rounding = ${P_ROUND}
     border_size = 1
-    border_color = rgba(${P_ACCENT_RGB}, 0.45)
+    border_color = rgba(${P_FG_RGB}, 0.12)
     position = -194, 0
     halign = center
     valign = center
     zindex = 2
 }
 
-# Sculpted Georgia serif clock on right half
+# Right pane centered at x=+166 (spans -4..+336 -> 340px breathing room)
 label {
     monitor =
-    text = cmd[update:1000] date +"%H<span foreground='##${P_ACCENT_HEX}'>:</span>%M"
+    text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 82
+    font_size = 78
     font_family = \$serif
-    position = 172, 92
+    position = 166, 76
     halign = center
     valign = center
     zindex = 2
 }
 
-# Editorial date line
 label {
     monitor =
-    text = cmd[update:60000] date +"%A  ◆  %d %B"
-    color = rgba(${P_ALT_RGB}, 0.90)
+    text = cmd[update:60000] date +"%A, %d %B"
+    color = rgba(${P_MUTED_RGB}, 0.92)
     font_size = 14
-    font_family = \$plex
-    position = 172, 16
+    font_family = \$sans
+    position = 166, 4
     halign = center
     valign = center
     zindex = 2
 }
 
-# Subtle divider hairline inside right pane
-shape {
-    monitor =
-    size = 288, 1
-    color = rgba(${P_FG_RGB}, 0.12)
-    rounding = 0
-    position = 172, -14
-    halign = center
-    valign = center
-    zindex = 2
-}
-
-# Integrated tonal password field on right pane
 input-field {
     monitor =
-    size = 304, 46
+    size = 276, 44
     outline_thickness = 1
     inner_color = rgba(${P_TONAL_RGB}, 0.98)
-    outer_color = rgba(${P_ACCENT_RGB}, 0.56)
+    outer_color = rgba(${P_ACCENT_RGB}, 0.50)
     check_color = rgba(${P_ALT_RGB}, 0.95)
     fail_color = rgba(${P_FAIL_RGB}, 0.96)
     font_color = rgb(${P_FG_RGB})
     fade_on_empty = false
     rounding = ${P_ROUND}
-    font_family = \$plex
-    placeholder_text = <span foreground="##${P_DIM_HEX}">\$USER</span>
+    font_family = \$sans
+    placeholder_text = <span foreground="##${P_DIM_HEX}">Password</span>
     fail_text = <span foreground="##${P_FAIL_HEX}">\$PAMFAIL</span>
     dots_size = 0.24
     dots_spacing = 0.36
     dots_center = true
-    position = 172, -68
+    position = 166, -68
     halign = center
     valign = center
     zindex = 3
 }
 
-# Now playing tucked neatly below input inside folio
 label {
     monitor =
     text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
     color = rgba(${P_ACCENT_RGB}, 0.90)
     font_size = 12
     font_family = \$sans
-    position = 172, -134
+    position = 166, -132
     halign = center
     valign = center
     zindex = 2
 }
 
-# Quiet battery line below folio
 label {
     monitor =
-    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap% · \$st" || echo ""'
-    color = rgba(${P_DIM_RGB}, 0.90)
+    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap%  \$st" || echo ""'
+    color = rgba(${P_DIM_RGB}, 0.88)
     font_size = 11
     font_family = \$mono
     position = 0, 36
@@ -620,110 +566,70 @@ EOF
                 ;;
 
             # ==================================================================
-            # 04. KANJI — Japanese Editorial Watermark + 90-Deg Vertical Spine
+            # 04. MONUMENT — Oversized 188px IBM Plex Light Centerpiece
             # ==================================================================
-            kanji)
+            monument)
                 cat <<EOF
 
 background {
     monitor =
     path = ${wall}
     blur_passes = 2
-    blur_size = 5
-    noise = 0.014
-    contrast = 0.98
-    brightness = 0.30
-    vibrancy = 0.12
+    blur_size = 4
+    noise = 0.010
+    contrast = 1.03
+    brightness = 0.42
+    vibrancy = 0.14
 }
 
-# Monumental centered kanji watermark behind the clock
 label {
     monitor =
-    text = ${P_JP}
-    color = rgba(${P_ACCENT_RGB}, 0.14)
-    font_size = 340
-    font_family = \$jp
-    position = 0, 40
-    halign = center
-    valign = center
-    zindex = 1
-}
-
-# Left vertical architectural rule
-shape {
-    monitor =
-    size = 2, 340
-    color = rgba(${P_ACCENT_RGB}, 0.72)
-    rounding = 1
-    position = 86, 0
-    halign = left
-    valign = center
-    zindex = 2
-}
-
-# 90-degree rotated vertical editorial date spine on left margin
-label {
-    monitor =
-    text = cmd[update:60000] date +"%Y · %m · %d  —  %A" | tr '[:lower:]' '[:upper:]'
-    color = rgba(${P_ALT_RGB}, 0.88)
-    font_size = 13
-    font_family = \$mono
-    rotate = 90
-    position = 112, 0
-    halign = left
-    valign = center
-    zindex = 2
-}
-
-# Crisp centered clock layered cleanly over the kanji watermark
-label {
-    monitor =
-    text = cmd[update:1000] date +"%H<span foreground='##${P_ACCENT_HEX}'>:</span>%M"
-    color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 118
-    font_family = \$mono
+    text = cmd[update:60000] date +"%A, %d %B"
+    color = rgba(${P_FG_RGB}, 0.84)
+    font_size = 17
+    font_family = \$sans
     shadow_passes = 2
-    shadow_size = 12
-    shadow_color = rgba(${P_BG_RGB}, 0.85)
-    position = 0, 86
+    shadow_size = 8
+    shadow_color = rgba(${P_BG_RGB}, 0.72)
+    position = 0, 268
     halign = center
     valign = center
-    zindex = 3
+    zindex = 2
 }
 
-# Seconds & weekday accent line
 label {
     monitor =
-    text = cmd[update:1000] date +"%S  ·  %d %B"
-    color = rgba(${P_MUTED_RGB}, 0.90)
-    font_size = 14
-    font_family = \$plex
-    position = 0, -4
+    text = cmd[update:1000] date +"%H:%M"
+    color = rgba(${P_FG_RGB}, 0.96)
+    font_size = 188
+    font_family = \$light
+    shadow_passes = 2
+    shadow_size = 18
+    shadow_color = rgba(${P_BG_RGB}, 0.72)
+    position = 0, 126
     halign = center
     valign = center
-    zindex = 3
+    zindex = 2
 }
 
-# Sharp obsidian passphrase box
 input-field {
     monitor =
-    size = 296, 46
+    size = 264, 44
     outline_thickness = 1
-    inner_color = rgba(${P_BG_RGB}, 0.92)
-    outer_color = rgba(${P_ACCENT_RGB}, 0.62)
-    check_color = rgba(${P_ALT_RGB}, 0.95)
+    inner_color = rgba(${P_BG_RGB}, 0.78)
+    outer_color = rgba(${P_FG_RGB}, 0.22)
+    check_color = rgba(${P_ACCENT_RGB}, 0.94)
     fail_color = rgba(${P_FAIL_RGB}, 0.96)
     font_color = rgb(${P_FG_RGB})
     fade_on_empty = false
-    rounding = ${P_ROUND}
-    font_family = \$mono
-    placeholder_text = <span foreground="##${P_DIM_HEX}">[ ${P_JP} ]  unlock</span>
+    rounding = 22
+    font_family = \$sans
+    placeholder_text = <span foreground="##${P_DIM_HEX}">Password</span>
     fail_text = <span foreground="##${P_FAIL_HEX}">\$PAMFAIL</span>
-    dots_text_format = ✦
     dots_size = 0.24
-    dots_spacing = 0.40
+    dots_spacing = 0.36
     dots_center = true
-    position = 0, -96
+    position = 0, -148
     halign = center
     valign = center
     zindex = 3
@@ -732,271 +638,124 @@ input-field {
 label {
     monitor =
     text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
-    color = rgba(${P_ACCENT_RGB}, 0.92)
+    color = rgba(${P_FG_RGB}, 0.86)
     font_size = 13
     font_family = \$sans
-    position = 0, 62
+    position = 0, 68
     halign = center
     valign = bottom
-    zindex = 3
+    zindex = 2
 }
 
 label {
     monitor =
-    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap% · \$st" || echo ""'
-    color = rgba(${P_DIM_RGB}, 0.88)
+    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap%  \$st" || echo ""'
+    color = rgba(${P_MUTED_RGB}, 0.82)
     font_size = 11
     font_family = \$mono
-    position = 0, 32
+    position = 0, 38
     halign = center
     valign = bottom
-    zindex = 3
+    zindex = 2
 }
 EOF
                 ;;
 
             # ==================================================================
-            # 05. BRUTAL — Swiss Architectural Slab Poster (Alfa Slab One)
+            # 05. EDITORIAL — Sculpted Georgia Serif Top-Left + Diagonal Bottom-Right Input
             # ==================================================================
-            brutal)
+            editorial)
                 cat <<EOF
 
 background {
     monitor =
     path = screenshot
     blur_passes = 3
-    blur_size = 6
-    noise = 0.015
-    contrast = 1.06
-    brightness = 0.26
-    vibrancy = 0.10
+    blur_size = 7
+    noise = 0.012
+    contrast = 0.98
+    brightness = 0.28
+    vibrancy = 0.12
 }
 
-# Oversized Swiss slab hours (top-left monumental anchor)
 label {
     monitor =
-    text = cmd[update:1000] date +"%H"
-    color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 174
-    font_family = \$slab
-    shadow_passes = 2
-    shadow_size = 10
-    shadow_color = rgba(${P_BG_RGB}, 0.82)
-    position = 108, -72
+    text = cmd[update:1000] date +"%H:%M"
+    color = rgba(${P_FG_RGB}, 0.97)
+    font_size = 132
+    font_family = \$serif
+    position = 112, -88
     halign = left
     valign = top
     zindex = 2
 }
 
-# Oversized Swiss slab minutes in bold accent color
-label {
-    monitor =
-    text = cmd[update:1000] date +"%M"
-    color = rgba(${P_ACCENT_RGB}, 0.98)
-    font_size = 174
-    font_family = \$slab
-    shadow_passes = 2
-    shadow_size = 10
-    shadow_color = rgba(${P_BG_RGB}, 0.82)
-    position = 108, -238
-    halign = left
-    valign = top
-    zindex = 2
-}
-
-# Bold 4px architectural horizontal rule
 shape {
     monitor =
-    size = 240, 4
-    color = rgba(${P_ACCENT_RGB}, 0.94)
+    size = 160, 1
+    color = rgba(${P_ACCENT_RGB}, 0.72)
     rounding = 0
-    position = 112, -456
+    position = 116, -264
     halign = left
     valign = top
     zindex = 2
 }
 
-# Bold Swiss uppercase date beneath rule
 label {
     monitor =
-    text = cmd[update:60000] date +"%A / %d %b %Y" | tr '[:lower:]' '[:upper:]'
-    color = rgba(${P_MUTED_RGB}, 0.94)
-    font_size = 16
-    font_family = \$firaBold
-    position = 112, -482
-    halign = left
-    valign = top
-    zindex = 2
-}
-
-# Sharp brutalist passphrase input anchored diagonally bottom-right
-input-field {
-    monitor =
-    size = 340, 52
-    outline_thickness = 2
-    inner_color = rgba(${P_BG_RGB}, 0.95)
-    outer_color = rgba(${P_ACCENT_RGB}, 0.85)
-    check_color = rgba(${P_ALT_RGB}, 0.98)
-    fail_color = rgba(${P_FAIL_RGB}, 0.98)
-    font_color = rgb(${P_FG_RGB})
-    fade_on_empty = false
-    rounding = 4
-    font_family = \$mono
-    placeholder_text = <span foreground="##${P_DIM_HEX}">AUTH // \$USER</span>
-    fail_text = <span foreground="##${P_FAIL_HEX}">\$PAMFAIL</span>
-    dots_text_format = ■
-    dots_size = 0.24
-    dots_spacing = 0.42
-    dots_center = false
-    position = -108, 118
-    halign = right
-    valign = bottom
-    zindex = 3
-}
-
-# Diagonal telemetry bottom-right + bottom-left
-label {
-    monitor =
-    text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
-    color = rgba(${P_ACCENT_RGB}, 0.92)
-    font_size = 13
+    text = cmd[update:60000] date +"%A, %d %B %Y"
+    color = rgba(${P_MUTED_RGB}, 0.92)
+    font_size = 15
     font_family = \$sans
-    position = -108, 72
-    halign = right
-    valign = bottom
-    zindex = 2
-}
-
-label {
-    monitor =
-    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "BAT \$cap% // \$st" || echo ""'
-    color = rgba(${P_DIM_RGB}, 0.92)
-    font_size = 12
-    font_family = \$mono
-    position = 112, 72
-    halign = left
-    valign = bottom
-    zindex = 2
-}
-EOF
-                ;;
-
-            # ==================================================================
-            # 06. CINEMA — Widescreen Unobstructed Wallpaper + Top/Bottom Letterbox
-            # ==================================================================
-            cinema)
-                cat <<EOF
-
-background {
-    monitor =
-    path = ${wall}
-    blur_passes = 0
-    contrast = 1.03
-    brightness = 0.82
-    vibrancy = 0.16
-}
-
-# Top cinema obsidian letterbox bar
-shape {
-    monitor =
-    size = 4000, 96
-    color = rgba(${P_BG_RGB}, 0.98)
-    border_size = 1
-    border_color = rgba(${P_FG_RGB}, 0.10)
-    rounding = 0
-    position = 0, 0
-    halign = center
-    valign = top
-    zindex = 1
-}
-
-# Bottom cinema obsidian letterbox bar
-shape {
-    monitor =
-    size = 4000, 128
-    color = rgba(${P_BG_RGB}, 0.98)
-    border_size = 1
-    border_color = rgba(${P_FG_RGB}, 0.10)
-    rounding = 0
-    position = 0, 0
-    halign = center
-    valign = bottom
-    zindex = 1
-}
-
-# Top bar left: theme seal + session user
-label {
-    monitor =
-    text = ${P_JP}   <span foreground='##${P_ACCENT_HEX}'>·</span>   \$USER
-    color = rgba(${P_FG_RGB}, 0.92)
-    font_size = 14
-    font_family = \$mono
-    position = 56, -38
+    position = 116, -284
     halign = left
     valign = top
     zindex = 2
 }
 
-# Top bar right: crisp date + battery
-label {
-    monitor =
-    text = cmd[update:30000] sh -c 'd=\$(date +"%a %d %b %Y"); cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); [ -n "\$cap" ] && echo "\$d  ·  󰁹 \$cap%" || echo "\$d"'
-    color = rgba(${P_MUTED_RGB}, 0.90)
-    font_size = 13
-    font_family = \$mono
-    position = -56, -38
-    halign = right
-    valign = top
-    zindex = 2
-}
-
-# Bottom bar left: live cinema timecode HH:MM:SS
-label {
-    monitor =
-    text = cmd[update:1000] date +"%H<span foreground='##${P_ACCENT_HEX}'>:</span>%M<span foreground='##${P_DIM_HEX}'>:%S</span>"
-    color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 44
-    font_family = \$mono
-    position = 56, 36
-    halign = left
-    valign = bottom
-    zindex = 2
-}
-
-# Bottom bar center: sleek capsule input with dash dots
 input-field {
     monitor =
-    size = 310, 44
+    size = 304, 46
     outline_thickness = 1
-    inner_color = rgba(${P_TONAL_RGB}, 0.98)
-    outer_color = rgba(${P_ACCENT_RGB}, 0.58)
+    inner_color = rgba(${P_BG_RGB}, 0.90)
+    outer_color = rgba(${P_ACCENT_RGB}, 0.54)
     check_color = rgba(${P_ALT_RGB}, 0.95)
     fail_color = rgba(${P_FAIL_RGB}, 0.96)
     font_color = rgb(${P_FG_RGB})
     fade_on_empty = false
-    rounding = 99
-    font_family = \$mono
-    placeholder_text = <span foreground="##${P_DIM_HEX}">password</span>
+    rounding = ${P_ROUND}
+    font_family = \$sans
+    placeholder_text = <span foreground="##${P_DIM_HEX}">Password</span>
     fail_text = <span foreground="##${P_FAIL_HEX}">\$PAMFAIL</span>
-    dots_text_format = ━
-    dots_size = 0.26
-    dots_spacing = 0.40
-    dots_center = true
-    position = 0, 42
-    halign = center
+    dots_size = 0.24
+    dots_spacing = 0.36
+    dots_center = false
+    position = -112, 118
+    halign = right
     valign = bottom
     zindex = 3
 }
 
-# Bottom bar right: live now playing
 label {
     monitor =
     text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
-    color = rgba(${P_ACCENT_RGB}, 0.92)
+    color = rgba(${P_ACCENT_RGB}, 0.90)
     font_size = 13
     font_family = \$sans
-    position = -56, 52
+    position = -112, 74
     halign = right
+    valign = bottom
+    zindex = 2
+}
+
+label {
+    monitor =
+    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap%  \$st" || echo ""'
+    color = rgba(${P_DIM_RGB}, 0.90)
+    font_size = 12
+    font_family = \$mono
+    position = 116, 74
+    halign = left
     valign = bottom
     zindex = 2
 }
@@ -1004,87 +763,78 @@ EOF
                 ;;
 
             # ==================================================================
-            # 07. VINYL — Circular Live Wallpaper Art Orb + Light Editorial Glass
+            # 06. MEDALLION — True 1:1 Circular Live Wallpaper Disc + Clean Light Stack
             # ==================================================================
-            vinyl)
+            medallion)
                 cat <<EOF
 
 background {
     monitor =
     path = screenshot
     blur_passes = 4
-    blur_size = 8
-    noise = 0.012
+    blur_size = 9
+    noise = 0.011
     contrast = 0.96
-    brightness = 0.25
-    vibrancy = 0.16
+    brightness = 0.24
+    vibrancy = 0.14
 }
 
-# Circular live wallpaper art orb (rounding = -1 for exact circle)
+# True 640x640 square crop -> rounding = -1 renders an exact 184x184px circle
 image {
     monitor =
-    path = ${wall}
-    size = 196
+    path = ${art_sq}
+    size = 184
     rounding = -1
     border_size = 2
-    border_color = rgba(${P_ACCENT_RGB}, 0.72)
-    shadow_passes = 2
-    shadow_size = 20
-    shadow_color = rgba(0, 0, 0, 0.78)
-    position = 0, 178
+    border_color = rgba(${P_ACCENT_RGB}, 0.65)
+    position = 0, 174
     halign = center
     valign = center
     zindex = 2
 }
 
-# Refined light sans clock beneath orb
 label {
     monitor =
-    text = cmd[update:1000] date +"%H<span foreground='##${P_ACCENT_HEX}'>:</span>%M"
+    text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 88
-    font_family = \$plexLight
-    shadow_passes = 2
-    shadow_size = 8
-    shadow_color = rgba(${P_BG_RGB}, 0.78)
-    position = 0, 8
+    font_size = 86
+    font_family = \$light
+    position = 0, 12
     halign = center
     valign = center
     zindex = 2
 }
 
-# Spaced Anurati weekday + date
 label {
     monitor =
-    text = cmd[update:60000] date +"%A  ·  %d %B" | tr '[:lower:]' '[:upper:]'
-    color = rgba(${P_ALT_RGB}, 0.88)
+    text = cmd[update:60000] date +"%A, %d %B"
+    color = rgba(${P_MUTED_RGB}, 0.90)
     font_size = 14
-    font_family = \$plex
-    position = 0, -64
+    font_family = \$sans
+    position = 0, -54
     halign = center
     valign = center
     zindex = 2
 }
 
-# Full-pill obsidian glass password input
 input-field {
     monitor =
-    size = 286, 46
+    size = 276, 44
     outline_thickness = 1
     inner_color = rgba(${P_BG_RGB}, 0.90)
-    outer_color = rgba(${P_ACCENT_RGB}, 0.56)
-    check_color = rgba(${P_ALT_RGB}, 0.95)
+    outer_color = rgba(${P_FG_RGB}, 0.18)
+    check_color = rgba(${P_ACCENT_RGB}, 0.94)
     fail_color = rgba(${P_FAIL_RGB}, 0.96)
     font_color = rgb(${P_FG_RGB})
     fade_on_empty = false
-    rounding = 99
+    rounding = 22
     font_family = \$sans
     placeholder_text = <span foreground="##${P_DIM_HEX}">Password</span>
     fail_text = <span foreground="##${P_FAIL_HEX}">\$PAMFAIL</span>
-    dots_size = 0.25
+    dots_size = 0.24
     dots_spacing = 0.36
     dots_center = true
-    position = 0, -138
+    position = 0, -124
     halign = center
     valign = center
     zindex = 3
@@ -1093,7 +843,226 @@ input-field {
 label {
     monitor =
     text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
-    color = rgba(${P_ACCENT_RGB}, 0.92)
+    color = rgba(${P_ACCENT_RGB}, 0.90)
+    font_size = 13
+    font_family = \$sans
+    position = 0, 66
+    halign = center
+    valign = bottom
+    zindex = 2
+}
+
+label {
+    monitor =
+    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap%  \$st" || echo ""'
+    color = rgba(${P_DIM_RGB}, 0.88)
+    font_size = 11
+    font_family = \$mono
+    position = 0, 36
+    halign = center
+    valign = bottom
+    zindex = 2
+}
+EOF
+                ;;
+
+            # ==================================================================
+            # 07. SUMI — Japanese Washi Balance: Quiet Right Kanji + Left-Aligned Stack
+            # ==================================================================
+            sumi)
+                cat <<EOF
+
+background {
+    monitor =
+    path = ${wall}
+    blur_passes = 3
+    blur_size = 6
+    noise = 0.012
+    contrast = 0.98
+    brightness = 0.26
+    vibrancy = 0.12
+}
+
+# Quiet monumental theme kanji anchored right (never collides with left stack)
+label {
+    monitor =
+    text = ${P_JP}
+    color = rgba(${P_ACCENT_RGB}, 0.11)
+    font_size = 300
+    font_family = \$jp
+    position = -140, 0
+    halign = right
+    valign = center
+    zindex = 1
+}
+
+# Strict left-aligned editorial stack at x=128
+label {
+    monitor =
+    text = cmd[update:1000] date +"%H:%M"
+    color = rgba(${P_FG_RGB}, 0.98)
+    font_size = 108
+    font_family = \$mono
+    position = 128, 102
+    halign = left
+    valign = center
+    zindex = 2
+}
+
+label {
+    monitor =
+    text = cmd[update:60000] date +"%A, %d %B %Y"
+    color = rgba(${P_MUTED_RGB}, 0.92)
+    font_size = 15
+    font_family = \$sans
+    position = 132, 16
+    halign = left
+    valign = center
+    zindex = 2
+}
+
+input-field {
+    monitor =
+    size = 308, 46
+    outline_thickness = 1
+    inner_color = rgba(${P_BG_RGB}, 0.92)
+    outer_color = rgba(${P_ACCENT_RGB}, 0.56)
+    check_color = rgba(${P_ALT_RGB}, 0.95)
+    fail_color = rgba(${P_FAIL_RGB}, 0.96)
+    font_color = rgb(${P_FG_RGB})
+    fade_on_empty = false
+    rounding = ${P_ROUND}
+    font_family = \$sans
+    placeholder_text = <span foreground="##${P_DIM_HEX}">Password</span>
+    fail_text = <span foreground="##${P_FAIL_HEX}">\$PAMFAIL</span>
+    dots_size = 0.24
+    dots_spacing = 0.36
+    dots_center = false
+    position = 128, -62
+    halign = left
+    valign = center
+    zindex = 3
+}
+
+label {
+    monitor =
+    text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
+    color = rgba(${P_ACCENT_RGB}, 0.90)
+    font_size = 13
+    font_family = \$sans
+    position = 132, -124
+    halign = left
+    valign = center
+    zindex = 2
+}
+
+label {
+    monitor =
+    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap%  \$st" || echo ""'
+    color = rgba(${P_DIM_RGB}, 0.88)
+    font_size = 11
+    font_family = \$mono
+    position = 132, 48
+    halign = left
+    valign = bottom
+    zindex = 2
+}
+EOF
+                ;;
+
+            # ==================================================================
+            # 08. MONOLITH — Pure Sculpted Obsidian Glass Card on Deep OLED Canvas
+            # ==================================================================
+            monolith)
+                cat <<EOF
+
+background {
+    monitor =
+    path = screenshot
+    blur_passes = 4
+    blur_size = 10
+    noise = 0.010
+    contrast = 0.98
+    brightness = 0.16
+    vibrancy = 0.08
+}
+
+shape {
+    monitor =
+    size = 384, 326
+    color = rgba(${P_BG_RGB}, 0.96)
+    border_size = 1
+    border_color = rgba(${P_FG_RGB}, 0.10)
+    rounding = $(( P_ROUND + 8 ))
+    position = 0, 0
+    halign = center
+    valign = center
+    zindex = 1
+}
+
+label {
+    monitor =
+    text = ${P_JP}
+    color = rgba(${P_ACCENT_RGB}, 0.88)
+    font_size = 18
+    font_family = \$jp
+    position = 0, 114
+    halign = center
+    valign = center
+    zindex = 2
+}
+
+label {
+    monitor =
+    text = cmd[update:1000] date +"%H:%M"
+    color = rgba(${P_FG_RGB}, 0.98)
+    font_size = 76
+    font_family = \$light
+    position = 0, 42
+    halign = center
+    valign = center
+    zindex = 2
+}
+
+label {
+    monitor =
+    text = cmd[update:60000] date +"%A, %d %B"
+    color = rgba(${P_MUTED_RGB}, 0.90)
+    font_size = 13
+    font_family = \$sans
+    position = 0, -22
+    halign = center
+    valign = center
+    zindex = 2
+}
+
+input-field {
+    monitor =
+    size = 304, 46
+    outline_thickness = 1
+    inner_color = rgba(${P_TONAL_RGB}, 0.98)
+    outer_color = rgba(${P_ACCENT_RGB}, 0.50)
+    check_color = rgba(${P_ALT_RGB}, 0.95)
+    fail_color = rgba(${P_FAIL_RGB}, 0.96)
+    font_color = rgb(${P_FG_RGB})
+    fade_on_empty = false
+    rounding = ${P_ROUND}
+    font_family = \$sans
+    placeholder_text = <span foreground="##${P_DIM_HEX}">Password</span>
+    fail_text = <span foreground="##${P_FAIL_HEX}">\$PAMFAIL</span>
+    dots_size = 0.24
+    dots_spacing = 0.36
+    dots_center = true
+    position = 0, -90
+    halign = center
+    valign = center
+    zindex = 3
+}
+
+label {
+    monitor =
+    text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
+    color = rgba(${P_ACCENT_RGB}, 0.90)
     font_size = 13
     font_family = \$sans
     position = 0, 62
@@ -1104,136 +1073,11 @@ label {
 
 label {
     monitor =
-    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap% · \$st" || echo ""'
+    text = cmd[update:30000] sh -c 'cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); st=\$(cat /sys/class/power_supply/BAT0/status 2>/dev/null); [ -n "\$cap" ] && echo "󰁹 \$cap%  \$st" || echo ""'
     color = rgba(${P_DIM_RGB}, 0.88)
     font_size = 11
     font_family = \$mono
     position = 0, 32
-    halign = center
-    valign = bottom
-    zindex = 2
-}
-EOF
-                ;;
-
-            # ==================================================================
-            # 08. TERMINAL — Pure OLED Sharp-Framed Auth Console
-            # ==================================================================
-            terminal)
-                cat <<EOF
-
-background {
-    monitor =
-    path = screenshot
-    blur_passes = 3
-    blur_size = 6
-    noise = 0.010
-    contrast = 1.00
-    brightness = 0.14
-    vibrancy = 0.08
-}
-
-# Sharp OLED terminal window frame
-shape {
-    monitor =
-    size = 540, 310
-    color = rgba(${P_BG_RGB}, 0.97)
-    border_size = 1
-    border_color = rgba(${P_ACCENT_RGB}, 0.42)
-    rounding = 6
-    shadow_passes = 2
-    shadow_size = 24
-    shadow_color = rgba(0, 0, 0, 0.86)
-    position = 0, 0
-    halign = center
-    valign = center
-    zindex = 1
-}
-
-# Top 2px accent rule across terminal frame header
-shape {
-    monitor =
-    size = 540, 2
-    color = rgba(${P_ACCENT_RGB}, 0.90)
-    rounding = 0
-    position = 0, 154
-    halign = center
-    valign = center
-    zindex = 2
-}
-
-# Console prompt header line
-label {
-    monitor =
-    text = cmd[update:30000] sh -c 'u=\$(id -un); h=\$(uname -n); cap=\$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null); b=""; [ -n "\$cap" ] && b="  ·  \${cap}%"; echo "[ ${P_JP} ]  \${u}@\${h}\${b}"'
-    color = rgba(${P_MUTED_RGB}, 0.90)
-    font_size = 12
-    font_family = \$mono
-    position = 0, 122
-    halign = center
-    valign = center
-    zindex = 2
-}
-
-# Crisp monospaced live clock HH:MM:SS
-label {
-    monitor =
-    text = cmd[update:1000] date +"%H<span foreground='##${P_ACCENT_HEX}'>:</span>%M<span foreground='##${P_DIM_HEX}'>:%S</span>"
-    color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 64
-    font_family = \$mono
-    position = 0, 44
-    halign = center
-    valign = center
-    zindex = 2
-}
-
-# ISO 8601 date & week number
-label {
-    monitor =
-    text = cmd[update:60000] date +"%Y-%m-%d  ·  %a  ·  W%V"
-    color = rgba(${P_DIM_RGB}, 0.95)
-    font_size = 13
-    font_family = \$mono
-    position = 0, -16
-    halign = center
-    valign = center
-    zindex = 2
-}
-
-# Terminal prompt password field
-input-field {
-    monitor =
-    size = 440, 44
-    outline_thickness = 1
-    inner_color = rgba(${P_TONAL_RGB}, 0.98)
-    outer_color = rgba(${P_ACCENT_RGB}, 0.62)
-    check_color = rgba(${P_ALT_RGB}, 0.95)
-    fail_color = rgba(${P_FAIL_RGB}, 0.98)
-    font_color = rgb(${P_ACCENT_RGB})
-    fade_on_empty = false
-    rounding = 4
-    font_family = \$mono
-    placeholder_text = <span foreground="##${P_DIM_HEX}">&gt; authenticate_</span>
-    fail_text = <span foreground="##${P_FAIL_HEX}">! \$PAMFAIL</span>
-    dots_text_format = ▪
-    dots_size = 0.24
-    dots_spacing = 0.36
-    dots_center = false
-    position = 0, -86
-    halign = center
-    valign = center
-    zindex = 3
-}
-
-# Live now-playing quiet line below console
-label {
-    monitor =
-    text = cmd[update:3000] \$HOME/.config/personal_scripts/now-playing.sh
-    color = rgba(${P_ACCENT_RGB}, 0.88)
-    font_size = 12
-    font_family = \$mono
-    position = 0, 38
     halign = center
     valign = bottom
     zindex = 2
