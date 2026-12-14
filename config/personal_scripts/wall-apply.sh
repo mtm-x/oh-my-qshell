@@ -284,3 +284,7 @@ swww img "$APPLY_WALL" \
     --transition-fps 120 \
     --filter Bilinear \
     --resize crop
+
+if [[ -x "$HOME/.config/personal_scripts/lock-apply.sh" ]]; then
+    "$HOME/.config/personal_scripts/lock-apply.sh" --sync >/dev/null 2>&1 &
+fi
