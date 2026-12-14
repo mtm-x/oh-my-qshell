@@ -5,14 +5,14 @@
 #
 # Presets:
 #   auto      — Theme's native hyprlock.conf
-#   horizon   — Unobstructed live wallpaper + quiet bottom-left IBM Plex Light type & glass pill
-#   atelier   — 68/32 split: live wallpaper left + right-aligned obsidian studio column
-#   gallery   — Centered obsidian folio with true 4:5 cropped live wallpaper print + Georgia serif
-#   monument  — Monumental 190px IBM Plex Light centerpiece over dimmed wallpaper + floating pill
-#   editorial — Georgia serif top-left + diagonal bottom-right passphrase across calm negative space
-#   medallion — True 1:1 circular live wallpaper disc + light editorial clock & pill
-#   sumi      — Japanese washi layout: quiet right kanji seal + strict left-aligned mono stack
-#   monolith  — Centered dark-native obsidian glass monolith card on deep OLED canvas
+#   horizon   — Unobstructed live wallpaper + bottom-left Inter Medium type & glass pill
+#   atelier   — 68/32 split: live wallpaper left + right-aligned obsidian column with ExtraBold stacked time
+#   gallery   — Centered obsidian folio with true 4:5 cropped live wallpaper print + Inter SemiBold
+#   monument  — Monumental 176px Inter ExtraBold centerpiece over dimmed wallpaper + floating pill
+#   editorial — Inter SemiBold top-left + diagonal bottom-right passphrase across calm negative space
+#   medallion — True 1:1 circular live wallpaper disc + Inter Medium clock & pill
+#   sumi      — Japanese washi layout: quiet right kanji seal + left-aligned JetBrainsMono SemiBold stack
+#   monolith  — Centered dark-native obsidian glass monolith card with JetBrainsMono SemiBold clock
 #
 # Usage:
 #   lock-apply.sh <style-id> [theme-id]
@@ -177,9 +177,11 @@ write_preamble() {
 # Generated Hyprlock Configuration — Layout: ${style} · Theme: ${P_NAME} (${P_JP})
 
 \$mono = JetBrainsMono Nerd Font
-\$sans = IBM Plex Sans
-\$light = IBM Plex Sans Light
-\$serif = Georgia
+\$mono_semi = JetBrainsMono NF SemiBold
+\$sans = Inter
+\$disp_med = Inter 28pt Medium
+\$disp_semi = Inter 28pt SemiBold
+\$disp_bold = Inter 28pt ExtraBold
 \$jp = Noto Sans CJK JP
 
 general {
@@ -235,8 +237,8 @@ label {
     monitor =
     text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 116
-    font_family = \$light
+    font_size = 112
+    font_family = \$disp_med
     shadow_passes = 2
     shadow_size = 14
     shadow_color = rgba(${P_BG_RGB}, 0.80)
@@ -359,13 +361,13 @@ label {
     zindex = 2
 }
 
-# Clean stacked hours & minutes (144px vertical separation -> zero overlap)
+# Clean stacked hours & minutes (142px vertical separation -> zero overlap)
 label {
     monitor =
     text = cmd[update:1000] date +"%H"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 124
-    font_family = \$light
+    font_size = 118
+    font_family = \$disp_bold
     position = -92, 174
     halign = right
     valign = center
@@ -376,8 +378,8 @@ label {
     monitor =
     text = cmd[update:1000] date +"%M"
     color = rgba(${P_ACCENT_RGB}, 0.98)
-    font_size = 124
-    font_family = \$light
+    font_size = 118
+    font_family = \$disp_bold
     position = -92, 32
     halign = right
     valign = center
@@ -496,8 +498,8 @@ label {
     monitor =
     text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 78
-    font_family = \$serif
+    font_size = 76
+    font_family = \$disp_semi
     position = 166, 76
     halign = center
     valign = center
@@ -566,7 +568,7 @@ EOF
                 ;;
 
             # ==================================================================
-            # 04. MONUMENT — Oversized 188px IBM Plex Light Centerpiece
+            # 04. MONUMENT — Oversized 176px Inter ExtraBold Centerpiece
             # ==================================================================
             monument)
                 cat <<EOF
@@ -601,8 +603,8 @@ label {
     monitor =
     text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.96)
-    font_size = 188
-    font_family = \$light
+    font_size = 176
+    font_family = \$disp_bold
     shadow_passes = 2
     shadow_size = 18
     shadow_color = rgba(${P_BG_RGB}, 0.72)
@@ -662,7 +664,7 @@ EOF
                 ;;
 
             # ==================================================================
-            # 05. EDITORIAL — Sculpted Georgia Serif Top-Left + Diagonal Bottom-Right Input
+            # 05. EDITORIAL — Inter SemiBold Top-Left + Diagonal Bottom-Right Input
             # ==================================================================
             editorial)
                 cat <<EOF
@@ -682,8 +684,8 @@ label {
     monitor =
     text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.97)
-    font_size = 132
-    font_family = \$serif
+    font_size = 124
+    font_family = \$disp_semi
     position = 112, -88
     halign = left
     valign = top
@@ -797,8 +799,8 @@ label {
     monitor =
     text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 86
-    font_family = \$light
+    font_size = 84
+    font_family = \$disp_med
     position = 0, 12
     halign = center
     valign = center
@@ -899,10 +901,10 @@ label {
 # Strict left-aligned editorial stack at x=128
 label {
     monitor =
-    text = cmd[update:1000] date +"%H:%M"
+    text = cmd[update:1000] date +"%H<span foreground='##${P_ACCENT_HEX}'>:</span>%M"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 108
-    font_family = \$mono
+    font_size = 104
+    font_family = \$mono_semi
     position = 128, 102
     halign = left
     valign = center
@@ -1016,8 +1018,8 @@ label {
     monitor =
     text = cmd[update:1000] date +"%H:%M"
     color = rgba(${P_FG_RGB}, 0.98)
-    font_size = 76
-    font_family = \$light
+    font_size = 72
+    font_family = \$mono_semi
     position = 0, 42
     halign = center
     valign = center
