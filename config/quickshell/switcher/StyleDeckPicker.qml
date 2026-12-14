@@ -426,7 +426,7 @@ PanelWindow {
 
                             radius: pickerWin.cardRadius
                             color: selected ? pickerWin.tonalBg : pickerWin.bgTint(0.86)
-                            border.width: selected ? 1.5 : 1
+                            border.width: selected ? 2 : 1
                             border.color: selected ? vCard.cardAccent : "#16FFFFFF"
                             scale: selected ? 1.015 : 0.985
 
@@ -1685,7 +1685,7 @@ PanelWindow {
                                             Rectangle {
                                                 anchors.bottom: parent.bottom; anchors.right: parent.right
                                                 width: 76; height: 14; radius: 2
-                                                color: pickerWin.tonalBg; border.width: 1.5; border.color: pickerWin.accentColor
+                                                color: pickerWin.tonalBg; border.width: 2; border.color: pickerWin.accentColor
                                             }
                                         }
 
@@ -1731,7 +1731,7 @@ PanelWindow {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 width: 40; height: 40; radius: 20
                                                 color: pickerWin.tonalBg
-                                                border.width: 1.5; border.color: pickerWin.accentColor
+                                                border.width: 2; border.color: pickerWin.accentColor
                                                 Image {
                                                     anchors.fill: parent
                                                     visible: pickerWin.currentWallSrc !== ""
