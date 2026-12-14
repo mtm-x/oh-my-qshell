@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
@@ -18,10 +19,16 @@ PanelWindow {
     property color fgPrimary: "#ece7df"
     property color fgMuted: "#9e9a93"
     property color fgDim: "#68655f"
+    property string themeMark: "墨"
 
     property var themeCatalog: []
     property var themeWallpapers: ({})
     property int themeWallRev: 0
+
+    readonly property string currentWallSrc: {
+        var _r = themeWallRev;
+        return (themeWallpapers && themeWallpapers["_current"]) ? themeWallpapers["_current"] : "";
+    }
 
     property int activeTab: 0 // 0=Theme, 1=Bar, 2=Launcher, 3=Lock
     property int pickerIndex: 0
@@ -40,15 +47,18 @@ PanelWindow {
     property string nowHH: "19"
     property string nowMM: "24"
     property string nowShortDate: "Mon 14"
+    property string nowDayUpper: "M O N D A Y"
 
     function refreshClockSample() {
         var d = new Date();
         var hh = d.getHours();
         var mm = d.getMinutes();
         var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var fullDays = ["S U N D A Y", "M O N D A Y", "T U E S D A Y", "W E D N E S D A Y", "T H U R S D A Y", "F R I D A Y", "S A T U R D A Y"];
         nowHH = (hh < 10 ? "0" : "") + hh;
         nowMM = (mm < 10 ? "0" : "") + mm;
         nowShortDate = days[d.getDay()] + " " + (d.getDate() < 10 ? "0" : "") + d.getDate();
+        nowDayUpper = fullDays[d.getDay()];
     }
 
     function aTint(alpha) { return Qt.rgba(accentColor.r, accentColor.g, accentColor.b, alpha); }
@@ -85,14 +95,14 @@ PanelWindow {
     ]
 
     readonly property var lockCatalog: [
-        { id: "center",  num: "01", name: "Center" },
-        { id: "stacked", num: "02", name: "Stacked" },
-        { id: "studio",  num: "03", name: "Studio" },
-        { id: "split",   num: "04", name: "Split" },
-        { id: "corner",  num: "05", name: "Corner" },
-        { id: "card",    num: "06", name: "Card" },
-        { id: "serif",   num: "07", name: "Serif" },
-        { id: "whisper", num: "08", name: "Whisper" }
+        { id: "poster",   num: "01", name: "Poster" },
+        { id: "curtain",  num: "02", name: "Curtain" },
+        { id: "folio",    num: "03", name: "Folio" },
+        { id: "kanji",    num: "04", name: "Kanji" },
+        { id: "brutal",   num: "05", name: "Brutal" },
+        { id: "cinema",   num: "06", name: "Cinema" },
+        { id: "vinyl",    num: "07", name: "Vinyl" },
+        { id: "terminal", num: "08", name: "Terminal" }
     ]
 
     readonly property var activeCatalog: {
@@ -1527,114 +1537,240 @@ PanelWindow {
 
                                         readonly property string kid: vCard.modelData.id
 
-                                        // 01 Center
-                                        Column {
-                                            visible: parent.kid === "center"
-                                            anchors.centerIn: parent; spacing: 5
-                                            Row {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 25; font.bold: true }
-                                                Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 25; font.bold: true }
-                                                Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 25; font.bold: true }
-                                            }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 76; height: 14; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60) }
-                                        }
-
-                                        // 02 Stacked
-                                        Column {
-                                            visible: parent.kid === "stacked"
-                                            anchors.centerIn: parent; spacing: -2
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26; font.bold: true }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowMM; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 26; font.bold: true }
-                                            Item { width: 1; height: 6 }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 28; height: 2; radius: 1; color: pickerWin.aTint(0.75) }
-                                            Item { width: 1; height: 7 }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 12; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.45) }
-                                        }
-
-                                        // 03 Studio Left Rail
-                                        Row {
-                                            visible: parent.kid === "studio"
-                                            anchors.left: parent.left; anchors.leftMargin: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 10
-                                            Rectangle { width: 2; height: 60; radius: 1; color: pickerWin.accentColor; anchors.verticalCenter: parent.verticalCenter }
-                                            Column {
-                                                spacing: 4; anchors.verticalCenter: parent.verticalCenter
-                                                Text { text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 23; font.bold: true }
-                                                Text { text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
-                                                Rectangle { width: 76; height: 13; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60) }
-                                            }
-                                        }
-
-                                        // 04 Split Diagonal
+                                        // 01 Poster — Live wallpaper + Anurati wide day + bottom obsidian band
                                         Item {
-                                            visible: parent.kid === "split"
-                                            anchors.fill: parent; anchors.margins: 12
+                                            visible: parent.kid === "poster"
+                                            anchors.fill: parent
+
+                                            Image {
+                                                anchors.fill: parent
+                                                visible: pickerWin.currentWallSrc !== ""
+                                                source: pickerWin.currentWallSrc
+                                                fillMode: Image.PreserveAspectCrop
+                                                sourceSize: Qt.size(400, 260)
+                                                asynchronous: true
+                                                cache: false
+                                                opacity: 0.72
+                                            }
                                             Column {
-                                                anchors.top: parent.top; anchors.left: parent.left; spacing: 1
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                anchors.top: parent.top; anchors.topMargin: 24; spacing: 5
+                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowDayUpper; color: pickerWin.fgPrimary; font.family: "Anurati"; font.pixelSize: 12 }
+                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 32; height: 2; radius: 1; color: pickerWin.accentColor }
+                                            }
+                                            Rectangle {
+                                                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                                                height: 30; color: pickerWin.bgTint(0.84)
+                                                Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 1; color: pickerWin.fgTint(0.10) }
                                                 Row {
+                                                    anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                                    Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "IBM Plex Sans Light"; font.pixelSize: 14 }
+                                                    Text { text: ":"; color: pickerWin.accentColor; font.family: "IBM Plex Sans Light"; font.pixelSize: 14 }
+                                                    Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "IBM Plex Sans Light"; font.pixelSize: 14 }
+                                                }
+                                                Rectangle {
+                                                    anchors.centerIn: parent; width: 64; height: 12; radius: 6
+                                                    color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.65)
+                                                }
+                                            }
+                                        }
+
+                                        // 02 Curtain — 50/50 split: live wallpaper left + obsidian studio curtain right
+                                        Item {
+                                            visible: parent.kid === "curtain"
+                                            anchors.fill: parent
+
+                                            Image {
+                                                anchors.fill: parent
+                                                visible: pickerWin.currentWallSrc !== ""
+                                                source: pickerWin.currentWallSrc
+                                                fillMode: Image.PreserveAspectCrop
+                                                sourceSize: Qt.size(400, 260)
+                                                asynchronous: true
+                                                cache: false
+                                                opacity: 0.88
+                                            }
+                                            Rectangle {
+                                                anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.right: parent.right
+                                                width: Math.round(parent.width * 0.48)
+                                                color: pickerWin.bgTint(0.96)
+                                                Rectangle { anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.left: parent.left; width: 1; color: pickerWin.aTint(0.38) }
+                                                Text {
+                                                    anchors.right: parent.right; anchors.rightMargin: 6; anchors.top: parent.top; anchors.topMargin: 4
+                                                    text: pickerWin.themeMark; color: pickerWin.aTint(0.14)
+                                                    font.family: "Noto Sans CJK JP"; font.pixelSize: 44
+                                                }
+                                                Column {
+                                                    anchors.centerIn: parent; spacing: 2
+                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "Fira Sans ExtraBold"; font.pixelSize: 22 }
+                                                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowMM; color: pickerWin.accentColor; font.family: "Fira Sans ExtraBold"; font.pixelSize: 22 }
+                                                    Item { width: 1; height: 4 }
+                                                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 11; radius: 4; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60) }
+                                                }
+                                            }
+                                        }
+
+                                        // 03 Folio — Centered obsidian gallery card + framed live wallpaper art left + serif right
+                                        Rectangle {
+                                            visible: parent.kid === "folio"
+                                            anchors.centerIn: parent; width: 158; height: 86; radius: 10
+                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.36)
+                                            RowLayout {
+                                                anchors.fill: parent; anchors.margins: 8; spacing: 8
+                                                ClippingRectangle {
+                                                    Layout.preferredWidth: 62; Layout.fillHeight: true
+                                                    radius: 6; color: pickerWin.bgTint(0.95)
+                                                    border.width: 1; border.color: pickerWin.aTint(0.45)
+                                                    Image {
+                                                        anchors.fill: parent
+                                                        visible: pickerWin.currentWallSrc !== ""
+                                                        source: pickerWin.currentWallSrc
+                                                        fillMode: Image.PreserveAspectCrop
+                                                        sourceSize: Qt.size(200, 200)
+                                                        asynchronous: true
+                                                        cache: false
+                                                    }
+                                                }
+                                                Column {
+                                                    Layout.fillWidth: true; Layout.alignment: Qt.AlignVCenter; spacing: 5
+                                                    Row {
+                                                        anchors.horizontalCenter: parent.horizontalCenter
+                                                        Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "Georgia"; font.pixelSize: 19 }
+                                                        Text { text: ":"; color: pickerWin.accentColor; font.family: "Georgia"; font.pixelSize: 19 }
+                                                        Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Georgia"; font.pixelSize: 19 }
+                                                    }
+                                                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 11; radius: 4; color: "#060608"; border.width: 1; border.color: pickerWin.aTint(0.55) }
+                                                }
+                                            }
+                                        }
+
+                                        // 04 Kanji — Monumental kanji watermark + vertical left spine
+                                        Item {
+                                            visible: parent.kid === "kanji"
+                                            anchors.fill: parent
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: pickerWin.themeMark
+                                                color: pickerWin.aTint(0.20)
+                                                font.family: "Noto Sans CJK JP"
+                                                font.pixelSize: 78
+                                            }
+                                            Rectangle {
+                                                anchors.left: parent.left; anchors.leftMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                                                width: 2; height: 64; radius: 1; color: pickerWin.accentColor
+                                            }
+                                            Column {
+                                                anchors.centerIn: parent; spacing: 6
+                                                Row {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
                                                     Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 23; font.bold: true }
                                                     Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 23; font.bold: true }
                                                     Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 23; font.bold: true }
                                                 }
-                                                Text { text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
+                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 68; height: 12; radius: 4; color: pickerWin.bgTint(0.92); border.width: 1; border.color: pickerWin.aTint(0.65) }
+                                            }
+                                        }
+
+                                        // 05 Brutal — Alfa Slab One Swiss poster left + sharp diagonal bottom-right input
+                                        Item {
+                                            visible: parent.kid === "brutal"
+                                            anchors.fill: parent; anchors.margins: 11
+                                            Column {
+                                                anchors.top: parent.top; anchors.left: parent.left; spacing: -4
+                                                Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "Alfa Slab One"; font.pixelSize: 28 }
+                                                Text { text: pickerWin.nowMM; color: pickerWin.accentColor; font.family: "Alfa Slab One"; font.pixelSize: 28 }
+                                                Item { width: 1; height: 6 }
+                                                Rectangle { width: 42; height: 3; color: pickerWin.accentColor }
                                             }
                                             Rectangle {
                                                 anchors.bottom: parent.bottom; anchors.right: parent.right
-                                                width: 74; height: 14; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60)
+                                                width: 76; height: 14; radius: 2
+                                                color: pickerWin.tonalBg; border.width: 1.5; border.color: pickerWin.accentColor
                                             }
                                         }
 
-                                        // 05 Corner
-                                        Column {
-                                            visible: parent.kid === "corner"
-                                            anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 12; spacing: 3
-                                            Row {
-                                                Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 19; font.bold: true }
-                                                Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 19; font.bold: true }
-                                                Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 19; font.bold: true }
+                                        // 06 Cinema — Unobstructed widescreen wallpaper + top/bottom obsidian letterbox
+                                        Item {
+                                            visible: parent.kid === "cinema"
+                                            anchors.fill: parent
+                                            Image {
+                                                anchors.fill: parent
+                                                visible: pickerWin.currentWallSrc !== ""
+                                                source: pickerWin.currentWallSrc
+                                                fillMode: Image.PreserveAspectCrop
+                                                sourceSize: Qt.size(400, 260)
+                                                asynchronous: true
+                                                cache: false
+                                                opacity: 0.90
                                             }
-                                            Rectangle { width: 70; height: 12; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.55) }
-                                        }
-
-                                        // 06 Card
-                                        Rectangle {
-                                            visible: parent.kid === "card"
-                                            anchors.centerIn: parent; width: 108; height: 76; radius: 10
-                                            color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.38)
-                                            Column {
-                                                anchors.centerIn: parent; spacing: 4
+                                            Rectangle {
+                                                anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                                                height: 20; color: pickerWin.bgTint(0.98)
+                                                Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; height: 1; color: pickerWin.fgTint(0.10) }
+                                                Text { anchors.left: parent.left; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter; text: pickerWin.themeMark; color: pickerWin.accentColor; font.family: "Noto Sans CJK JP"; font.pixelSize: 9 }
+                                            }
+                                            Rectangle {
+                                                anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right
+                                                height: 24; color: pickerWin.bgTint(0.98)
+                                                Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 1; color: pickerWin.fgTint(0.10) }
                                                 Row {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20; font.bold: true }
-                                                    Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20; font.bold: true }
-                                                    Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 20; font.bold: true }
+                                                    anchors.left: parent.left; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter
+                                                    Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true }
+                                                    Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true }
+                                                    Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 10; font.bold: true }
                                                 }
-                                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
-                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 76; height: 13; radius: 5; color: "#060608"; border.width: 1; border.color: pickerWin.aTint(0.55) }
+                                                Rectangle { anchors.centerIn: parent; width: 58; height: 10; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60) }
                                             }
                                         }
 
-                                        // 07 Serif
+                                        // 07 Vinyl — Circular live wallpaper orb + light editorial clock & glass pill
                                         Column {
-                                            visible: parent.kid === "serif"
+                                            visible: parent.kid === "vinyl"
                                             anchors.centerIn: parent; spacing: 5
+                                            ClippingRectangle {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                width: 40; height: 40; radius: 20
+                                                color: pickerWin.tonalBg
+                                                border.width: 1.5; border.color: pickerWin.accentColor
+                                                Image {
+                                                    anchors.fill: parent
+                                                    visible: pickerWin.currentWallSrc !== ""
+                                                    source: pickerWin.currentWallSrc
+                                                    fillMode: Image.PreserveAspectCrop
+                                                    sourceSize: Qt.size(160, 160)
+                                                    asynchronous: true
+                                                    cache: false
+                                                }
+                                            }
                                             Row {
                                                 anchors.horizontalCenter: parent.horizontalCenter
-                                                Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "Georgia"; font.pixelSize: 27 }
-                                                Text { text: ":"; color: pickerWin.accentColor; font.family: "Georgia"; font.pixelSize: 27 }
-                                                Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "Georgia"; font.pixelSize: 27 }
+                                                Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "IBM Plex Sans Light"; font.pixelSize: 18 }
+                                                Text { text: ":"; color: pickerWin.accentColor; font.family: "IBM Plex Sans Light"; font.pixelSize: 18 }
+                                                Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "IBM Plex Sans Light"; font.pixelSize: 18 }
                                             }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowShortDate; color: pickerWin.fgDim; font.family: "Inter"; font.pixelSize: 9 }
-                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 76; height: 14; radius: 5; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60) }
+                                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 66; height: 11; radius: 6; color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.55) }
                                         }
 
-                                        // 08 Whisper
-                                        Column {
-                                            visible: parent.kid === "whisper"
-                                            anchors.centerIn: parent; spacing: 6
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgTint(0.90); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18 }
-                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "·  ·  ·"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
+                                        // 08 Terminal — Sharp OLED auth console with top accent bar
+                                        Rectangle {
+                                            visible: parent.kid === "terminal"
+                                            anchors.centerIn: parent; width: 132; height: 78; radius: 4
+                                            color: pickerWin.bgTint(0.98); border.width: 1; border.color: pickerWin.aTint(0.45)
+                                            Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 2; color: pickerWin.accentColor }
+                                            Column {
+                                                anchors.centerIn: parent; anchors.verticalCenterOffset: 2; spacing: 5
+                                                Row {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18; font.bold: true }
+                                                    Text { text: ":"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18; font.bold: true }
+                                                    Text { text: pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 18; font.bold: true }
+                                                }
+                                                Rectangle {
+                                                    anchors.horizontalCenter: parent.horizontalCenter; width: 102; height: 15; radius: 3
+                                                    color: pickerWin.tonalBg; border.width: 1; border.color: pickerWin.aTint(0.60)
+                                                    Text { x: 6; anchors.verticalCenter: parent.verticalCenter; text: "> _"; color: pickerWin.accentColor; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 9 }
+                                                }
+                                            }
                                         }
                                     }
                                 }

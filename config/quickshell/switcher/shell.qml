@@ -475,6 +475,13 @@ ShellRoot {
             "        th = os.path.join(td, h + '.jpg')\n" +
             "        use = th if (os.path.isfile(th) and os.path.getsize(th) > 0) else rp\n" +
             "        out[str(k)] = 'file://' + urllib.parse.quote(use, safe='/')\n" +
+            "cw = os.path.expanduser('~/.config/hypr/current_wallpaper')\n" +
+            "if os.path.isfile(cw):\n" +
+            "    rp = os.path.realpath(cw)\n" +
+            "    h = hashlib.md5(rp.encode('utf-8', 'surrogateescape')).hexdigest()[:16]\n" +
+            "    th = os.path.join(td, h + '.jpg')\n" +
+            "    use = th if (os.path.isfile(th) and os.path.getsize(th) > 0) else rp\n" +
+            "    out['_current'] = 'file://' + urllib.parse.quote(use, safe='/')\n" +
             "print(json.dumps(out))\n"
         ]
         stdout: SplitParser {
@@ -1949,6 +1956,7 @@ ShellRoot {
             fgPrimary: root.themeFgPrimary
             fgMuted: root.themeFgMuted
             fgDim: root.themeFgDim
+            themeMark: root.themeMark
             themeCatalog: root.themeCatalog
             themeWallpapers: root.themeWallpapers
             themeWallRev: root.themeWallRev
