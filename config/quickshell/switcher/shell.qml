@@ -15,20 +15,39 @@ ShellRoot {
 
     // Active theme palette (synced via IPC or startup check — 0 extra RAM)
     property string activeThemeId: "sumi-ink"
+    property string barStyle: "auto"
+    property string launcherStyle: "auto"
+    property string lockStyle: "auto"
+    readonly property string effectiveBarId: (root.barStyle === "auto" || root.barStyle === "") ? root.activeThemeId : root.barStyle
+
     property color themeAccent: "#dc2626"
     property color themeAccentAlt: "#991b1b"
+    property color themeAccentHi: "#ece7df"
     property color themeAccentAura: "#38dc2626"
     property color themeAccentPill: "#E6dc2626"
     property color themeFgOnAccent: "#ffffff"
     property color themeBg: "#DE07070A"
+    property color themeSurfaceBg: "#07070a"
+    property color themeTonalBg: "#121216"
+    property color themeFgPrimary: "#ece7df"
+    property color themeFgMuted: "#9e9a93"
+    property color themeFgDim: "#68655f"
+    property string themeMark: "墨"
     property color themeCardBg: "#FF111116"
     property color themeCardIdleBg: "#CC0B0B0F"
     property color themeBorder: "#1EFFFFFF"
-    property int themeOsdTop: 44
+    readonly property int themeOsdTop: {
+        if (root.effectiveBarId === "terracotta") return 18;
+        if (root.effectiveBarId === "sumi-ink") return 44;
+        if (root.effectiveBarId === "nordic") return 46;
+        if (root.effectiveBarId === "saffron") return 48;
+        return 52;
+    }
     property int themeRadius: 10
 
-    // Visual Theme Picker Deck state (LazyLoaded = 0 KB RAM when closed)
+    // Visual 4-Deck Style Picker state (Theme · Bar · Launcher · Lock — LazyLoaded = 0 KB RAM when closed)
     property bool pickerOpen: false
+    property int pickerTab: 0
     property int pickerIndex: 0
     property var themeWallpapers: ({})
     property int themeWallRev: 0
@@ -182,105 +201,153 @@ ShellRoot {
             root.activeThemeId = "saffron";
             root.themeAccent = "#f4c430";
             root.themeAccentAlt = "#8c6b14";
+            root.themeAccentHi = "#fde68a";
             root.themeAccentAura = "#34f4c430";
             root.themeAccentPill = "#EBf4c430";
             root.themeFgOnAccent = "#0b0a07";
             root.themeBg = "#EC0B0A07";
+            root.themeSurfaceBg = "#0b0a07";
+            root.themeTonalBg = "#17150f";
+            root.themeFgPrimary = "#f7f3e6";
+            root.themeFgMuted = "#c9c1ad";
+            root.themeFgDim = "#7d7664";
+            root.themeMark = "黄";
             root.themeCardBg = "#FF14120C";
             root.themeCardIdleBg = "#CC0F0D09";
             root.themeBorder = "#2EF4C430";
-            root.themeOsdTop = 48;
             root.themeRadius = 12;
         } else if (id === "terracotta") {
             root.activeThemeId = "terracotta";
             root.themeAccent = "#e05a33";
             root.themeAccentAlt = "#8a3319";
+            root.themeAccentHi = "#e6c296";
             root.themeAccentAura = "#34e05a33";
             root.themeAccentPill = "#EBe05a33";
             root.themeFgOnAccent = "#0a0807";
             root.themeBg = "#EC0A0807";
+            root.themeSurfaceBg = "#0a0807";
+            root.themeTonalBg = "#1a1411";
+            root.themeFgPrimary = "#f5ede4";
+            root.themeFgMuted = "#bfaea0";
+            root.themeFgDim = "#75665b";
+            root.themeMark = "陶";
             root.themeCardBg = "#FF14100E";
             root.themeCardIdleBg = "#CC0D0A09";
             root.themeBorder = "#30E05A33";
-            root.themeOsdTop = 18;
             root.themeRadius = 8;
         } else if (id === "yozakura") {
             root.activeThemeId = "yozakura";
             root.themeAccent = "#dfa3b7";
             root.themeAccentAlt = "#6e4556";
+            root.themeAccentHi = "#f5eef2";
             root.themeAccentAura = "#34dfa3b7";
             root.themeAccentPill = "#EBdfa3b7";
             root.themeFgOnAccent = "#0e0b10";
             root.themeBg = "#E60E0B10";
+            root.themeSurfaceBg = "#0e0b10";
+            root.themeTonalBg = "#1a141e";
+            root.themeFgPrimary = "#f5eef2";
+            root.themeFgMuted = "#cfb9c6";
+            root.themeFgDim = "#8e7684";
+            root.themeMark = "桜";
             root.themeCardBg = "#FF18121C";
             root.themeCardIdleBg = "#CC120E16";
             root.themeBorder = "#2CDFA3B7";
-            root.themeOsdTop = 52;
             root.themeRadius = 16;
         } else if (id === "nordic") {
             root.activeThemeId = "nordic";
             root.themeAccent = "#7aa2c4";
             root.themeAccentAlt = "#44627e";
+            root.themeAccentHi = "#a8c7e0";
             root.themeAccentAura = "#307aa2c4";
             root.themeAccentPill = "#EB7aa2c4";
             root.themeFgOnAccent = "#0f131a";
             root.themeBg = "#E60F131A";
+            root.themeSurfaceBg = "#0f131a";
+            root.themeTonalBg = "#17202e";
+            root.themeFgPrimary = "#e5ecf4";
+            root.themeFgMuted = "#cfd9e5";
+            root.themeFgDim = "#6c7d94";
+            root.themeMark = "霜";
             root.themeCardBg = "#FF161C26";
             root.themeCardIdleBg = "#CC121720";
             root.themeBorder = "#28A8C7E0";
-            root.themeOsdTop = 46;
             root.themeRadius = 12;
         } else if (id === "matcha") {
             root.activeThemeId = "matcha";
             root.themeAccent = "#a3c962";
             root.themeAccentAlt = "#4a6630";
+            root.themeAccentHi = "#cde0a0";
             root.themeAccentAura = "#30a3c962";
             root.themeAccentPill = "#EBa3c962";
             root.themeFgOnAccent = "#090c0a";
             root.themeBg = "#EA090C0A";
+            root.themeSurfaceBg = "#090c0a";
+            root.themeTonalBg = "#131b15";
+            root.themeFgPrimary = "#f1efe6";
+            root.themeFgMuted = "#b9c0b4";
+            root.themeFgDim = "#6e786b";
+            root.themeMark = "茶";
             root.themeCardBg = "#FF111613";
             root.themeCardIdleBg = "#CC0C100D";
             root.themeBorder = "#2AA3C962";
-            root.themeOsdTop = 52;
             root.themeRadius = 12;
         } else if (id === "kintsugi") {
             root.activeThemeId = "kintsugi";
             root.themeAccent = "#9a8ec2";
             root.themeAccentAlt = "#5a5378";
+            root.themeAccentHi = "#c0b8d8";
             root.themeAccentAura = "#289a8ec2";
             root.themeAccentPill = "#EB9a8ec2";
             root.themeFgOnAccent = "#0b0b0f";
             root.themeBg = "#EB0B0B0F";
+            root.themeSurfaceBg = "#0b0b0f";
+            root.themeTonalBg = "#14141c";
+            root.themeFgPrimary = "#ebe9f2";
+            root.themeFgMuted = "#c0b8d8";
+            root.themeFgDim = "#726f82";
+            root.themeMark = "紫";
             root.themeCardBg = "#FF14141C";
             root.themeCardIdleBg = "#CC101016";
             root.themeBorder = "#249A8EC2";
-            root.themeOsdTop = 52;
             root.themeRadius = 14;
         } else if (id === "monolith") {
             root.activeThemeId = "monolith";
             root.themeAccent = "#f4f1ea";
             root.themeAccentAlt = "#a8a49c";
+            root.themeAccentHi = "#f4f1ea";
             root.themeAccentAura = "#28f4f1ea";
             root.themeAccentPill = "#F0f4f1ea";
             root.themeFgOnAccent = "#09090b";
             root.themeBg = "#E00A0A0C";
+            root.themeSurfaceBg = "#09090b";
+            root.themeTonalBg = "#16161b";
+            root.themeFgPrimary = "#f4f1ea";
+            root.themeFgMuted = "#b6b2aa";
+            root.themeFgDim = "#68655f";
+            root.themeMark = "零";
             root.themeCardBg = "#FF151519";
             root.themeCardIdleBg = "#CC0E0E11";
             root.themeBorder = "#1FFFFFFF";
-            root.themeOsdTop = 52;
             root.themeRadius = 14;
         } else {
             root.activeThemeId = "sumi-ink";
             root.themeAccent = "#dc2626";
             root.themeAccentAlt = "#991b1b";
+            root.themeAccentHi = "#ece7df";
             root.themeAccentAura = "#38dc2626";
             root.themeAccentPill = "#E6dc2626";
             root.themeFgOnAccent = "#ffffff";
             root.themeBg = "#DE07070A";
+            root.themeSurfaceBg = "#07070a";
+            root.themeTonalBg = "#121216";
+            root.themeFgPrimary = "#ece7df";
+            root.themeFgMuted = "#9e9a93";
+            root.themeFgDim = "#68655f";
+            root.themeMark = "墨";
             root.themeCardBg = "#FF111116";
             root.themeCardIdleBg = "#CC0B0B0F";
             root.themeBorder = "#1EFFFFFF";
-            root.themeOsdTop = 44;
             root.themeRadius = 10;
         }
     }
@@ -290,12 +357,14 @@ ShellRoot {
         loadThemeWallsProc.running = true;
     }
 
-    function openThemePicker() {
-        if (root.pickerOpen) {
+    function openThemePicker(tabIdx) {
+        var targetTab = (tabIdx !== undefined && tabIdx >= 0 && tabIdx <= 3) ? tabIdx : 0;
+        if (root.pickerOpen && root.pickerTab === targetTab) {
             root.pickerOpen = false;
             return;
         }
         root.refreshThemeWallpapers();
+        root.pickerTab = targetTab;
         var idx = 0;
         for (var i = 0; i < root.themeCatalog.length; i++) {
             if (root.themeCatalog[i].id === root.activeThemeId) {
@@ -305,6 +374,88 @@ ShellRoot {
         }
         root.pickerIndex = idx;
         root.pickerOpen = true;
+    }
+
+    function setBarStyle(styleId, closeAfter) {
+        var s = (styleId || "auto").trim();
+        root.barStyle = s;
+        if (closeAfter) root.pickerOpen = false;
+        saveBarStyleProc.running = false;
+        saveBarStyleProc.command = [
+            "sh", "-c",
+            "mkdir -p \"$HOME/.config/hypr-themes\" && printf '%s\\n' \"$1\" > \"$HOME/.config/hypr-themes/bar_style\"",
+            "sh", s
+        ];
+        saveBarStyleProc.running = true;
+    }
+
+    function setLauncherStyle(styleId, closeAfter) {
+        var s = (styleId || "auto").trim();
+        root.launcherStyle = s;
+        if (closeAfter) root.pickerOpen = false;
+        saveLauncherStyleProc.running = false;
+        saveLauncherStyleProc.command = [
+            "sh", "-c",
+            "mkdir -p \"$HOME/.config/hypr-themes\" && printf '%s\\n' \"$1\" > \"$HOME/.config/hypr-themes/launcher_style\"",
+            "sh", s
+        ];
+        saveLauncherStyleProc.running = true;
+    }
+
+    function setLockStyle(styleId, closeAfter) {
+        var s = (styleId || "auto").trim();
+        root.lockStyle = s;
+        if (closeAfter) root.pickerOpen = false;
+        saveLockStyleProc.running = false;
+        saveLockStyleProc.command = [
+            "sh", "-c",
+            "\"$HOME/.config/personal_scripts/lock-apply.sh\" \"$1\" \"$2\"",
+            "sh", s, root.activeThemeId
+        ];
+        saveLockStyleProc.running = true;
+    }
+
+    function selectThemeById(themeId) {
+        if (!themeId || themeId === "") return;
+        // Keep picker visible until the opaque curtain covers it (closed in onPeakReached)
+        switchThemeProc.running = false;
+        switchThemeProc.command = [
+            "sh", "-c",
+            "\"$HOME/.config/personal_scripts/theme-switch.sh\" " + themeId
+        ];
+        switchThemeProc.running = true;
+    }
+
+    Process { id: saveBarStyleProc; running: false }
+    Process { id: saveLauncherStyleProc; running: false }
+    Process { id: saveLockStyleProc; running: false }
+
+    Process {
+        id: initStyleOverridesProc
+        running: true
+        command: [
+            "sh", "-c",
+            "d=\"$HOME/.config/hypr-themes\"; " +
+            "b=$(cat \"$d/bar_style\" 2>/dev/null || echo auto); " +
+            "l=$(cat \"$d/launcher_style\" 2>/dev/null || echo auto); " +
+            "k=$(cat \"$d/lock_style\" 2>/dev/null || echo auto); " +
+            "printf 'bar:%s\\nlauncher:%s\\nlock:%s\\n' \"$b\" \"$l\" \"$k\""
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                var s = line.trim();
+                if (s.startsWith("bar:")) {
+                    var bv = s.substring(4).trim();
+                    if (bv !== "") root.barStyle = bv;
+                } else if (s.startsWith("launcher:")) {
+                    var lv = s.substring(9).trim();
+                    if (lv !== "") root.launcherStyle = lv;
+                } else if (s.startsWith("lock:")) {
+                    var kv = s.substring(5).trim();
+                    if (kv !== "") root.lockStyle = kv;
+                }
+            }
+        }
     }
 
     Process {
@@ -601,7 +752,26 @@ ShellRoot {
         }
 
         function picker(): void {
-            root.openThemePicker();
+            root.openThemePicker(0);
+        }
+
+        function pickerTab(tab: string): void {
+            if (tab === "bar") root.openThemePicker(1);
+            else if (tab === "launcher") root.openThemePicker(2);
+            else if (tab === "lock") root.openThemePicker(3);
+            else root.openThemePicker(0);
+        }
+
+        function setBar(id: string): void {
+            root.setBarStyle(id, false);
+        }
+
+        function setLauncher(id: string): void {
+            root.setLauncherStyle(id, false);
+        }
+
+        function setLock(id: string): void {
+            root.setLockStyle(id, false);
         }
 
         function morph(id: string, mark: string): void {
@@ -622,10 +792,17 @@ ShellRoot {
     // Legacy TopBar (Sumi-Ink · Monolith — LazyLoaded only when active)
     LazyLoader {
         id: topBarLoader
-        active: root.activeThemeId === "sumi-ink" || root.activeThemeId === "monolith"
+        active: root.effectiveBarId === "sumi-ink" || root.effectiveBarId === "monolith"
 
         TopBar {
-            themeId: root.activeThemeId
+            themeId: root.effectiveBarId
+            accentColor: root.themeAccent
+            fgOnAccent: root.themeFgOnAccent
+            surfaceBg: root.themeSurfaceBg
+            fgPrimary: root.themeFgPrimary
+            fgMuted: root.themeFgMuted
+            fgDim: root.themeFgDim
+            themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
@@ -662,9 +839,18 @@ ShellRoot {
     // Theme 3: Kintsugi Seiji Architectural Ledger Top Bar (LazyLoaded — 0 KB when inactive)
     LazyLoader {
         id: kintsugiBarLoader
-        active: root.activeThemeId === "kintsugi"
+        active: root.effectiveBarId === "kintsugi"
 
         KintsugiBar {
+            accentColor: root.themeAccent
+            accentHi: root.themeAccentHi
+            fgOnAccent: root.themeFgOnAccent
+            surfaceBg: root.themeSurfaceBg
+            tonalBg: root.themeTonalBg
+            fgPrimary: root.themeFgPrimary
+            fgMuted: root.themeFgMuted
+            fgDim: root.themeFgDim
+            themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
@@ -701,9 +887,18 @@ ShellRoot {
     // Theme 4: Nordic Frost Top Bar (LazyLoaded — 0 KB when inactive)
     LazyLoader {
         id: nordicBarLoader
-        active: root.activeThemeId === "nordic"
+        active: root.effectiveBarId === "nordic"
 
         NordicBar {
+            accentColor: root.themeAccent
+            accentHi: root.themeAccentHi
+            fgOnAccent: root.themeFgOnAccent
+            surfaceBg: root.themeSurfaceBg
+            tonalBg: root.themeTonalBg
+            fgPrimary: root.themeFgPrimary
+            fgMuted: root.themeFgMuted
+            fgDim: root.themeFgDim
+            themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
@@ -740,9 +935,18 @@ ShellRoot {
     // Theme 5: Matcha Slate Top Dock Bar (LazyLoaded — 0 KB when inactive)
     LazyLoader {
         id: matchaBarLoader
-        active: root.activeThemeId === "matcha"
+        active: root.effectiveBarId === "matcha"
 
         MatchaBar {
+            accentColor: root.themeAccent
+            accentHi: root.themeAccentHi
+            fgOnAccent: root.themeFgOnAccent
+            surfaceBg: root.themeSurfaceBg
+            tonalBg: root.themeTonalBg
+            fgPrimary: root.themeFgPrimary
+            fgMuted: root.themeFgMuted
+            fgDim: root.themeFgDim
+            themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
@@ -779,9 +983,18 @@ ShellRoot {
     // Theme 6: Terracotta Kiln-Clay Top Bar (LazyLoaded — 0 KB when inactive)
     LazyLoader {
         id: terracottaBarLoader
-        active: root.activeThemeId === "terracotta"
+        active: root.effectiveBarId === "terracotta"
 
         TerracottaBar {
+            accentColor: root.themeAccent
+            accentHi: root.themeAccentHi
+            fgOnAccent: root.themeFgOnAccent
+            surfaceBg: root.themeSurfaceBg
+            tonalBg: root.themeTonalBg
+            fgPrimary: root.themeFgPrimary
+            fgMuted: root.themeFgMuted
+            fgDim: root.themeFgDim
+            themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
@@ -818,9 +1031,18 @@ ShellRoot {
     // Theme 7: Yozakura Night-Blossom Capsule Top Bar (LazyLoaded — 0 KB when inactive)
     LazyLoader {
         id: yozakuraBarLoader
-        active: root.activeThemeId === "yozakura"
+        active: root.effectiveBarId === "yozakura"
 
         YozakuraBar {
+            accentColor: root.themeAccent
+            accentHi: root.themeAccentHi
+            fgOnAccent: root.themeFgOnAccent
+            surfaceBg: root.themeSurfaceBg
+            tonalBg: root.themeTonalBg
+            fgPrimary: root.themeFgPrimary
+            fgMuted: root.themeFgMuted
+            fgDim: root.themeFgDim
+            themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
@@ -857,9 +1079,18 @@ ShellRoot {
     // Theme 8: Saffron Recessed Top Crown Bar (LazyLoaded — 0 KB when inactive)
     LazyLoader {
         id: saffronBarLoader
-        active: root.activeThemeId === "saffron"
+        active: root.effectiveBarId === "saffron"
 
         SaffronBar {
+            accentColor: root.themeAccent
+            accentHi: root.themeAccentHi
+            fgOnAccent: root.themeFgOnAccent
+            surfaceBg: root.themeSurfaceBg
+            tonalBg: root.themeTonalBg
+            fgPrimary: root.themeFgPrimary
+            fgMuted: root.themeFgMuted
+            fgDim: root.themeFgDim
+            themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
@@ -1088,6 +1319,7 @@ ShellRoot {
     WifiPanel {
         id: wifiPanel
         themeId: root.activeThemeId
+        isSideRail: root.effectiveBarId === "terracotta"
         panelBg: root.themeBg
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
@@ -1159,9 +1391,17 @@ ShellRoot {
     AppLauncher {
         id: appLauncher
         themeId: root.activeThemeId
+        launcherStyle: root.launcherStyle
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
+        accentHi: root.themeAccentHi
         fgOnAccent: root.themeFgOnAccent
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
+        fgDim: root.themeFgDim
+        themeMark: root.themeMark
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
     }
@@ -1693,1052 +1933,33 @@ ShellRoot {
         }
     }
 
-    // Visual Theme Card Deck Picker (LazyLoaded = 0 KB RAM when closed)
+    // Visual 4-Deck Style Picker (Theme · Bar · Launcher · Lock — LazyLoaded = 0 KB RAM when closed)
     LazyLoader {
         active: root.pickerOpen
 
-        PanelWindow {
-            id: pickerWin
-
-            property bool _focusReleased: false
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell-themepicker"
-            WlrLayershell.keyboardFocus: pickerWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: pickerWin._focusReleased = true
-            }
-
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-
-            Item {
-                id: pickerRoot
-                anchors.fill: parent
-                focus: true
-                opacity: 0
-
-                Component.onCompleted: {
-                    opacity = 1;
-                    pickerDeck.scale = 1.0;
-                }
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                }
-
-                Keys.onLeftPressed: {
-                    root.pickerIndex = (root.pickerIndex - 1 + root.themeCatalog.length) % root.themeCatalog.length;
-                }
-                Keys.onRightPressed: {
-                    root.pickerIndex = (root.pickerIndex + 1) % root.themeCatalog.length;
-                }
-                Keys.onUpPressed: {
-                    root.pickerIndex = (root.pickerIndex - 4 + root.themeCatalog.length) % root.themeCatalog.length;
-                }
-                Keys.onDownPressed: {
-                    root.pickerIndex = (root.pickerIndex + 4) % root.themeCatalog.length;
-                }
-                Keys.onTabPressed: {
-                    root.pickerIndex = (root.pickerIndex + 1) % root.themeCatalog.length;
-                }
-                Keys.onReturnPressed: root.selectThemeFromPicker(root.pickerIndex)
-                Keys.onEnterPressed: root.selectThemeFromPicker(root.pickerIndex)
-                Keys.onEscapePressed: root.pickerOpen = false
-                Keys.onPressed: function(ev) {
-                    if (ev.key === Qt.Key_H) {
-                        root.pickerIndex = (root.pickerIndex - 1 + root.themeCatalog.length) % root.themeCatalog.length;
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_L) {
-                        root.pickerIndex = (root.pickerIndex + 1) % root.themeCatalog.length;
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_K) {
-                        root.pickerIndex = (root.pickerIndex - 4 + root.themeCatalog.length) % root.themeCatalog.length;
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_J) {
-                        root.pickerIndex = (root.pickerIndex + 4) % root.themeCatalog.length;
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_Space) {
-                        root.selectThemeFromPicker(root.pickerIndex);
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_1) { root.selectThemeFromPicker(0); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_2) { root.selectThemeFromPicker(1); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_3) { root.selectThemeFromPicker(2); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_4) { root.selectThemeFromPicker(3); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_5) { root.selectThemeFromPicker(4); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_6) { root.selectThemeFromPicker(5); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_7) { root.selectThemeFromPicker(6); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_8) { root.selectThemeFromPicker(7); ev.accepted = true; }
-                }
-
-                // Dimmed click-outside scrim
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#78040406"
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: root.pickerOpen = false
-                    }
-                }
-
-                // Centered Visual Theme Deck (4x2 gallery grid — pure cards, zero hint slop)
-                Rectangle {
-                    id: pickerDeck
-                    anchors.centerIn: parent
-                    width: Math.min(pickerWin.width - 80, 1140)
-                    height: 468
-                    radius: 16
-                    color: "#E80A0A0D"
-                    border.width: 1
-                    border.color: "#1CFFFFFF"
-                    scale: 0.94
-
-                    Behavior on scale {
-                        NumberAnimation { duration: 180; easing.type: Easing.OutExpo }
-                    }
-
-                    // Absorb clicks inside deck
-                    MouseArea {
-                        anchors.fill: parent
-                    }
-
-                    // 4x2 miniature desktop preview cards
-                    GridLayout {
-                        anchors.fill: parent
-                        anchors.margins: 14
-                        columns: 4
-                        columnSpacing: 12
-                        rowSpacing: 12
-
-                            Repeater {
-                                model: root.themeCatalog
-
-                                delegate: Rectangle {
-                                    id: tCard
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-
-                                    readonly property bool selected: index === root.pickerIndex
-                                    readonly property bool isCurrent: modelData.id === root.activeThemeId
-
-                                    radius: 12
-                                    color: selected ? "#FF141418" : "#CC0E0E12"
-                                    border.width: selected ? 1.5 : 1
-                                    border.color: selected ? modelData.accent : "#18FFFFFF"
-                                    scale: selected ? 1.015 : 0.985
-
-                                    Behavior on scale {
-                                        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
-                                    }
-                                    Behavior on border.color {
-                                        ColorAnimation { duration: 140 }
-                                    }
-
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        anchors.margins: 12
-                                        spacing: 11
-
-                                        // Miniature live desktop schematic preview
-                                        Rectangle {
-                                            id: previewFrame
-                                            readonly property string cardWallSrc: {
-                                                var _r = root.themeWallRev;
-                                                var w = root.themeWallpapers ? root.themeWallpapers[modelData.id] : "";
-                                                if (w && w !== "") return w;
-                                                if (modelData.style === "terracotta") return "file:///home/mtm/.config/hypr-themes/terracotta/banner.jpg";
-                                                if (modelData.style === "yozakura") return "file:///home/mtm/.config/hypr-themes/yozakura/banner.jpg";
-                                                return "";
-                                            }
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            radius: 8
-                                            color: "#060608"
-                                            border.width: 1
-                                            border.color: "#16FFFFFF"
-                                            clip: true
-
-                                            // Live pinned per-theme wallpaper backdrop (cached thumbnail or scaled decode)
-                                            Image {
-                                                anchors.fill: parent
-                                                visible: previewFrame.cardWallSrc !== ""
-                                                source: previewFrame.cardWallSrc
-                                                fillMode: Image.PreserveAspectCrop
-                                                sourceSize: Qt.size(480, 300)
-                                                asynchronous: true
-                                                cache: false
-                                                smooth: true
-                                                mipmap: true
-                                                opacity: tCard.selected ? 0.92 : 0.76
-                                                Behavior on opacity { NumberAnimation { duration: 160 } }
-                                            }
-
-                                            // Subtle dark vignette so miniature bar & windows stay legible over bright art
-                                            Rectangle {
-                                                anchors.fill: parent
-                                                visible: previewFrame.cardWallSrc !== ""
-                                                gradient: Gradient {
-                                                    orientation: Gradient.Vertical
-                                                    GradientStop { position: 0.0; color: "#36050507" }
-                                                    GradientStop { position: 0.45; color: "#14050507" }
-                                                    GradientStop { position: 1.0; color: "#3A050507" }
-                                                }
-                                            }
-
-                                            // Theme 1 (Flat matte bar + sharp 2px windows)
-                                            Item {
-                                                anchors.fill: parent
-                                                visible: modelData.style === "flat"
-
-                                                // Full-width flat black bar
-                                                Rectangle {
-                                                    anchors.top: parent.top
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    height: 15
-                                                    color: "#E8000000"
-                                                    border.width: 0
-
-                                                    Rectangle {
-                                                        anchors.bottom: parent.bottom
-                                                        anchors.left: parent.left
-                                                        anchors.right: parent.right
-                                                        height: 1
-                                                        color: "#1AFFFFFF"
-                                                    }
-
-                                                    // Left crimson crest + tiny app ticks
-                                                    Rectangle {
-                                                        x: 7; y: 5; width: 5; height: 5; radius: 1
-                                                        color: "#dc2626"
-                                                    }
-                                                    Rectangle {
-                                                        x: 18; y: 5; width: 10; height: 5; radius: 1
-                                                        color: "#33FFFFFF"
-                                                    }
-                                                    // Center clock
-                                                    Rectangle {
-                                                        anchors.centerIn: parent
-                                                        width: 28; height: 4; radius: 1
-                                                        color: "#ece7df"
-                                                    }
-                                                    // Right status + bell
-                                                    Rectangle {
-                                                        anchors.right: parent.right
-                                                        anchors.rightMargin: 8
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 24; height: 4; radius: 1
-                                                        color: "#55FFFFFF"
-                                                    }
-                                                }
-
-                                                // Sharp 2px tiled windows
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.topMargin: 22
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    anchors.bottomMargin: 8
-                                                    spacing: 5
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 130
-                                                        radius: 2
-                                                        color: "#B4111115"
-                                                        border.width: 1
-                                                        border.color: "#66ece7df"
-
-                                                        Rectangle {
-                                                            x: 10; y: 12; width: 46; height: 4; radius: 1; color: "#dc2626"
-                                                        }
-                                                        Rectangle {
-                                                            x: 10; y: 22; width: 78; height: 3; radius: 1; color: "#35FFFFFF"
-                                                        }
-                                                        Rectangle {
-                                                            x: 10; y: 30; width: 62; height: 3; radius: 1; color: "#22FFFFFF"
-                                                        }
-                                                    }
-
-                                                    ColumnLayout {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 90
-                                                        spacing: 5
-
-                                                        Rectangle {
-                                                            Layout.fillWidth: true
-                                                            Layout.fillHeight: true
-                                                            radius: 2
-                                                            color: "#800D0D10"
-                                                            border.width: 1
-                                                            border.color: "#24FFFFFF"
-                                                        }
-                                                        Rectangle {
-                                                            Layout.fillWidth: true
-                                                            Layout.fillHeight: true
-                                                            radius: 2
-                                                            color: "#800D0D10"
-                                                            border.width: 1
-                                                            border.color: "#24FFFFFF"
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            // Theme 2 (Unified floating top glass bar + rounded windows + right calendar/notify drawer)
-                                            Item {
-                                                anchors.fill: parent
-                                                visible: modelData.style === "floating"
-
-                                                // Floating unified top bar
-                                                Rectangle {
-                                                    anchors.top: parent.top
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.topMargin: 6
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    height: 14
-                                                    radius: 6
-                                                    color: "#E0141419"
-                                                    border.width: 1
-                                                    border.color: "#28FFFFFF"
-
-                                                    Row {
-                                                        anchors.left: parent.left
-                                                        anchors.leftMargin: 6
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        spacing: 4
-                                                        Rectangle { width: 6; height: 6; radius: 3; color: "#f4f1ea" }
-                                                        Rectangle { width: 14; height: 5; radius: 2; color: "#38FFFFFF" }
-                                                    }
-
-                                                    Rectangle {
-                                                        anchors.centerIn: parent
-                                                        width: 24; height: 4; radius: 2; color: "#f4f1ea"
-                                                    }
-
-                                                    Rectangle {
-                                                        anchors.right: parent.right
-                                                        anchors.rightMargin: 6
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 10; height: 6; radius: 3; color: "#f4f1ea"
-                                                    }
-                                                }
-
-                                                // Rounded smoked-glass window + sleek right calendar/notification drawer
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.topMargin: 25
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    anchors.bottomMargin: 8
-                                                    spacing: 7
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 130
-                                                        radius: 8
-                                                        color: "#B4141419"
-                                                        border.width: 1
-                                                        border.color: "#88f4f1ea"
-
-                                                        Rectangle {
-                                                            x: 10; y: 12; width: 48; height: 4; radius: 2; color: "#f4f1ea"
-                                                        }
-                                                        Rectangle {
-                                                            x: 10; y: 22; width: 68; height: 3; radius: 2; color: "#33FFFFFF"
-                                                        }
-                                                    }
-
-                                                    // Mini calendar + notification drawer preview
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 90
-                                                        radius: 8
-                                                        color: "#80101014"
-                                                        border.width: 1
-                                                        border.color: "#28FFFFFF"
-
-                                                        ColumnLayout {
-                                                            anchors.fill: parent
-                                                            anchors.margins: 6
-                                                            spacing: 4
-
-                                                            Rectangle {
-                                                                Layout.fillWidth: true
-                                                                Layout.preferredHeight: 22
-                                                                radius: 4
-                                                                color: "#881A1A20"
-                                                            }
-                                                            Rectangle {
-                                                                Layout.fillWidth: true
-                                                                Layout.preferredHeight: 14
-                                                                radius: 4
-                                                                color: "#881A1A20"
-                                                            }
-                                                            Item { Layout.fillHeight: true }
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            // Theme 3 (Velvet Indigo: midnight indigo + electric lavender floating islands + sculpted 14px windows)
-                                            Item {
-                                                anchors.fill: parent
-                                                visible: modelData.style === "kintsugi"
-
-                                                Rectangle {
-                                                    anchors.fill: parent
-                                                    visible: previewFrame.cardWallSrc === ""
-                                                    gradient: Gradient {
-                                                        orientation: Gradient.Vertical
-                                                        GradientStop { position: 0.0; color: "#14131c" }
-                                                        GradientStop { position: 1.0; color: "#0b0b0f" }
-                                                    }
-                                                }
-
-                                                // Floating 3-island calm obsidian bar
-                                                Row {
-                                                    anchors.top: parent.top
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.topMargin: 6
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    spacing: 6
-
-                                                    Rectangle {
-                                                        width: 58; height: 12; radius: 6
-                                                        color: "#E80B0B0F"; border.width: 1; border.color: "#339A8EC2"
-                                                        Row {
-                                                            anchors.centerIn: parent; spacing: 4
-                                                            Rectangle { width: 5; height: 5; radius: 2.5; color: "#9a8ec2" }
-                                                            Rectangle { width: 12; height: 3; radius: 1.5; color: "#9a8ec2"; anchors.verticalCenter: parent.verticalCenter }
-                                                            Rectangle { width: 6; height: 3; radius: 1.5; color: "#44ebe9f2"; anchors.verticalCenter: parent.verticalCenter }
-                                                        }
-                                                    }
-                                                    Rectangle {
-                                                        width: 48; height: 12; radius: 6
-                                                        color: "#E80B0B0F"; border.width: 1; border.color: "#339A8EC2"
-                                                        Rectangle { anchors.centerIn: parent; width: 22; height: 3; radius: 1.5; color: "#ebe9f2" }
-                                                    }
-                                                    Rectangle {
-                                                        width: 52; height: 12; radius: 6
-                                                        color: "#E80B0B0F"; border.width: 1; border.color: "#339A8EC2"
-                                                        Row {
-                                                            anchors.centerIn: parent; spacing: 4
-                                                            Rectangle { width: 10; height: 3; radius: 1.5; color: "#c0b8d8" }
-                                                            Rectangle { width: 10; height: 3; radius: 1.5; color: "#9a8ec2" }
-                                                        }
-                                                    }
-                                                }
-
-                                                // Sculpted rounded Velvet preview window
-                                                Rectangle {
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.top: parent.top
-                                                    anchors.bottom: parent.bottom
-                                                    anchors.topMargin: 24
-                                                    anchors.leftMargin: 10
-                                                    anchors.rightMargin: 10
-                                                    anchors.bottomMargin: 10
-                                                    radius: 10
-                                                    color: "#A414141C"
-                                                    border.width: 1
-                                                    border.color: "#779A8EC2"
-
-                                                    Rectangle {
-                                                        x: 11; y: 12; width: 46; height: 4; radius: 2; color: "#9a8ec2"
-                                                    }
-                                                    Rectangle {
-                                                        x: 11; y: 22; width: 84; height: 3; radius: 1.5; color: "#44ebe9f2"
-                                                    }
-                                                    Rectangle {
-                                                        x: 11; y: 30; width: 60; height: 3; radius: 1.5; color: "#34c0b8d8"
-                                                    }
-                                                }
-                                            }
-
-                                            // Theme 4 (Nordic Frost: edge-to-edge slate bar + workspace pills + cool slate windows)
-                                            Item {
-                                                anchors.fill: parent
-                                                visible: modelData.style === "nordic"
-
-                                                Rectangle {
-                                                    anchors.fill: parent
-                                                    visible: previewFrame.cardWallSrc === ""
-                                                    color: "#0c1016"
-                                                }
-
-                                                Rectangle {
-                                                    anchors.top: parent.top
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    height: 15
-                                                    color: "#E2121822"
-
-                                                    Rectangle {
-                                                        anchors.bottom: parent.bottom
-                                                        anchors.left: parent.left
-                                                        anchors.right: parent.right
-                                                        height: 1
-                                                        color: "#28A8C7E0"
-                                                    }
-
-                                                    Row {
-                                                        x: 8; anchors.verticalCenter: parent.verticalCenter
-                                                        spacing: 3
-                                                        Rectangle { width: 12; height: 4; radius: 2; color: "#7aa2c4" }
-                                                        Rectangle { width: 4; height: 4; radius: 2; color: "#5e758d" }
-                                                        Rectangle { width: 4; height: 4; radius: 2; color: "#344456" }
-                                                    }
-
-                                                    Rectangle {
-                                                        anchors.centerIn: parent
-                                                        width: 34; height: 8; radius: 3
-                                                        color: "#1CA8C7E0"
-                                                    }
-
-                                                    Rectangle {
-                                                        anchors.right: parent.right
-                                                        anchors.rightMargin: 8
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 12; height: 6; radius: 3; color: "#7aa2c4"
-                                                    }
-                                                }
-
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.topMargin: 22
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    anchors.bottomMargin: 8
-                                                    spacing: 6
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 110
-                                                        radius: 6
-                                                        color: "#B4141B25"
-                                                        border.width: 1
-                                                        border.color: "#887aa2c4"
-
-                                                        Rectangle { x: 10; y: 12; width: 44; height: 4; radius: 2; color: "#7aa2c4" }
-                                                        Rectangle { x: 10; y: 22; width: 68; height: 3; radius: 1; color: "#38e5ecf4" }
-                                                        Rectangle { x: 10; y: 30; width: 50; height: 3; radius: 1; color: "#22e5ecf4" }
-                                                    }
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 68
-                                                        radius: 6
-                                                        color: "#8011161F"
-                                                        border.width: 1
-                                                        border.color: "#28E5ECF4"
-                                                    }
-                                                }
-                                            }
-
-                                            // Theme 5 (Matcha: sumi-pine obsidian + 3-pod ceremonial jade bento bar)
-                                            Item {
-                                                anchors.fill: parent
-                                                visible: modelData.style === "matcha"
-
-                                                Rectangle {
-                                                    anchors.fill: parent
-                                                    visible: previewFrame.cardWallSrc === ""
-                                                    color: "#090c0a"
-                                                }
-
-                                                // Subtle diagonal ceremonial matcha ambient wash
-                                                Rectangle {
-                                                    anchors.fill: parent
-                                                    visible: previewFrame.cardWallSrc === ""
-                                                    gradient: Gradient {
-                                                        orientation: Gradient.Vertical
-                                                        GradientStop { position: 0.0; color: "#14A3C962" }
-                                                        GradientStop { position: 0.45; color: "#00090C0A" }
-                                                        GradientStop { position: 1.0; color: "#10090C0A" }
-                                                    }
-                                                }
-
-                                                // 3-Pod Zen Bento Top Bar
-                                                Item {
-                                                    anchors.top: parent.top
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.topMargin: 6
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    height: 15
-
-                                                    // Left Pod
-                                                    Rectangle {
-                                                        anchors.left: parent.left
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 52; height: 15; radius: 5
-                                                        color: "#111613"
-                                                        border.width: 1; border.color: "#22F1EFE6"
-
-                                                        Row {
-                                                            anchors.centerIn: parent; spacing: 3
-                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#a3c962" }
-                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#28A3C962" }
-                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#1AF1EFE6" }
-                                                        }
-                                                    }
-
-                                                    // Center Dock Pod
-                                                    Rectangle {
-                                                        anchors.centerIn: parent
-                                                        width: 50; height: 15; radius: 5
-                                                        color: "#111613"
-                                                        border.width: 1; border.color: "#38A3C962"
-
-                                                        Row {
-                                                            anchors.centerIn: parent; spacing: 4
-                                                            Rectangle { width: 7; height: 7; radius: 2; color: "#a3c962" }
-                                                            Rectangle { width: 7; height: 7; radius: 2; color: "#36F1EFE6" }
-                                                            Rectangle { width: 12; height: 5; radius: 2; color: "#2CA3C962"; anchors.verticalCenter: parent.verticalCenter }
-                                                        }
-                                                    }
-
-                                                    // Right Telemetry Pod
-                                                    Rectangle {
-                                                        anchors.right: parent.right
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 44; height: 15; radius: 5
-                                                        color: "#111613"
-                                                        border.width: 1; border.color: "#22F1EFE6"
-
-                                                        Row {
-                                                            anchors.centerIn: parent; spacing: 4
-                                                            Rectangle { width: 14; height: 4; radius: 2; color: "#78F1EFE6"; anchors.verticalCenter: parent.verticalCenter }
-                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#a3c962" }
-                                                        }
-                                                    }
-                                                }
-
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.topMargin: 27
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    anchors.bottomMargin: 8
-                                                    spacing: 6
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 108
-                                                        radius: 7
-                                                        color: "#B4111613"
-                                                        border.width: 1
-                                                        border.color: "#99a3c962"
-
-                                                        Rectangle { x: 8; y: 11; width: 3; height: 14; radius: 1.5; color: "#a3c962" }
-                                                        Rectangle { x: 16; y: 12; width: 42; height: 4; radius: 2; color: "#f1efe6" }
-                                                        Rectangle { x: 16; y: 21; width: 62; height: 3; radius: 1; color: "#44cde0a0" }
-                                                        Rectangle { x: 16; y: 29; width: 46; height: 3; radius: 1; color: "#22f1efe6" }
-                                                    }
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 70
-                                                        radius: 7
-                                                        color: "#7E0E1310"
-                                                        border.width: 1
-                                                        border.color: "#24F1EFE6"
-                                                    }
-                                                }
-                                            }
-
-                                            // Theme 6 (Terracotta: volcanic obsidian left vertical studio rail)
-                                            Item {
-                                                anchors.fill: parent
-                                                visible: modelData.style === "terracotta"
-
-                                                // Left Vertical Volcanic Obsidian Studio Rail
-                                                Rectangle {
-                                                    anchors.left: parent.left
-                                                    anchors.top: parent.top
-                                                    anchors.bottom: parent.bottom
-                                                    anchors.leftMargin: 7
-                                                    anchors.topMargin: 7
-                                                    anchors.bottomMargin: 7
-                                                    width: 15
-                                                    radius: 4
-                                                    color: "#F00A0807"
-                                                    border.width: 1
-                                                    border.color: "#22F5EDE4"
-
-                                                    // Top molten seal
-                                                    Rectangle {
-                                                        anchors.top: parent.top
-                                                        anchors.topMargin: 4
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        width: 9; height: 9; radius: 2
-                                                        color: "#e05a33"
-                                                    }
-
-                                                    // Vertical Roman workspace indicators
-                                                    Column {
-                                                        anchors.top: parent.top
-                                                        anchors.topMargin: 18
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        spacing: 3
-                                                        Rectangle { width: 9; height: 7; radius: 2; color: "#36E05A33"; border.width: 1; border.color: "#e05a33" }
-                                                        Rectangle { width: 7; height: 5; radius: 1; color: "#55E6C296"; anchors.horizontalCenter: parent.horizontalCenter }
-                                                        Rectangle { width: 7; height: 5; radius: 1; color: "#22F5EDE4"; anchors.horizontalCenter: parent.horizontalCenter }
-                                                    }
-
-                                                    // Stacked HH/MM clock ticks in center
-                                                    Column {
-                                                        anchors.centerIn: parent
-                                                        anchors.verticalCenterOffset: 8
-                                                        spacing: 2
-                                                        Rectangle { width: 8; height: 3; radius: 1; color: "#ccf5ede4" }
-                                                        Rectangle { width: 6; height: 1; color: "#e05a33"; anchors.horizontalCenter: parent.horizontalCenter }
-                                                        Rectangle { width: 8; height: 3; radius: 1; color: "#cce6c296" }
-                                                    }
-
-                                                    // Bottom bell dot
-                                                    Rectangle {
-                                                        anchors.bottom: parent.bottom
-                                                        anchors.bottomMargin: 4
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        width: 8; height: 8; radius: 2
-                                                        color: "#e05a33"
-                                                    }
-                                                }
-
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 28
-                                                    anchors.topMargin: 7
-                                                    anchors.rightMargin: 8
-                                                    anchors.bottomMargin: 7
-                                                    spacing: 6
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 102
-                                                        radius: 5
-                                                        color: "#B40A0807"
-                                                        border.width: 1
-                                                        border.color: "#e05a33"
-
-                                                        Rectangle { x: 8; y: 12; width: 40; height: 4; radius: 1; color: "#f5ede4" }
-                                                        Rectangle { x: 8; y: 20; width: 22; height: 2; color: "#e05a33" }
-                                                        Rectangle { x: 8; y: 28; width: 56; height: 3; radius: 1; color: "#44e6c296" }
-                                                        Rectangle { x: 8; y: 36; width: 42; height: 3; radius: 1; color: "#22f5ede4" }
-                                                    }
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 56
-                                                        radius: 5
-                                                        color: "#7E0A0807"
-                                                        border.width: 1
-                                                        border.color: "#28F5EDE4"
-                                                    }
-                                                }
-                                            }
-
-                                            // Theme 7 (Yozakura: night cherry blossom pill-capsule top bar)
-                                            Item {
-                                                anchors.fill: parent
-                                                visible: modelData.style === "yozakura"
-
-                                                Rectangle {
-                                                    anchors.top: parent.top
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.topMargin: 6
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    height: 14
-                                                    radius: 7
-                                                    color: "#E40E0B10"
-                                                    border.width: 1
-                                                    border.color: "#44DFA3B7"
-
-                                                    Row {
-                                                        x: 5; anchors.verticalCenter: parent.verticalCenter
-                                                        spacing: 3
-                                                        Rectangle { width: 8; height: 8; radius: 4; color: "#dfa3b7" }
-                                                        Rectangle { width: 10; height: 6; radius: 3; anchors.verticalCenter: parent.verticalCenter; color: "#2ADFA3B7" }
-                                                    }
-                                                    Rectangle {
-                                                        anchors.centerIn: parent
-                                                        width: 32; height: 7; radius: 4
-                                                        color: "#28DFA3B7"
-                                                    }
-                                                    Rectangle {
-                                                        anchors.right: parent.right
-                                                        anchors.rightMargin: 5
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 10; height: 6; radius: 3; color: "#dfa3b7"
-                                                    }
-                                                }
-
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.topMargin: 26
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    anchors.bottomMargin: 8
-                                                    spacing: 6
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 108
-                                                        radius: 8
-                                                        color: "#B4141018"
-                                                        border.width: 1
-                                                        border.color: "#88dfa3b7"
-
-                                                        Rectangle { x: 9; y: 11; width: 42; height: 4; radius: 2; color: "#dfa3b7" }
-                                                        Rectangle { x: 9; y: 21; width: 62; height: 3; radius: 1; color: "#38f5eef2" }
-                                                        Rectangle { x: 9; y: 29; width: 46; height: 3; radius: 1; color: "#28dfa3b7" }
-                                                    }
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 64
-                                                        radius: 8
-                                                        color: "#7E0E0B10"
-                                                        border.width: 1
-                                                        border.color: "#28DFA3B7"
-                                                    }
-                                                }
-                                            }
-
-                                            // Theme 8 (Saffron: charcoal obsidian + flush top-edge crown & recessed wings)
-                                            Item {
-                                                anchors.fill: parent
-                                                visible: modelData.style === "saffron"
-
-                                                Rectangle {
-                                                    anchors.fill: parent
-                                                    visible: previewFrame.cardWallSrc === ""
-                                                    color: "#0b0a07"
-                                                }
-
-                                                // Subtle sunlit saffron top ambient wash
-                                                Rectangle {
-                                                    anchors.fill: parent
-                                                    visible: previewFrame.cardWallSrc === ""
-                                                    gradient: Gradient {
-                                                        orientation: Gradient.Vertical
-                                                        GradientStop { position: 0.0; color: "#1AF4C430" }
-                                                        GradientStop { position: 0.42; color: "#000B0A07" }
-                                                        GradientStop { position: 1.0; color: "#140B0A07" }
-                                                    }
-                                                }
-
-                                                // Flush Top-Edge Recessed Crown + Wings
-                                                Item {
-                                                    anchors.top: parent.top
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    height: 17
-
-                                                    // Left Wing
-                                                    Rectangle {
-                                                        anchors.top: parent.top
-                                                        anchors.left: parent.left
-                                                        width: 52; height: 14
-                                                        topLeftRadius: 0; topRightRadius: 0
-                                                        bottomLeftRadius: 6; bottomRightRadius: 6
-                                                        color: "#14120c"
-                                                        border.width: 1; border.color: "#22F7F3E6"
-
-                                                        Row {
-                                                            anchors.centerIn: parent; spacing: 3
-                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#f4c430" }
-                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#30F4C430" }
-                                                            Rectangle { width: 6; height: 6; radius: 2; color: "#1EF7F3E6" }
-                                                        }
-                                                    }
-
-                                                    // Center Crown Notch with 2px saffron top crest
-                                                    Rectangle {
-                                                        anchors.top: parent.top
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        width: 56; height: 17
-                                                        topLeftRadius: 0; topRightRadius: 0
-                                                        bottomLeftRadius: 7; bottomRightRadius: 7
-                                                        color: "#14120c"
-                                                        border.width: 1; border.color: "#44F4C430"
-
-                                                        Rectangle {
-                                                            anchors.top: parent.top
-                                                            anchors.left: parent.left
-                                                            anchors.right: parent.right
-                                                            anchors.leftMargin: 6
-                                                            anchors.rightMargin: 6
-                                                            height: 2
-                                                            color: "#f4c430"
-                                                        }
-
-                                                        Row {
-                                                            anchors.centerIn: parent
-                                                            anchors.verticalCenterOffset: 1
-                                                            spacing: 4
-                                                            Rectangle { width: 14; height: 4; radius: 2; color: "#f7f3e6"; anchors.verticalCenter: parent.verticalCenter }
-                                                            Rectangle { width: 16; height: 6; radius: 3; color: "#28F4C430"; anchors.verticalCenter: parent.verticalCenter }
-                                                        }
-                                                    }
-
-                                                    // Right Telemetry Wing
-                                                    Rectangle {
-                                                        anchors.top: parent.top
-                                                        anchors.right: parent.right
-                                                        width: 46; height: 14
-                                                        topLeftRadius: 0; topRightRadius: 0
-                                                        bottomLeftRadius: 6; bottomRightRadius: 6
-                                                        color: "#14120c"
-                                                        border.width: 1; border.color: "#22F7F3E6"
-
-                                                        Row {
-                                                            anchors.centerIn: parent; spacing: 4
-                                                            Rectangle { width: 16; height: 6; radius: 3; color: "#17150f"; border.width: 1; border.color: "#22F7F3E6" }
-                                                            Rectangle { width: 8; height: 6; radius: 2; color: "#f4c430" }
-                                                        }
-                                                    }
-                                                }
-
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.topMargin: 25
-                                                    anchors.leftMargin: 8
-                                                    anchors.rightMargin: 8
-                                                    anchors.bottomMargin: 8
-                                                    spacing: 6
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 108
-                                                        radius: 7
-                                                        color: "#B414120C"
-                                                        border.width: 1
-                                                        border.color: "#99f4c430"
-
-                                                        Rectangle { x: 8; y: 10; width: 22; height: 2; radius: 1; color: "#f4c430" }
-                                                        Rectangle { x: 8; y: 17; width: 46; height: 4; radius: 2; color: "#f7f3e6" }
-                                                        Rectangle { x: 8; y: 26; width: 64; height: 3; radius: 1; color: "#44fde68a" }
-                                                        Rectangle { x: 8; y: 34; width: 44; height: 3; radius: 1; color: "#24f7f3e6" }
-                                                    }
-
-                                                    Rectangle {
-                                                        Layout.fillWidth: true
-                                                        Layout.fillHeight: true
-                                                        Layout.preferredWidth: 70
-                                                        radius: 7
-                                                        color: "#7E110F0A"
-                                                        border.width: 1
-                                                        border.color: "#24F7F3E6"
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // Bottom metadata row: index + title + Japanese mark + swatches
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 8
-
-                                            Text {
-                                                text: modelData.num
-                                                color: tCard.selected ? modelData.accent : "#5a5752"
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 11
-                                                font.bold: true
-                                            }
-
-                                            Text {
-                                                text: modelData.name
-                                                color: tCard.selected ? "#f4f1ea" : "#9e9a93"
-                                                font.family: "Inter"
-                                                font.pixelSize: 13
-                                                font.bold: true
-                                            }
-
-                                            Text {
-                                                text: modelData.jp
-                                                color: "#68655f"
-                                                font.family: "Noto Sans CJK JP"
-                                                font.pixelSize: 12
-                                            }
-
-                                            Rectangle {
-                                                visible: tCard.isCurrent
-                                                Layout.preferredWidth: 6
-                                                Layout.preferredHeight: 6
-                                                radius: 3
-                                                color: modelData.accent
-                                            }
-
-                                            Item { Layout.fillWidth: true }
-
-                                            // Real palette swatches
-                                            Row {
-                                                spacing: 4
-                                                Repeater {
-                                                    model: modelData.swatches
-                                                    delegate: Rectangle {
-                                                        width: 10
-                                                        height: 10
-                                                        radius: 5
-                                                        color: modelData
-                                                        border.width: 1
-                                                        border.color: "#30FFFFFF"
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onEntered: root.pickerIndex = index
-                                        onClicked: root.selectThemeFromPicker(index)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        StyleDeckPicker {
+            activeThemeId: root.activeThemeId
+            barStyle: root.barStyle
+            launcherStyle: root.launcherStyle
+            lockStyle: root.lockStyle
+            accentColor: root.themeAccent
+            fgOnAccent: root.themeFgOnAccent
+            surfaceBg: root.themeSurfaceBg
+            tonalBg: root.themeTonalBg
+            fgPrimary: root.themeFgPrimary
+            fgMuted: root.themeFgMuted
+            fgDim: root.themeFgDim
+            themeCatalog: root.themeCatalog
+            themeWallpapers: root.themeWallpapers
+            themeWallRev: root.themeWallRev
+            activeTab: root.pickerTab
+            onCloseRequested: root.pickerOpen = false
+            onSelectTheme: function(tid) { root.selectThemeById(tid); }
+            onSelectBar: function(sid) { root.setBarStyle(sid, true); }
+            onSelectLauncher: function(sid) { root.setLauncherStyle(sid, true); }
+            onSelectLock: function(sid) { root.setLockStyle(sid, true); }
         }
+    }
 
     // Quiet post-overlay GC (fires 1.8s after heavy overlays close, never mid-animation)
     Timer {

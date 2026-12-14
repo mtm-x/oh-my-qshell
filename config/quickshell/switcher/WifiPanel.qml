@@ -20,7 +20,7 @@ Item {
     property int topMargin: 44
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property bool isSideRail: themeId === "terracotta"
+    property bool isSideRail: themeId === "terracotta"
     readonly property int cardRadius: isSumi ? 6 : 22
     readonly property int trayRadius: isSumi ? 4 : 14
     readonly property int innerRadius: isSumi ? 3 : 10

@@ -15,6 +15,22 @@ Item {
     property color fgOnAccent: "#ffffff"
     property color borderColor: "#1EFFFFFF"
     property int panelRadius: 12
+    property string launcherStyle: "auto"
+    readonly property string effectiveStyle: (lp.launcherStyle === "auto" || lp.launcherStyle === "") ? lp.themeId : lp.launcherStyle
+
+    property color accentHi: "#ece7df"
+    property color surfaceBg: "#07070a"
+    property color tonalBg: "#121216"
+    property color fgPrimary: "#ece7df"
+    property color fgMuted: "#9e9a93"
+    property color fgDim: "#68655f"
+    property string themeMark: "墨"
+
+    function aTint(alpha) { return Qt.rgba(lp.accentColor.r, lp.accentColor.g, lp.accentColor.b, alpha); }
+    function hiTint(alpha) { return Qt.rgba(lp.accentHi.r, lp.accentHi.g, lp.accentHi.b, alpha); }
+    function fgTint(alpha) { return Qt.rgba(lp.fgPrimary.r, lp.fgPrimary.g, lp.fgPrimary.b, alpha); }
+    function bgTint(alpha) { return Qt.rgba(lp.surfaceBg.r, lp.surfaceBg.g, lp.surfaceBg.b, alpha); }
+    function tonalTint(alpha) { return Qt.rgba(lp.tonalBg.r, lp.tonalBg.g, lp.tonalBg.b, alpha); }
 
     property bool open: false
     property string mode: "apps" // "apps" | "windows" | "run"
@@ -607,13 +623,13 @@ Item {
                     id: viewLoader
                     anchors.fill: parent
                     sourceComponent: {
-                        if (lp.themeId === "monolith") return monolithView;
-                        if (lp.themeId === "kintsugi") return kintsugiView;
-                        if (lp.themeId === "nordic") return nordicView;
-                        if (lp.themeId === "matcha") return matchaView;
-                        if (lp.themeId === "terracotta") return terracottaView;
-                        if (lp.themeId === "yozakura") return yozakuraView;
-                        if (lp.themeId === "saffron") return saffronView;
+                        if (lp.effectiveStyle === "monolith") return monolithView;
+                        if (lp.effectiveStyle === "kintsugi") return kintsugiView;
+                        if (lp.effectiveStyle === "nordic") return nordicView;
+                        if (lp.effectiveStyle === "matcha") return matchaView;
+                        if (lp.effectiveStyle === "terracotta") return terracottaView;
+                        if (lp.effectiveStyle === "yozakura") return yozakuraView;
+                        if (lp.effectiveStyle === "saffron") return saffronView;
                         return sumiView;
                     }
                 }
@@ -633,7 +649,7 @@ Item {
                             width: Math.min(parent.width - 80, 810)
                             height: Math.min(parent.height - 100, 480)
                             radius: 5
-                            color: "#F408080B"
+                            color: lp.bgTint(0.957)
                             border.width: 1
                             border.color: "#22FFFFFF"
                             clip: true
@@ -660,16 +676,16 @@ Item {
                                     Layout.fillHeight: true
                                     clip: true
 
-                                    Rectangle { anchors.fill: parent; color: "#0D0D11" }
+                                    Rectangle { anchors.fill: parent; color: lp.tonalBg }
                                     Loader { anchors.fill: parent; sourceComponent: wallArtComp }
 
                                     Rectangle {
                                         anchors.fill: parent
                                         gradient: Gradient {
                                             orientation: Gradient.Vertical
-                                            GradientStop { position: 0.0; color: "#1808080B" }
-                                            GradientStop { position: 0.65; color: "#4808080B" }
-                                            GradientStop { position: 1.0; color: "#E608080B" }
+                                            GradientStop { position: 0.0; color: lp.bgTint(0.094) }
+                                            GradientStop { position: 0.65; color: lp.bgTint(0.282) }
+                                            GradientStop { position: 1.0; color: lp.bgTint(0.902) }
                                         }
                                     }
 
@@ -689,7 +705,7 @@ Item {
                                             delegate: Text {
                                                 readonly property bool act: lp.effectiveMode === modelData.id
                                                 text: modelData.label
-                                                color: act ? "#ffffff" : "#8b8682"
+                                                color: act ? "#ffffff" : lp.fgMuted
                                                 font.family: lp.monoFont
                                                 font.pixelSize: 10
                                                 font.weight: act ? Font.DemiBold : Font.Normal
@@ -702,7 +718,7 @@ Item {
                                                     anchors.bottom: parent.bottom
                                                     anchors.bottomMargin: -4
                                                     height: 2
-                                                    color: "#dc2626"
+                                                    color: lp.accentColor
                                                 }
 
                                                 MouseArea {
@@ -730,7 +746,7 @@ Item {
                                     Rectangle {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 54
-                                        color: "#FF0E0E12"
+                                        color: lp.tonalBg
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -739,8 +755,8 @@ Item {
                                             spacing: 12
 
                                             Text {
-                                                text: "墨"
-                                                color: "#dc2626"
+                                                text: lp.themeMark
+                                                color: lp.accentColor
                                                 font.family: "Noto Sans CJK JP"
                                                 font.pixelSize: 15
                                                 font.weight: Font.Bold
@@ -749,8 +765,8 @@ Item {
                                             TextInput {
                                                 id: sumiInput
                                                 Layout.fillWidth: true
-                                                color: "#ece7df"
-                                                selectionColor: "#dc2626"
+                                                color: lp.fgPrimary
+                                                selectionColor: lp.accentColor
                                                 selectedTextColor: "#ffffff"
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 14
@@ -768,7 +784,7 @@ Item {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     visible: sumiInput.text === ""
                                                     text: "Search..."
-                                                    color: "#575350"
+                                                    color: lp.fgDim
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 14
                                                 }
@@ -777,7 +793,7 @@ Item {
                                             Text {
                                                 visible: lp.calcResult !== ""
                                                 text: "= " + lp.calcResult
-                                                color: "#dc2626"
+                                                color: lp.accentColor
                                                 font.family: lp.monoFont
                                                 font.pixelSize: 13
                                                 font.weight: Font.DemiBold
@@ -787,7 +803,7 @@ Item {
 
                                         Rectangle {
                                             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-                                            height: 2; color: "#dc2626"
+                                            height: 2; color: lp.accentColor
                                         }
                                     }
 
@@ -814,12 +830,12 @@ Item {
                                             readonly property bool isSel: index === lp.selectedIdx
                                             width: sumiList.width
                                             height: 44
-                                            color: isSel ? "#1ADC2626" : (sMa.containsMouse ? "#0BFFFFFF" : "transparent")
+                                            color: isSel ? lp.aTint(0.102) : (sMa.containsMouse ? "#0BFFFFFF" : "transparent")
 
                                             Rectangle {
                                                 visible: isSel
                                                 anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
-                                                width: 3; color: "#dc2626"
+                                                width: 3; color: lp.accentColor
                                             }
 
                                             RowLayout {
@@ -830,7 +846,7 @@ Item {
 
                                                 Text {
                                                     text: (index < 9 ? "0" : "") + (index + 1)
-                                                    color: isSel ? "#dc2626" : "#423e3c"
+                                                    color: isSel ? lp.accentColor : lp.fgDim
                                                     font.family: lp.monoFont
                                                     font.pixelSize: 10
                                                     Layout.preferredWidth: 18
@@ -849,7 +865,7 @@ Item {
                                                         anchors.centerIn: parent
                                                         visible: modelData.iconUrl === ""
                                                         text: modelData.glyph || modelData.initial || "A"
-                                                        color: isSel ? "#ece7df" : "#7a7572"
+                                                        color: isSel ? lp.fgPrimary : lp.fgMuted
                                                         font.family: modelData.glyph ? lp.iconFont : lp.uiFont
                                                         font.pixelSize: 13
                                                         font.weight: Font.DemiBold
@@ -859,7 +875,7 @@ Item {
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: modelData.name || ""
-                                                    color: isSel ? "#ffffff" : "#d4cfc7"
+                                                    color: isSel ? "#ffffff" : lp.fgPrimary
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 13
                                                     font.weight: isSel ? Font.DemiBold : Font.Normal
@@ -869,7 +885,7 @@ Item {
                                                 Text {
                                                     visible: modelData.kind === "window" && !!(modelData.wsName)
                                                     text: modelData.wsName || ""
-                                                    color: isSel ? "#dc2626" : "#5e5a57"
+                                                    color: isSel ? lp.accentColor : lp.fgDim
                                                     font.family: lp.monoFont
                                                     font.pixelSize: 10
                                                     font.weight: Font.DemiBold
@@ -922,7 +938,7 @@ Item {
                                 width: parent.width
                                 height: 52
                                 radius: 26
-                                color: "#F00B0B0E"
+                                color: lp.bgTint(0.941)
                                 border.width: 1
                                 border.color: "#2CFFFFFF"
 
@@ -936,7 +952,7 @@ Item {
 
                                     Text {
                                         text: "󰍉"
-                                        color: "#f4f1ea"
+                                        color: lp.accentColor
                                         font.family: lp.iconFont
                                         font.pixelSize: 16
                                     }
@@ -944,9 +960,9 @@ Item {
                                     TextInput {
                                         id: monoInput
                                         Layout.fillWidth: true
-                                        color: "#f4f1ea"
-                                        selectionColor: "#f4f1ea"
-                                        selectedTextColor: "#09090b"
+                                        color: lp.accentColor
+                                        selectionColor: lp.accentColor
+                                        selectedTextColor: lp.fgOnAccent
                                         font.family: lp.uiFont
                                         font.pixelSize: 15
                                         clip: true
@@ -963,7 +979,7 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: monoInput.text === ""
                                             text: "Search..."
-                                            color: "#5f5d58"
+                                            color: lp.fgDim
                                             font.family: lp.uiFont
                                             font.pixelSize: 15
                                         }
@@ -974,12 +990,12 @@ Item {
                                         Layout.preferredHeight: 26
                                         Layout.preferredWidth: mCalcTxt.implicitWidth + 16
                                         radius: 13
-                                        color: "#f4f1ea"
+                                        color: lp.accentColor
                                         Text {
                                             id: mCalcTxt
                                             anchors.centerIn: parent
                                             text: "= " + lp.calcResult
-                                            color: "#09090b"
+                                            color: lp.fgOnAccent
                                             font.family: lp.monoFont
                                             font.pixelSize: 12
                                             font.weight: Font.DemiBold
@@ -996,7 +1012,7 @@ Item {
                                                 width: act ? 18 : 6
                                                 height: 6
                                                 radius: 3
-                                                color: act ? "#f4f1ea" : "#3AFFFFFF"
+                                                color: act ? lp.accentColor : "#3AFFFFFF"
                                                 Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                                                 MouseArea {
                                                     anchors.fill: parent
@@ -1015,7 +1031,7 @@ Item {
                                 width: parent.width
                                 height: Math.min(launchWin.screen.height - 180, 424)
                                 radius: 20
-                                color: "#EC0A0A0D"
+                                color: lp.bgTint(0.925)
                                 border.width: 1
                                 border.color: "#1FFFFFFF"
                                 clip: true
@@ -1032,8 +1048,8 @@ Item {
                                     anchors.fill: parent
                                     gradient: Gradient {
                                         orientation: Gradient.Vertical
-                                        GradientStop { position: 0.0; color: "#780A0A0D" }
-                                        GradientStop { position: 1.0; color: "#E80A0A0D" }
+                                        GradientStop { position: 0.0; color: lp.bgTint(0.471) }
+                                        GradientStop { position: 1.0; color: lp.bgTint(0.91) }
                                     }
                                 }
 
@@ -1065,7 +1081,7 @@ Item {
                                             anchors.fill: parent
                                             anchors.margins: 4
                                             radius: 13
-                                            color: isSel ? "#f4f1ea" : (mgMa.containsMouse ? "#14FFFFFF" : "transparent")
+                                            color: isSel ? lp.accentColor : (mgMa.containsMouse ? "#14FFFFFF" : "transparent")
                                             Behavior on color { ColorAnimation { duration: 90 } }
 
                                             RowLayout {
@@ -1087,7 +1103,7 @@ Item {
                                                         anchors.centerIn: parent
                                                         visible: modelData.iconUrl === ""
                                                         text: modelData.glyph || modelData.initial || "A"
-                                                        color: isSel ? "#09090b" : "#b6b2aa"
+                                                        color: isSel ? lp.fgOnAccent : lp.fgMuted
                                                         font.family: modelData.glyph ? lp.iconFont : lp.uiFont
                                                         font.pixelSize: 13
                                                         font.weight: Font.DemiBold
@@ -1097,7 +1113,7 @@ Item {
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: modelData.name || ""
-                                                    color: isSel ? "#09090b" : "#e5e2db"
+                                                    color: isSel ? lp.fgOnAccent : lp.fgPrimary
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 13
                                                     font.weight: isSel ? Font.DemiBold : Font.Normal
@@ -1136,9 +1152,9 @@ Item {
                             width: Math.min(parent.width - 80, 820)
                             height: Math.min(parent.height - 100, 488)
                             radius: 18
-                            color: "#F20B0B0F"
+                            color: lp.bgTint(0.949)
                             border.width: 1
-                            border.color: "#289A8EC2"
+                            border.color: lp.aTint(0.157)
                             clip: true
                             scale: 0.97
                             opacity: 0
@@ -1168,9 +1184,9 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 46
                                         radius: 13
-                                        color: "#FF14141C"
+                                        color: lp.tonalBg
                                         border.width: 1
-                                        border.color: kinInput.activeFocus ? "#9a8ec2" : "#229A8EC2"
+                                        border.color: kinInput.activeFocus ? lp.accentColor : lp.aTint(0.133)
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -1182,12 +1198,12 @@ Item {
                                                 Layout.preferredWidth: 26
                                                 Layout.preferredHeight: 26
                                                 radius: 8
-                                                color: "#1E9A8EC2"
+                                                color: lp.aTint(0.118)
 
                                                 Text {
                                                     anchors.centerIn: parent
-                                                    text: "紫"
-                                                    color: "#c0b8d8"
+                                                    text: lp.themeMark
+                                                    color: lp.accentHi
                                                     font.family: "Noto Sans CJK JP"
                                                     font.pixelSize: 13
                                                     font.weight: Font.Bold
@@ -1197,9 +1213,9 @@ Item {
                                             TextInput {
                                                 id: kinInput
                                                 Layout.fillWidth: true
-                                                color: "#ebe9f2"
-                                                selectionColor: "#9a8ec2"
-                                                selectedTextColor: "#0b0b0f"
+                                                color: lp.fgPrimary
+                                                selectionColor: lp.accentColor
+                                                selectedTextColor: lp.fgOnAccent
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 14
                                                 clip: true
@@ -1216,7 +1232,7 @@ Item {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     visible: kinInput.text === ""
                                                     text: "Search..."
-                                                    color: "#6b6878"
+                                                    color: lp.fgDim
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 14
                                                 }
@@ -1225,7 +1241,7 @@ Item {
                                             Text {
                                                 visible: lp.calcResult !== ""
                                                 text: "= " + lp.calcResult
-                                                color: "#c0b8d8"
+                                                color: lp.accentHi
                                                 font.family: lp.monoFont
                                                 font.pixelSize: 13
                                                 font.weight: Font.DemiBold
@@ -1262,9 +1278,9 @@ Item {
                                                 anchors.fill: parent
                                                 anchors.margins: 4
                                                 radius: 12
-                                                color: isSel ? "#9a8ec2" : (kMa.containsMouse ? "#189A8EC2" : "#FF13131A")
+                                                color: isSel ? lp.accentColor : (kMa.containsMouse ? lp.aTint(0.094) : lp.tonalBg)
                                                 border.width: 1
-                                                border.color: isSel ? "#c0b8d8" : "#149A8EC2"
+                                                border.color: isSel ? lp.accentHi : lp.aTint(0.078)
                                                 Behavior on color { ColorAnimation { duration: 100 } }
 
                                                 RowLayout {
@@ -1286,7 +1302,7 @@ Item {
                                                             anchors.centerIn: parent
                                                             visible: modelData.iconUrl === ""
                                                             text: modelData.glyph || modelData.initial || "A"
-                                                            color: isSel ? "#0b0b0f" : "#c0b8d8"
+                                                            color: isSel ? lp.fgOnAccent : lp.accentHi
                                                             font.family: modelData.glyph ? lp.iconFont : lp.uiFont
                                                             font.pixelSize: 13
                                                             font.weight: Font.DemiBold
@@ -1296,7 +1312,7 @@ Item {
                                                     Text {
                                                         Layout.fillWidth: true
                                                         text: modelData.name || ""
-                                                        color: isSel ? "#0b0b0f" : "#dfdce8"
+                                                        color: isSel ? lp.fgOnAccent : lp.fgPrimary
                                                         font.family: lp.uiFont
                                                         font.pixelSize: 13
                                                         font.weight: isSel ? Font.DemiBold : Font.Normal
@@ -1322,9 +1338,9 @@ Item {
                                     Layout.preferredWidth: 240
                                     Layout.fillHeight: true
                                     radius: 14
-                                    color: "#14141C"
+                                    color: lp.tonalBg
                                     border.width: 1
-                                    border.color: "#289A8EC2"
+                                    border.color: lp.aTint(0.157)
                                     clip: true
 
                                     Loader { anchors.fill: parent; sourceComponent: wallArtComp }
@@ -1333,9 +1349,9 @@ Item {
                                         anchors.fill: parent
                                         gradient: Gradient {
                                             orientation: Gradient.Vertical
-                                            GradientStop { position: 0.0; color: "#140B0B0F" }
-                                            GradientStop { position: 0.65; color: "#480B0B0F" }
-                                            GradientStop { position: 1.0; color: "#E60B0B0F" }
+                                            GradientStop { position: 0.0; color: lp.bgTint(0.078) }
+                                            GradientStop { position: 0.65; color: lp.bgTint(0.282) }
+                                            GradientStop { position: 1.0; color: lp.bgTint(0.902) }
                                         }
                                     }
 
@@ -1356,15 +1372,15 @@ Item {
                                                 height: 26
                                                 width: kModeLbl.implicitWidth + 18
                                                 radius: 13
-                                                color: act ? "#9a8ec2" : "#B8111118"
+                                                color: act ? lp.accentColor : lp.tonalTint(0.722)
                                                 border.width: 1
-                                                border.color: act ? "#c0b8d8" : "#269A8EC2"
+                                                border.color: act ? lp.accentHi : lp.aTint(0.149)
 
                                                 Text {
                                                     id: kModeLbl
                                                     anchors.centerIn: parent
                                                     text: modelData.label
-                                                    color: act ? "#0b0b0f" : "#c8c2dc"
+                                                    color: act ? lp.fgOnAccent : lp.fgMuted
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 11
                                                     font.weight: act ? Font.DemiBold : Font.Medium
@@ -1399,9 +1415,9 @@ Item {
                             width: Math.min(parent.width - 80, 580)
                             height: Math.min(parent.height - 100, 500)
                             radius: 16
-                            color: "#EE0F131A"
+                            color: lp.bgTint(0.933)
                             border.width: 1
-                            border.color: "#30A8C7E0"
+                            border.color: lp.aTint(0.188)
                             clip: true
                             scale: 0.97
                             opacity: 0
@@ -1426,9 +1442,9 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 108
                                     radius: 11
-                                    color: "#171E29"
+                                    color: lp.tonalBg
                                     border.width: 1
-                                    border.color: "#28A8C7E0"
+                                    border.color: lp.aTint(0.157)
                                     clip: true
 
                                     Loader { anchors.fill: parent; sourceComponent: wallArtComp }
@@ -1437,8 +1453,8 @@ Item {
                                         anchors.fill: parent
                                         gradient: Gradient {
                                             orientation: Gradient.Vertical
-                                            GradientStop { position: 0.0; color: "#140F131A" }
-                                            GradientStop { position: 1.0; color: "#880F131A" }
+                                            GradientStop { position: 0.0; color: lp.bgTint(0.078) }
+                                            GradientStop { position: 1.0; color: lp.bgTint(0.533) }
                                         }
                                     }
                                 }
@@ -1448,9 +1464,9 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 44
                                     radius: 10
-                                    color: "#FF171E29"
+                                    color: lp.tonalBg
                                     border.width: 1
-                                    border.color: nordInput.activeFocus ? "#7aa2c4" : "#24A8C7E0"
+                                    border.color: nordInput.activeFocus ? lp.accentColor : lp.aTint(0.141)
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -1459,8 +1475,8 @@ Item {
                                         spacing: 10
 
                                         Text {
-                                            text: "霜"
-                                            color: "#7aa2c4"
+                                            text: lp.themeMark
+                                            color: lp.accentColor
                                             font.family: "Noto Sans CJK JP"
                                             font.pixelSize: 14
                                         }
@@ -1468,9 +1484,9 @@ Item {
                                         TextInput {
                                             id: nordInput
                                             Layout.fillWidth: true
-                                            color: "#e5ecf4"
-                                            selectionColor: "#7aa2c4"
-                                            selectedTextColor: "#0f131a"
+                                            color: lp.fgPrimary
+                                            selectionColor: lp.accentColor
+                                            selectedTextColor: lp.fgOnAccent
                                             font.family: lp.uiFont
                                             font.pixelSize: 14
                                             clip: true
@@ -1487,7 +1503,7 @@ Item {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 visible: nordInput.text === ""
                                                 text: "Search apps..."
-                                                color: "#5f7286"
+                                                color: lp.fgDim
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 14
                                             }
@@ -1496,7 +1512,7 @@ Item {
                                         Text {
                                             visible: lp.calcResult !== ""
                                             text: "= " + lp.calcResult
-                                            color: "#a8c7e0"
+                                            color: lp.accentHi
                                             font.family: lp.monoFont
                                             font.pixelSize: 13
                                             font.weight: Font.DemiBold
@@ -1529,7 +1545,7 @@ Item {
                                         width: nordList.width - (nordList.contentHeight > nordList.height + 1 ? 10 : 0)
                                         height: 44
                                         radius: 10
-                                        color: isSel ? "#7aa2c4" : (nMa.containsMouse ? "#12A8C7E0" : "transparent")
+                                        color: isSel ? lp.accentColor : (nMa.containsMouse ? lp.aTint(0.071) : "transparent")
                                         Behavior on color { ColorAnimation { duration: 90 } }
 
                                         RowLayout {
@@ -1551,7 +1567,7 @@ Item {
                                                     anchors.centerIn: parent
                                                     visible: modelData.iconUrl === ""
                                                     text: modelData.glyph || modelData.initial || "A"
-                                                    color: isSel ? "#0f131a" : "#7aa2c4"
+                                                    color: isSel ? lp.fgOnAccent : lp.accentColor
                                                     font.family: modelData.glyph ? lp.iconFont : lp.uiFont
                                                     font.pixelSize: 12
                                                     font.weight: Font.DemiBold
@@ -1561,7 +1577,7 @@ Item {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: modelData.name || ""
-                                                color: isSel ? "#0f131a" : "#d0dce8"
+                                                color: isSel ? lp.fgOnAccent : lp.fgMuted
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 13
                                                 font.weight: isSel ? Font.DemiBold : Font.Normal
@@ -1613,9 +1629,9 @@ Item {
                                 width: 458
                                 height: 478
                                 radius: 14
-                                color: "#F5090C0A"
+                                color: lp.bgTint(0.961)
                                 border.width: 1
-                                border.color: "#1CF1EFE6"
+                                border.color: lp.fgTint(0.11)
                                 clip: true
 
                                 // Crisp ceremonial matcha top hairline
@@ -1626,7 +1642,7 @@ Item {
                                     anchors.leftMargin: 24
                                     anchors.rightMargin: 24
                                     height: 1
-                                    color: "#44A3C962"
+                                    color: lp.aTint(0.267)
                                 }
 
                                 MouseArea { anchors.fill: parent }
@@ -1640,9 +1656,9 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 44
                                         radius: 10
-                                        color: "#FF111613"
+                                        color: lp.tonalBg
                                         border.width: 1
-                                        border.color: matchaInput.activeFocus ? "#a3c962" : "#1CF1EFE6"
+                                        border.color: matchaInput.activeFocus ? lp.accentColor : lp.fgTint(0.11)
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -1654,14 +1670,14 @@ Item {
                                                 Layout.preferredWidth: 26
                                                 Layout.preferredHeight: 26
                                                 radius: 7
-                                                color: "#1CA3C962"
+                                                color: lp.aTint(0.11)
                                                 border.width: 1
-                                                border.color: "#36A3C962"
+                                                border.color: lp.aTint(0.212)
 
                                                 Text {
                                                     anchors.centerIn: parent
-                                                    text: "茶"
-                                                    color: "#a3c962"
+                                                    text: lp.themeMark
+                                                    color: lp.accentColor
                                                     font.family: "Noto Sans CJK JP"
                                                     font.pixelSize: 13
                                                     font.bold: true
@@ -1671,9 +1687,9 @@ Item {
                                             TextInput {
                                                 id: matchaInput
                                                 Layout.fillWidth: true
-                                                color: "#f1efe6"
-                                                selectionColor: "#a3c962"
-                                                selectedTextColor: "#090c0a"
+                                                color: lp.fgPrimary
+                                                selectionColor: lp.accentColor
+                                                selectedTextColor: lp.fgOnAccent
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 14
                                                 clip: true
@@ -1690,7 +1706,7 @@ Item {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     visible: matchaInput.text === ""
                                                     text: "Search..."
-                                                    color: "#657063"
+                                                    color: lp.fgDim
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 14
                                                 }
@@ -1699,7 +1715,7 @@ Item {
                                             Text {
                                                 visible: lp.calcResult !== ""
                                                 text: "= " + lp.calcResult
-                                                color: "#a3c962"
+                                                color: lp.accentColor
                                                 font.family: lp.monoFont
                                                 font.pixelSize: 13
                                                 font.weight: Font.DemiBold
@@ -1732,9 +1748,9 @@ Item {
                                             width: matchaList.width - (matchaList.contentHeight > matchaList.height + 1 ? 10 : 0)
                                             height: 44
                                             radius: 9
-                                            color: isSel ? "#18A3C962" : (mMa.containsMouse ? "#0EF1EFE6" : "transparent")
+                                            color: isSel ? lp.aTint(0.094) : (mMa.containsMouse ? lp.fgTint(0.055) : "transparent")
                                             border.width: isSel ? 1 : 0
-                                            border.color: "#44A3C962"
+                                            border.color: lp.aTint(0.267)
 
                                             // Signature vertical ceremonial matcha bamboo indicator
                                             Rectangle {
@@ -1745,7 +1761,7 @@ Item {
                                                 width: 3
                                                 height: 20
                                                 radius: 1.5
-                                                color: "#a3c962"
+                                                color: lp.accentColor
                                             }
 
                                             RowLayout {
@@ -1767,7 +1783,7 @@ Item {
                                                         anchors.centerIn: parent
                                                         visible: modelData.iconUrl === ""
                                                         text: modelData.glyph || modelData.initial || "A"
-                                                        color: isSel ? "#a3c962" : "#b9c0b4"
+                                                        color: isSel ? lp.accentColor : lp.fgMuted
                                                         font.family: modelData.glyph ? lp.iconFont : lp.uiFont
                                                         font.pixelSize: 12
                                                         font.weight: Font.DemiBold
@@ -1777,7 +1793,7 @@ Item {
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: modelData.name || ""
-                                                    color: isSel ? "#f1efe6" : "#b9c0b4"
+                                                    color: isSel ? lp.fgPrimary : lp.fgMuted
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 13
                                                     font.weight: isSel ? Font.DemiBold : Font.Normal
@@ -1787,7 +1803,7 @@ Item {
                                                 Text {
                                                     visible: isSel
                                                     text: "↵"
-                                                    color: "#a3c962"
+                                                    color: lp.accentColor
                                                     font.family: lp.monoFont
                                                     font.pixelSize: 12
                                                 }
@@ -1815,9 +1831,9 @@ Item {
                                     width: parent.width
                                     height: 282
                                     radius: 14
-                                    color: "#0E1310"
+                                    color: lp.tonalBg
                                     border.width: 1
-                                    border.color: "#1CF1EFE6"
+                                    border.color: lp.fgTint(0.11)
                                     clip: true
 
                                     MouseArea { anchors.fill: parent }
@@ -1828,9 +1844,9 @@ Item {
                                     width: parent.width
                                     height: 186
                                     radius: 14
-                                    color: "#F5090C0A"
+                                    color: lp.bgTint(0.961)
                                     border.width: 1
-                                    border.color: "#1CF1EFE6"
+                                    border.color: lp.fgTint(0.11)
 
                                     MouseArea {
                                         anchors.fill: parent
@@ -1852,9 +1868,9 @@ Item {
                                                 Layout.preferredWidth: 50
                                                 Layout.preferredHeight: 50
                                                 radius: 12
-                                                color: "#FF111613"
+                                                color: lp.tonalBg
                                                 border.width: 1
-                                                border.color: "#2CA3C962"
+                                                border.color: lp.aTint(0.173)
 
                                                 IconImage {
                                                     anchors.centerIn: parent
@@ -1868,7 +1884,7 @@ Item {
                                                     anchors.centerIn: parent
                                                     visible: !!(lp.selectedItem && lp.selectedItem.iconUrl === "")
                                                     text: lp.selectedItem ? (lp.selectedItem.glyph || lp.selectedItem.initial || "A") : ""
-                                                    color: "#a3c962"
+                                                    color: lp.accentColor
                                                     font.family: (lp.selectedItem && lp.selectedItem.glyph) ? lp.iconFont : lp.uiFont
                                                     font.pixelSize: 18
                                                     font.weight: Font.DemiBold
@@ -1882,7 +1898,7 @@ Item {
                                                 Text {
                                                     Layout.fillWidth: true
                                                     text: lp.selectedItem ? lp.selectedItem.name : ""
-                                                    color: "#f1efe6"
+                                                    color: lp.fgPrimary
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 15
                                                     font.weight: Font.DemiBold
@@ -1891,7 +1907,7 @@ Item {
 
                                                 Text {
                                                     text: "ENTER TO LAUNCH"
-                                                    color: "#a3c962"
+                                                    color: lp.accentColor
                                                     font.family: lp.monoFont
                                                     font.pixelSize: 10
                                                     font.letterSpacing: 0.8
@@ -1902,7 +1918,7 @@ Item {
                                         Text {
                                             Layout.fillWidth: true
                                             text: (lp.selectedItem && lp.selectedItem.subtitle) ? lp.selectedItem.subtitle : "Application"
-                                            color: "#899486"
+                                            color: lp.fgDim
                                             font.family: lp.uiFont
                                             font.pixelSize: 12
                                             wrapMode: Text.WordWrap
@@ -1933,9 +1949,9 @@ Item {
                             width: Math.min(parent.width - 80, 840)
                             height: Math.min(parent.height - 100, 512)
                             radius: 10
-                            color: "#F60A0807"
+                            color: lp.bgTint(0.965)
                             border.width: 1
-                            border.color: "#1FF5EDE4"
+                            border.color: lp.fgTint(0.122)
                             clip: true
                             scale: 0.97
                             opacity: 0
@@ -1958,7 +1974,7 @@ Item {
                                 Rectangle {
                                     Layout.preferredWidth: 44
                                     Layout.fillHeight: true
-                                    color: "#FF070504"
+                                    color: lp.surfaceBg
 
                                     // Molten Kiln Seal Top
                                     Rectangle {
@@ -1968,12 +1984,12 @@ Item {
                                         width: 28
                                         height: 28
                                         radius: 6
-                                        color: "#e05a33"
+                                        color: lp.accentColor
 
                                         Text {
                                             anchors.centerIn: parent
-                                            text: "陶"
-                                            color: "#0a0807"
+                                            text: lp.themeMark
+                                            color: lp.fgOnAccent
                                             font.family: "Noto Sans CJK JP"
                                             font.pixelSize: 13
                                             font.bold: true
@@ -1988,9 +2004,9 @@ Item {
                                         radius: 1
                                         gradient: Gradient {
                                             orientation: Gradient.Vertical
-                                            GradientStop { position: 0.0; color: "#00E05A33" }
-                                            GradientStop { position: 0.5; color: "#CCE05A33" }
-                                            GradientStop { position: 1.0; color: "#00E6C296" }
+                                            GradientStop { position: 0.0; color: lp.aTint(0.0) }
+                                            GradientStop { position: 0.5; color: lp.aTint(0.8) }
+                                            GradientStop { position: 1.0; color: lp.hiTint(0.0) }
                                         }
                                     }
 
@@ -2004,7 +2020,7 @@ Item {
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: ((lp.selectedIdx + 1) < 10 ? "0" : "") + (lp.selectedIdx + 1)
-                                            color: "#e6c296"
+                                            color: lp.accentHi
                                             font.family: lp.monoFont
                                             font.pixelSize: 11
                                             font.bold: true
@@ -2014,13 +2030,13 @@ Item {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             width: 12
                                             height: 1
-                                            color: "#44E05A33"
+                                            color: lp.aTint(0.267)
                                         }
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             text: String(lp.filteredItems ? lp.filteredItems.length : 0)
-                                            color: "#75665b"
+                                            color: lp.fgDim
                                             font.family: lp.monoFont
                                             font.pixelSize: 9
                                         }
@@ -2030,14 +2046,14 @@ Item {
                                 Rectangle {
                                     Layout.preferredWidth: 1
                                     Layout.fillHeight: true
-                                    color: "#18F5EDE4"
+                                    color: lp.fgTint(0.094)
                                 }
 
                                 // ── LEFT GALLERY PLATE: Framed Print + Molten Rule + Serif Colophon ──
                                 Rectangle {
                                     Layout.preferredWidth: 256
                                     Layout.fillHeight: true
-                                    color: "#FF0E0B09"
+                                    color: lp.tonalBg
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -2049,9 +2065,9 @@ Item {
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 256
                                             radius: 7
-                                            color: "#14100E"
+                                            color: lp.tonalBg
                                             border.width: 1
-                                            border.color: "#1FF5EDE4"
+                                            border.color: lp.fgTint(0.122)
                                             clip: true
 
                                             Loader { anchors.fill: parent; sourceComponent: wallArtComp }
@@ -2060,9 +2076,9 @@ Item {
                                                 anchors.fill: parent
                                                 gradient: Gradient {
                                                     orientation: Gradient.Vertical
-                                                    GradientStop { position: 0.0; color: "#000A0807" }
-                                                    GradientStop { position: 0.72; color: "#140A0807" }
-                                                    GradientStop { position: 1.0; color: "#A00A0807" }
+                                                    GradientStop { position: 0.0; color: lp.bgTint(0.0) }
+                                                    GradientStop { position: 0.72; color: lp.bgTint(0.078) }
+                                                    GradientStop { position: 1.0; color: lp.bgTint(0.627) }
                                                 }
                                             }
                                         }
@@ -2071,7 +2087,7 @@ Item {
                                         Rectangle {
                                             Layout.fillWidth: true
                                             Layout.preferredHeight: 2
-                                            color: "#e05a33"
+                                            color: lp.accentColor
                                         }
 
                                         // Selected Application Editorial Colophon
@@ -2089,9 +2105,9 @@ Item {
                                                     Layout.preferredWidth: 46
                                                     Layout.preferredHeight: 46
                                                     radius: 8
-                                                    color: "#FF16110E"
+                                                    color: lp.tonalBg
                                                     border.width: 1
-                                                    border.color: "#38E05A33"
+                                                    border.color: lp.aTint(0.22)
 
                                                     IconImage {
                                                         anchors.centerIn: parent
@@ -2105,7 +2121,7 @@ Item {
                                                         anchors.centerIn: parent
                                                         visible: !!(lp.selectedItem && lp.selectedItem.iconUrl === "")
                                                         text: lp.selectedItem ? (lp.selectedItem.glyph || lp.selectedItem.initial || "A") : ""
-                                                        color: "#e6c296"
+                                                        color: lp.accentHi
                                                         font.family: (lp.selectedItem && lp.selectedItem.glyph) ? lp.iconFont : "Georgia"
                                                         font.pixelSize: 18
                                                         font.bold: true
@@ -2119,7 +2135,7 @@ Item {
                                                     Text {
                                                         Layout.fillWidth: true
                                                         text: lp.selectedItem ? lp.selectedItem.name : ""
-                                                        color: "#f5ede4"
+                                                        color: lp.fgPrimary
                                                         font.family: "Georgia"
                                                         font.pixelSize: 16
                                                         font.bold: true
@@ -2128,7 +2144,7 @@ Item {
 
                                                     Text {
                                                         text: "KILN STUDIO"
-                                                        color: "#e05a33"
+                                                        color: lp.accentColor
                                                         font.family: lp.monoFont
                                                         font.pixelSize: 9
                                                         font.letterSpacing: 1.2
@@ -2139,7 +2155,7 @@ Item {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: (lp.selectedItem && lp.selectedItem.subtitle) ? lp.selectedItem.subtitle : "Desktop Application"
-                                                color: "#9a8a7c"
+                                                color: lp.fgMuted
                                                 font.family: "IBM Plex Sans"
                                                 font.pixelSize: 12
                                                 wrapMode: Text.WordWrap
@@ -2154,7 +2170,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 Layout.preferredHeight: 34
                                                 radius: 6
-                                                color: terraLaunchBtnMa.containsMouse ? "#eb6d47" : "#e05a33"
+                                                color: terraLaunchBtnMa.containsMouse ? lp.accentColor : lp.accentColor
                                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                                 Row {
@@ -2164,7 +2180,7 @@ Item {
                                                     Text {
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: "LAUNCH"
-                                                        color: "#0a0807"
+                                                        color: lp.fgOnAccent
                                                         font.family: "IBM Plex Sans"
                                                         font.pixelSize: 11
                                                         font.bold: true
@@ -2174,7 +2190,7 @@ Item {
                                                     Text {
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: "↵"
-                                                        color: "#0a0807"
+                                                        color: lp.fgOnAccent
                                                         font.family: lp.monoFont
                                                         font.pixelSize: 12
                                                         font.bold: true
@@ -2197,7 +2213,7 @@ Item {
                                 Rectangle {
                                     Layout.preferredWidth: 1
                                     Layout.fillHeight: true
-                                    color: "#18F5EDE4"
+                                    color: lp.fgTint(0.094)
                                 }
 
                                 // ── RIGHT STUDIO INDEX: Masthead Search + Numbered 2-Col Obsidian Ledger ──
@@ -2219,7 +2235,7 @@ Item {
 
                                             Text {
                                                 text: "INDEX"
-                                                color: "#e05a33"
+                                                color: lp.accentColor
                                                 font.family: "IBM Plex Sans"
                                                 font.pixelSize: 10
                                                 font.bold: true
@@ -2229,15 +2245,15 @@ Item {
                                             Rectangle {
                                                 Layout.preferredWidth: 1
                                                 Layout.preferredHeight: 15
-                                                color: "#22F5EDE4"
+                                                color: lp.fgTint(0.133)
                                             }
 
                                             TextInput {
                                                 id: terraInput
                                                 Layout.fillWidth: true
-                                                color: "#f5ede4"
-                                                selectionColor: "#e05a33"
-                                                selectedTextColor: "#0a0807"
+                                                color: lp.fgPrimary
+                                                selectionColor: lp.accentColor
+                                                selectedTextColor: lp.fgOnAccent
                                                 font.family: "IBM Plex Sans"
                                                 font.pixelSize: 15
                                                 font.weight: Font.Medium
@@ -2255,7 +2271,7 @@ Item {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     visible: terraInput.text === ""
                                                     text: "Search applications..."
-                                                    color: "#75665b"
+                                                    color: lp.fgDim
                                                     font.family: "Georgia"
                                                     font.italic: true
                                                     font.pixelSize: 14
@@ -2267,15 +2283,15 @@ Item {
                                                 Layout.preferredWidth: terraCalcTxt.implicitWidth + 14
                                                 Layout.preferredHeight: 26
                                                 radius: 5
-                                                color: "#22E05A33"
+                                                color: lp.aTint(0.133)
                                                 border.width: 1
-                                                border.color: "#55E05A33"
+                                                border.color: lp.aTint(0.333)
 
                                                 Text {
                                                     id: terraCalcTxt
                                                     anchors.centerIn: parent
                                                     text: "= " + lp.calcResult
-                                                    color: "#e6c296"
+                                                    color: lp.accentHi
                                                     font.family: lp.monoFont
                                                     font.pixelSize: 12
                                                     font.bold: true
@@ -2295,7 +2311,7 @@ Item {
                                             anchors.right: parent.right
                                             anchors.bottom: parent.bottom
                                             height: terraInput.activeFocus ? 2 : 1
-                                            color: terraInput.activeFocus ? "#e05a33" : "#1AF5EDE4"
+                                            color: terraInput.activeFocus ? lp.accentColor : lp.fgTint(0.102)
                                             Behavior on color { ColorAnimation { duration: 140 } }
                                         }
                                     }
@@ -2332,9 +2348,9 @@ Item {
                                                 anchors.fill: parent
                                                 anchors.margins: 3
                                                 radius: 7
-                                                color: terraTile.isSel ? "#FF1D130F" : (tMa.containsMouse ? "#14F5EDE4" : "#FF0F0C0A")
+                                                color: terraTile.isSel ? lp.tonalBg : (tMa.containsMouse ? lp.fgTint(0.078) : lp.tonalBg)
                                                 border.width: 1
-                                                border.color: terraTile.isSel ? "#e05a33" : "#12F5EDE4"
+                                                border.color: terraTile.isSel ? lp.accentColor : lp.fgTint(0.071)
                                                 Behavior on color { ColorAnimation { duration: 100 } }
 
                                                 // Left Molten Terracotta Ember Bar on Selected Tile
@@ -2346,7 +2362,7 @@ Item {
                                                     width: 3
                                                     height: 22
                                                     radius: 1.5
-                                                    color: "#e05a33"
+                                                    color: lp.accentColor
                                                 }
 
                                                 RowLayout {
@@ -2357,7 +2373,7 @@ Item {
 
                                                     Text {
                                                         text: terraTile.numStr
-                                                        color: terraTile.isSel ? "#e6c296" : "#64574d"
+                                                        color: terraTile.isSel ? lp.accentHi : lp.fgDim
                                                         font.family: lp.monoFont
                                                         font.pixelSize: 10
                                                         font.bold: terraTile.isSel
@@ -2376,7 +2392,7 @@ Item {
                                                             anchors.centerIn: parent
                                                             visible: modelData.iconUrl === ""
                                                             text: modelData.glyph || modelData.initial || "A"
-                                                            color: terraTile.isSel ? "#e6c296" : "#bfaea0"
+                                                            color: terraTile.isSel ? lp.accentHi : lp.fgMuted
                                                             font.family: modelData.glyph ? lp.iconFont : "Georgia"
                                                             font.pixelSize: 12
                                                             font.bold: true
@@ -2386,7 +2402,7 @@ Item {
                                                     Text {
                                                         Layout.fillWidth: true
                                                         text: modelData.name || ""
-                                                        color: terraTile.isSel ? "#f5ede4" : "#bfaea0"
+                                                        color: terraTile.isSel ? lp.fgPrimary : lp.fgMuted
                                                         font.family: "IBM Plex Sans"
                                                         font.pixelSize: 13
                                                         font.weight: terraTile.isSel ? Font.DemiBold : Font.Normal
@@ -2426,9 +2442,9 @@ Item {
                             width: Math.min(parent.width - 80, 680)
                             height: Math.min(parent.height - 100, 524)
                             radius: 24
-                            color: "#120D15"
+                            color: lp.tonalBg
                             border.width: 1
-                            border.color: "#3ADFA3B7"
+                            border.color: lp.aTint(0.227)
                             clip: true
                             scale: 0.96
                             opacity: 0
@@ -2449,9 +2465,9 @@ Item {
                                 anchors.fill: parent
                                 gradient: Gradient {
                                     orientation: Gradient.Vertical
-                                    GradientStop { position: 0.0; color: "#C60E0B10" }
-                                    GradientStop { position: 0.45; color: "#DC0E0B10" }
-                                    GradientStop { position: 1.0; color: "#F20E0B10" }
+                                    GradientStop { position: 0.0; color: lp.bgTint(0.776) }
+                                    GradientStop { position: 0.45; color: lp.bgTint(0.863) }
+                                    GradientStop { position: 1.0; color: lp.bgTint(0.949) }
                                 }
                             }
 
@@ -2469,9 +2485,9 @@ Item {
                                     Layout.preferredWidth: Math.min(yzCard.width - 48, 410)
                                     Layout.preferredHeight: 42
                                     radius: 21
-                                    color: "#D816101B"
+                                    color: lp.tonalTint(0.847)
                                     border.width: 1
-                                    border.color: yzInput.activeFocus ? "#dfa3b7" : "#3ADFA3B7"
+                                    border.color: yzInput.activeFocus ? lp.accentColor : lp.aTint(0.227)
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -2480,8 +2496,8 @@ Item {
                                         spacing: 10
 
                                         Text {
-                                            text: "桜"
-                                            color: "#dfa3b7"
+                                            text: lp.themeMark
+                                            color: lp.accentColor
                                             font.family: "Noto Sans CJK JP"
                                             font.pixelSize: 14
                                         }
@@ -2489,9 +2505,9 @@ Item {
                                         TextInput {
                                             id: yzInput
                                             Layout.fillWidth: true
-                                            color: "#f5eef2"
-                                            selectionColor: "#dfa3b7"
-                                            selectedTextColor: "#0e0b10"
+                                            color: lp.fgPrimary
+                                            selectionColor: lp.accentColor
+                                            selectedTextColor: lp.fgOnAccent
                                             font.family: lp.uiFont
                                             font.pixelSize: 14
                                             clip: true
@@ -2508,7 +2524,7 @@ Item {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 visible: yzInput.text === ""
                                                 text: "Search..."
-                                                color: "#8e7584"
+                                                color: lp.fgDim
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 14
                                             }
@@ -2517,7 +2533,7 @@ Item {
                                         Text {
                                             visible: lp.calcResult !== ""
                                             text: "= " + lp.calcResult
-                                            color: "#dfa3b7"
+                                            color: lp.accentColor
                                             font.family: lp.monoFont
                                             font.pixelSize: 13
                                             font.weight: Font.DemiBold
@@ -2560,9 +2576,9 @@ Item {
                                                 anchors.horizontalCenter: parent.horizontalCenter
                                                 width: 54; height: 54
                                                 radius: 27
-                                                color: isSel ? "#3ADFA3B7" : (yMa.containsMouse ? "#1CDFA3B7" : "#6618121C")
+                                                color: isSel ? lp.aTint(0.227) : (yMa.containsMouse ? lp.aTint(0.11) : lp.tonalTint(0.4))
                                                 border.width: isSel ? 2 : 1
-                                                border.color: isSel ? "#dfa3b7" : "#2ADFA3B7"
+                                                border.color: isSel ? lp.accentColor : lp.aTint(0.165)
                                                 scale: isSel ? 1.06 : 1.0
                                                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                                                 Behavior on color { ColorAnimation { duration: 100 } }
@@ -2579,7 +2595,7 @@ Item {
                                                     anchors.centerIn: parent
                                                     visible: modelData.iconUrl === ""
                                                     text: modelData.glyph || modelData.initial || "A"
-                                                    color: isSel ? "#ffffff" : "#dfa3b7"
+                                                    color: isSel ? "#ffffff" : lp.accentColor
                                                     font.family: modelData.glyph ? lp.iconFont : lp.uiFont
                                                     font.pixelSize: 18
                                                     font.weight: Font.DemiBold
@@ -2589,7 +2605,7 @@ Item {
                                             Text {
                                                 width: parent.width
                                                 text: modelData.name || ""
-                                                color: isSel ? "#ffffff" : "#d8c3cf"
+                                                color: isSel ? "#ffffff" : lp.fgMuted
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 12
                                                 font.weight: isSel ? Font.DemiBold : Font.Normal
@@ -2630,9 +2646,9 @@ Item {
                             width: Math.min(parent.width - 80, 720)
                             height: Math.min(parent.height - 112, 468)
                             radius: 20
-                            color: "#F50B0A07"
+                            color: lp.bgTint(0.961)
                             border.width: 1
-                            border.color: "#1AF7F3E6"
+                            border.color: lp.fgTint(0.102)
                             clip: true
                             scale: 0.97
                             opacity: 0
@@ -2655,11 +2671,11 @@ Item {
                                 height: 2
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "#00F4C430" }
-                                    GradientStop { position: 0.30; color: "#CCF4C430" }
-                                    GradientStop { position: 0.50; color: "#FFFDE68A" }
-                                    GradientStop { position: 0.70; color: "#CCF4C430" }
-                                    GradientStop { position: 1.0; color: "#00F4C430" }
+                                    GradientStop { position: 0.0; color: lp.aTint(0.0) }
+                                    GradientStop { position: 0.30; color: lp.aTint(0.8) }
+                                    GradientStop { position: 0.50; color: lp.accentHi }
+                                    GradientStop { position: 0.70; color: lp.aTint(0.8) }
+                                    GradientStop { position: 1.0; color: lp.aTint(0.0) }
                                 }
                             }
 
@@ -2679,9 +2695,9 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 44
                                         radius: 12
-                                        color: "#17150F"
+                                        color: lp.tonalBg
                                         border.width: 1
-                                        border.color: saffronInput.activeFocus ? "#f4c430" : "#1CF7F3E6"
+                                        border.color: saffronInput.activeFocus ? lp.accentColor : lp.fgTint(0.11)
                                         Behavior on border.color { ColorAnimation { duration: 130 } }
 
                                         RowLayout {
@@ -2694,12 +2710,12 @@ Item {
                                                 Layout.preferredWidth: 26
                                                 Layout.preferredHeight: 26
                                                 radius: 8
-                                                color: "#f4c430"
+                                                color: lp.accentColor
 
                                                 Text {
                                                     anchors.centerIn: parent
-                                                    text: "黄"
-                                                    color: "#0b0a07"
+                                                    text: lp.themeMark
+                                                    color: lp.fgOnAccent
                                                     font.family: "Noto Sans CJK JP"
                                                     font.pixelSize: 13
                                                     font.bold: true
@@ -2709,9 +2725,9 @@ Item {
                                             TextInput {
                                                 id: saffronInput
                                                 Layout.fillWidth: true
-                                                color: "#f7f3e6"
-                                                selectionColor: "#f4c430"
-                                                selectedTextColor: "#0b0a07"
+                                                color: lp.fgPrimary
+                                                selectionColor: lp.accentColor
+                                                selectedTextColor: lp.fgOnAccent
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 14
                                                 clip: true
@@ -2728,7 +2744,7 @@ Item {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     visible: saffronInput.text === ""
                                                     text: lp.effectiveMode === "windows" ? "Jump to window..." : (lp.effectiveMode === "run" ? "Run command..." : "Search applications...")
-                                                    color: "#7d7664"
+                                                    color: lp.fgDim
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 14
                                                 }
@@ -2739,15 +2755,15 @@ Item {
                                                 Layout.preferredWidth: sCalcTxt.implicitWidth + 16
                                                 Layout.preferredHeight: 26
                                                 radius: 8
-                                                color: "#24F4C430"
+                                                color: lp.aTint(0.141)
                                                 border.width: 1
-                                                border.color: "#48F4C430"
+                                                border.color: lp.aTint(0.282)
 
                                                 Text {
                                                     id: sCalcTxt
                                                     anchors.centerIn: parent
                                                     text: "= " + lp.calcResult
-                                                    color: "#fde68a"
+                                                    color: lp.accentHi
                                                     font.family: lp.monoFont
                                                     font.pixelSize: 12
                                                     font.weight: Font.DemiBold
@@ -2776,9 +2792,9 @@ Item {
                                         Layout.preferredWidth: segW * 3 + 6
                                         Layout.preferredHeight: 44
                                         radius: 12
-                                        color: "#17150F"
+                                        color: lp.tonalBg
                                         border.width: 1
-                                        border.color: "#16F7F3E6"
+                                        border.color: lp.fgTint(0.086)
 
                                         Rectangle {
                                             x: 3 + sModeTray.activeIdx * sModeTray.segW
@@ -2786,7 +2802,7 @@ Item {
                                             width: sModeTray.segW
                                             height: parent.height - 6
                                             radius: 9
-                                            color: "#f4c430"
+                                            color: lp.accentColor
                                             Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
                                         }
 
@@ -2807,7 +2823,7 @@ Item {
                                                     Text {
                                                         anchors.centerIn: parent
                                                         text: modelData.label
-                                                        color: isCur ? "#0b0a07" : "#c9c1ad"
+                                                        color: isCur ? lp.fgOnAccent : lp.fgMuted
                                                         font.family: lp.uiFont
                                                         font.pixelSize: 12
                                                         font.weight: isCur ? Font.DemiBold : Font.Medium
@@ -2859,9 +2875,9 @@ Item {
                                             anchors.fill: parent
                                             anchors.margins: 3
                                             radius: 12
-                                            color: sGridCell.isSel ? "#20F4C430" : (sCellMa.containsMouse ? "#17150F" : "transparent")
+                                            color: sGridCell.isSel ? lp.aTint(0.125) : (sCellMa.containsMouse ? lp.tonalBg : "transparent")
                                             border.width: sGridCell.isSel ? 1 : 0
-                                            border.color: "#52F4C430"
+                                            border.color: lp.aTint(0.322)
                                             Behavior on color { ColorAnimation { duration: 110 } }
 
                                             RowLayout {
@@ -2874,9 +2890,9 @@ Item {
                                                     Layout.preferredWidth: 34
                                                     Layout.preferredHeight: 34
                                                     radius: 9
-                                                    color: sGridCell.isSel ? "#28F4C430" : "#17150F"
+                                                    color: sGridCell.isSel ? lp.aTint(0.157) : lp.tonalBg
                                                     border.width: 1
-                                                    border.color: sGridCell.isSel ? "#44F4C430" : "#12F7F3E6"
+                                                    border.color: sGridCell.isSel ? lp.aTint(0.267) : lp.fgTint(0.071)
 
                                                     IconImage {
                                                         anchors.centerIn: parent
@@ -2890,7 +2906,7 @@ Item {
                                                         anchors.centerIn: parent
                                                         visible: sGridCell.modelData.iconUrl === ""
                                                         text: sGridCell.modelData.glyph || sGridCell.modelData.initial || "A"
-                                                        color: sGridCell.isSel ? "#fde68a" : "#c9c1ad"
+                                                        color: sGridCell.isSel ? lp.accentHi : lp.fgMuted
                                                         font.family: sGridCell.modelData.glyph ? lp.iconFont : lp.uiFont
                                                         font.pixelSize: 13
                                                         font.weight: Font.DemiBold
@@ -2904,7 +2920,7 @@ Item {
                                                     Text {
                                                         Layout.fillWidth: true
                                                         text: sGridCell.modelData.name || ""
-                                                        color: sGridCell.isSel ? "#f7f3e6" : "#d8d1be"
+                                                        color: sGridCell.isSel ? lp.fgPrimary : lp.fgMuted
                                                         font.family: lp.uiFont
                                                         font.pixelSize: 13
                                                         font.weight: sGridCell.isSel ? Font.DemiBold : Font.Normal
@@ -2915,7 +2931,7 @@ Item {
                                                         Layout.fillWidth: true
                                                         visible: (sGridCell.modelData.subtitle || "") !== ""
                                                         text: sGridCell.modelData.subtitle || ""
-                                                        color: sGridCell.isSel ? "#c9c1ad" : "#7d7664"
+                                                        color: sGridCell.isSel ? lp.fgMuted : lp.fgDim
                                                         font.family: lp.uiFont
                                                         font.pixelSize: 11
                                                         elide: Text.ElideRight
@@ -2925,7 +2941,7 @@ Item {
                                                 Text {
                                                     visible: sGridCell.isSel
                                                     text: "↵"
-                                                    color: "#f4c430"
+                                                    color: lp.accentColor
                                                     font.family: lp.monoFont
                                                     font.pixelSize: 12
                                                     font.bold: true
@@ -2949,9 +2965,9 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 30
                                     radius: 9
-                                    color: "#17150F"
+                                    color: lp.tonalBg
                                     border.width: 1
-                                    border.color: "#12F7F3E6"
+                                    border.color: lp.fgTint(0.071)
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -2963,13 +2979,13 @@ Item {
                                             Layout.preferredWidth: 6
                                             Layout.preferredHeight: 6
                                             radius: 3
-                                            color: "#f4c430"
+                                            color: lp.accentColor
                                         }
 
                                         Text {
                                             Layout.fillWidth: true
                                             text: lp.selectedItem ? ((lp.selectedItem.subtitle || lp.selectedItem.name || "")) : "No matching results"
-                                            color: "#c9c1ad"
+                                            color: lp.fgMuted
                                             font.family: lp.uiFont
                                             font.pixelSize: 11
                                             elide: Text.ElideRight
@@ -2977,7 +2993,7 @@ Item {
 
                                         Text {
                                             text: lp.filteredItems.length + (lp.filteredItems.length === 1 ? " item" : " items")
-                                            color: "#7d7664"
+                                            color: lp.fgDim
                                             font.family: lp.monoFont
                                             font.pixelSize: 11
                                         }
