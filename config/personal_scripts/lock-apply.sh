@@ -334,18 +334,30 @@ background {
     vibrancy = 0.14
 }
 
-# Full-height opaque obsidian studio column on the right
+# Full-height opaque obsidian studio column on the right (100% viewport height)
 shape {
     monitor =
-    size = 540, 2400
+    size = 540, 100%
     color = rgba(${P_BG_RGB}, 0.96)
-    border_size = 1
-    border_color = rgba(${P_FG_RGB}, 0.10)
+    border_size = 0
     rounding = 0
     position = 0, 0
     halign = right
     valign = center
     zindex = 1
+}
+
+# Crisp 1px vertical hairline separating wallpaper and studio column
+shape {
+    monitor =
+    size = 1, 100%
+    color = rgba(${P_FG_RGB}, 0.12)
+    border_size = 0
+    rounding = 0
+    position = -540, 0
+    halign = right
+    valign = center
+    zindex = 2
 }
 
 # Quiet top-right theme seal
@@ -392,7 +404,7 @@ label {
     color = rgba(${P_MUTED_RGB}, 0.92)
     font_size = 15
     font_family = \$sans
-    position = -96, -54
+    position = -96, -66
     halign = right
     valign = center
     zindex = 2
@@ -415,7 +427,7 @@ input-field {
     dots_size = 0.24
     dots_spacing = 0.36
     dots_center = false
-    position = -96, -124
+    position = -96, -138
     halign = right
     valign = center
     zindex = 3
