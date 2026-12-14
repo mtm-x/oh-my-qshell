@@ -490,7 +490,7 @@ shape {
     zindex = 1
 }
 
-# Hyprlock `image.size` scales the SHORTER side: on a 520x650 (4:5) crop,
+# Hyprlock image.size scales the SHORTER side: on a 520x650 (4:5) crop,
 # size=290 renders exact 290x362.5px -> 28.5px top/bottom & 28px left inset inside 740x420 folio.
 image {
     monitor =
