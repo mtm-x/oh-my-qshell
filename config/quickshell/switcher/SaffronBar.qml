@@ -272,7 +272,7 @@ Item {
                     WlrLayershell.namespace: "quickshell-topbar"
                     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                     visible: !screenFullscreen
-                    exclusionMode: visible ? ExclusionMode.Auto : ExclusionMode.Ignore
+                    exclusionMode: ExclusionMode.Auto
                     color: "transparent"
 
                 anchors {
