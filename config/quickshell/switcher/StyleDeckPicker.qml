@@ -221,18 +221,21 @@ PanelWindow {
         Keys.onEnterPressed: pickerWin.commitIndex(pickerWin.pickerIndex)
         Keys.onEscapePressed: pickerWin.closeRequested()
         Keys.onPressed: function(ev) {
-            var len = pickerWin.activeCatalog.length;
-            if (ev.key === Qt.Key_H) {
-                if (len > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex - 1 + len) % len;
+            var noMod = !(ev.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier));
+            if (noMod && ev.key === Qt.Key_T) {
+                pickerWin.switchTab(0);
                 ev.accepted = true;
-            } else if (ev.key === Qt.Key_L) {
-                if (len > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex + 1) % len;
+            } else if (noMod && ev.key === Qt.Key_B) {
+                pickerWin.switchTab(1);
                 ev.accepted = true;
-            } else if (ev.key === Qt.Key_K) {
-                if (len > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex - 4 + len) % len;
+            } else if (noMod && ev.key === Qt.Key_A) {
+                pickerWin.switchTab(2);
                 ev.accepted = true;
-            } else if (ev.key === Qt.Key_J) {
-                if (len > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex + 4) % len;
+            } else if (noMod && ev.key === Qt.Key_L) {
+                pickerWin.switchTab(3);
+                ev.accepted = true;
+            } else if (noMod && ev.key === Qt.Key_R && pickerWin.activeTab > 0) {
+                pickerWin.commitAuto();
                 ev.accepted = true;
             } else if (ev.key === Qt.Key_BracketLeft) {
                 pickerWin.switchTab(pickerWin.activeTab - 1);
