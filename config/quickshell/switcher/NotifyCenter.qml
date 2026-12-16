@@ -11,14 +11,29 @@ import QtQuick.Layouts
 Item {
     id: nc
 
+    property string themeId: "sumi-ink"
     property color accentColor: "#f4f1ea"
     property color fgOnAccent: "#09090b"
+    property color surfaceBg: "#09090c"
+    property color tonalBg: "#131318"
+    property color fgPrimary: "#f4f1ea"
+    property color fgMuted: "#7d7973"
     property int panelRadius: 16
     property int topMargin: 52
+
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property int cardRadius: isSumi ? 6 : 22
+    readonly property int trayRadius: isSumi ? 4 : 14
+    readonly property int innerRadius: isSumi ? 3 : 10
+    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
+    readonly property color tonalHover: Qt.lighter(tonalBg, 1.18)
+    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property color dangerColor: "#e56b64"
 
     property bool drawerOpen: false
     property bool dnd: false
     property bool noPopups: false
+    property bool groupByApp: false
     property var history: []
     property var toasts: []
     property int clockTick: 0
@@ -27,6 +42,66 @@ Item {
     property int _sysSeq: 0
     property bool _powerArmed: false
     property bool _lastPlugged: false
+
+    Process {
+        id: copyOtpProc
+        running: false
+    }
+
+    function extractOtp(summary, body) {
+        var text = String(summary || "") + " " + String(body || "");
+        if (text.trim() === "") return "";
+        var m = text.match(/\b(?:code|otp|pin|passcode|verification|verify|token|login|sign[- ]?in|2fa|auth|one[- ]time)\b[^0-9]{0,28}\b([0-9]{4,8}|[0-9]{3}[- ][0-9]{3})\b/i);
+        if (!m) m = text.match(/\b([0-9]{4,8}|[0-9]{3}[- ][0-9]{3})\b[^a-zA-Z0-9]{0,18}\b(?:is your|verification|code|otp|pin)\b/i);
+        if (!m || !m[1]) return "";
+        return m[1].replace(/[- ]/g, "");
+    }
+
+    function copyOtp(code) {
+        if (!code || code === "") return;
+        copyOtpProc.running = false;
+        copyOtpProc.command = ["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", code];
+        copyOtpProc.running = true;
+    }
+
+    function dismissApp(appName) {
+        var nextH = [];
+        for (var i = 0; i < nc.history.length; i++) {
+            var item = nc.history[i];
+            if (item.appName === appName) {
+                try { if (item.ref) item.ref.dismiss(); } catch (e) {}
+                nc.dismissToast(item.id);
+            } else {
+                nextH.push(item);
+            }
+        }
+        nc.history = nextH;
+    }
+
+    readonly property var feedModel: {
+        if (!nc.groupByApp) return nc.history;
+        var groups = {};
+        var order = [];
+        for (var i = 0; i < nc.history.length; i++) {
+            var it = nc.history[i];
+            var key = it.appName || "System";
+            if (!groups[key]) {
+                groups[key] = [];
+                order.push(key);
+            }
+            groups[key].push(it);
+        }
+        var flat = [];
+        for (var g = 0; g < order.length; g++) {
+            var name = order[g];
+            var list = groups[name];
+            flat.push({ isGroupHeader: true, appName: name, count: list.length, id: -90000 - g });
+            for (var k = 0; k < list.length; k++) {
+                flat.push(list[k]);
+            }
+        }
+        return flat;
+    }
 
     // Suppress toast popups during initial Quickshell reload replay
     Timer {
@@ -62,6 +137,7 @@ Item {
             image: "",
             summary: summary || "",
             body: body || "",
+            otpCode: nc.extractOtp(summary || "", body || ""),
             critical: !!isCrit,
             actions: [],
             timeMs: Date.now(),
@@ -371,6 +447,7 @@ Item {
                 image: img,
                 summary: n.summary || "",
                 body: bodyStr,
+                otpCode: nc.extractOtp(n.summary || "", bodyStr),
                 critical: isCrit,
                 actions: n.actions || [],
                 timeMs: Date.now(),
@@ -451,6 +528,7 @@ Item {
 
                     delegate: Rectangle {
                         id: toastCard
+                        required property var modelData
                         Layout.fillWidth: true
                         implicitHeight: toastInner.implicitHeight + 24
 
@@ -458,10 +536,10 @@ Item {
                         property bool hovered: false
                         property real remaining: 1.0
 
-                        radius: nc.panelRadius - 2
-                        color: "#EB0A0A0D"
+                        radius: nc.trayRadius
+                        color: nc.surfaceBase
                         border.width: 1
-                        border.color: modelData.critical ? "#88dc2626" : "#1EFFFFFF"
+                        border.color: modelData.critical ? "#66E56B64" : "#1AFFFFFF"
                         opacity: 0
                         x: 24
 
@@ -477,22 +555,33 @@ Item {
                             NumberAnimation { duration: 220; easing.type: Easing.OutExpo }
                         }
 
+                        // 1px top catchlight
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: nc.trayRadius
+                            anchors.rightMargin: nc.trayRadius
+                            height: 1
+                            color: "#18FFFFFF"
+                        }
+
                         Timer {
                             interval: 40
                             repeat: true
-                            running: modelData.durationMs > 0 && !toastCard.hovered
+                            running: toastCard.modelData.durationMs > 0 && !toastCard.hovered
                             onTriggered: {
-                                toastCard.remaining -= (40.0 / modelData.durationMs);
+                                toastCard.remaining -= (40.0 / toastCard.modelData.durationMs);
                                 if (toastCard.remaining <= 0) {
                                     stop();
-                                    nc.dismissToast(modelData.id);
+                                    nc.dismissToast(toastCard.modelData.id);
                                 }
                             }
                         }
 
                         // Critical left accent hairline
                         Rectangle {
-                            visible: modelData.critical
+                            visible: toastCard.modelData.critical
                             anchors.left: parent.left
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
@@ -500,20 +589,20 @@ Item {
                             anchors.bottomMargin: 10
                             width: 2
                             radius: 1
-                            color: "#dc2626"
+                            color: nc.dangerColor
                         }
 
                         // Bottom countdown progress hairline
                         Rectangle {
-                            visible: modelData.durationMs > 0
+                            visible: toastCard.modelData.durationMs > 0
                             anchors.left: parent.left
                             anchors.bottom: parent.bottom
-                            anchors.leftMargin: 14
-                            anchors.rightMargin: 14
+                            anchors.leftMargin: nc.trayRadius
                             height: 2
                             radius: 1
-                            width: Math.max(0, Math.round((parent.width - 28) * toastCard.remaining))
-                            color: modelData.critical ? "#dc2626" : nc.accentColor
+                            width: Math.max(0, Math.round((parent.width - nc.trayRadius * 2) * toastCard.remaining))
+                            color: toastCard.modelData.critical ? nc.dangerColor : nc.accentColor
+                            opacity: 0.85
                         }
 
                         ColumnLayout {
@@ -530,27 +619,27 @@ Item {
 
                                 // App icon or notification image
                                 ClippingRectangle {
-                                    visible: modelData.image !== "" || modelData.iconUrl !== ""
-                                    Layout.preferredWidth: 34
-                                    Layout.preferredHeight: 34
+                                    visible: toastCard.modelData.image !== "" || toastCard.modelData.iconUrl !== ""
+                                    Layout.preferredWidth: 36
+                                    Layout.preferredHeight: 36
                                     Layout.alignment: Qt.AlignTop
-                                    radius: 9
-                                    color: "#18181D"
+                                    radius: nc.innerRadius
+                                    color: nc.tonalBg
 
                                     Image {
                                         anchors.fill: parent
-                                        visible: modelData.image !== ""
-                                        source: modelData.image
+                                        visible: toastCard.modelData.image !== ""
+                                        source: toastCard.modelData.image
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
-                                        sourceSize: Qt.size(68, 68)
+                                        sourceSize: Qt.size(72, 72)
                                         mipmap: true
                                     }
 
                                     IconImage {
                                         anchors.centerIn: parent
-                                        visible: modelData.image === "" && modelData.iconUrl !== ""
-                                        source: modelData.iconUrl
+                                        visible: toastCard.modelData.image === "" && toastCard.modelData.iconUrl !== ""
+                                        source: toastCard.modelData.iconUrl
                                         implicitSize: 22
                                         mipmap: true
                                     }
@@ -566,8 +655,8 @@ Item {
 
                                         Text {
                                             Layout.fillWidth: true
-                                            text: modelData.appName
-                                            color: "#7a7670"
+                                            text: toastCard.modelData.appName
+                                            color: nc.fgMuted
                                             font.family: "Inter"
                                             font.pixelSize: 10
                                             font.bold: true
@@ -576,7 +665,7 @@ Item {
 
                                         Text {
                                             text: "×"
-                                            color: closeHover.containsMouse ? "#f4f1ea" : "#68655f"
+                                            color: closeHover.containsMouse ? nc.fgPrimary : nc.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 13
 
@@ -586,16 +675,16 @@ Item {
                                                 anchors.margins: -6
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: nc.dismissToast(modelData.id)
+                                                onClicked: nc.dismissToast(toastCard.modelData.id)
                                             }
                                         }
                                     }
 
                                     Text {
                                         Layout.fillWidth: true
-                                        visible: modelData.summary !== ""
-                                        text: modelData.summary
-                                        color: "#f4f1ea"
+                                        visible: toastCard.modelData.summary !== ""
+                                        text: toastCard.modelData.summary
+                                        color: nc.fgPrimary
                                         font.family: "Inter"
                                         font.pixelSize: 12
                                         font.bold: true
@@ -606,9 +695,9 @@ Item {
 
                                     Text {
                                         Layout.fillWidth: true
-                                        visible: modelData.body !== ""
-                                        text: modelData.body
-                                        color: "#b0aca4"
+                                        visible: toastCard.modelData.body !== ""
+                                        text: toastCard.modelData.body
+                                        color: Qt.rgba(nc.fgPrimary.r, nc.fgPrimary.g, nc.fgPrimary.b, 0.72)
                                         font.family: "Inter"
                                         font.pixelSize: 11
                                         wrapMode: Text.Wrap
@@ -618,29 +707,60 @@ Item {
                                 }
                             }
 
-                            // Action pills
+                            // Action pills + auto-detected Copy OTP pill
                             RowLayout {
                                 Layout.fillWidth: true
-                                visible: modelData.actions && modelData.actions.length > 0
+                                visible: (toastCard.modelData.actions && toastCard.modelData.actions.length > 0) || (toastCard.modelData.otpCode && toastCard.modelData.otpCode !== "")
                                 spacing: 6
 
+                                Rectangle {
+                                    visible: toastCard.modelData.otpCode && toastCard.modelData.otpCode !== ""
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 28
+                                    radius: nc.innerRadius
+                                    color: otpMa.containsMouse ? nc.accentColor : nc.accentSoft
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "Copy " + (toastCard.modelData.otpCode || "")
+                                        color: otpMa.containsMouse ? nc.fgOnAccent : nc.accentColor
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                    }
+
+                                    MouseArea {
+                                        id: otpMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            nc.copyOtp(toastCard.modelData.otpCode);
+                                            nc.dismissToast(toastCard.notifId);
+                                        }
+                                    }
+                                }
+
                                 Repeater {
-                                    model: modelData.actions
+                                    model: toastCard.modelData.actions
                                     delegate: Rectangle {
+                                        required property var modelData
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: 26
-                                        radius: 8
-                                        color: actArea.containsMouse ? "#f4f1ea" : "#14FFFFFF"
+                                        Layout.preferredHeight: 28
+                                        radius: nc.innerRadius
+                                        color: actArea.containsMouse ? nc.accentColor : nc.tonalBg
+                                        Behavior on color { ColorAnimation { duration: 120 } }
 
                                         Text {
                                             anchors.centerIn: parent
                                             width: parent.width - 12
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData.text || ""
-                                            color: actArea.containsMouse ? "#09090b" : "#d4d0c8"
+                                            color: actArea.containsMouse ? nc.fgOnAccent : nc.fgPrimary
                                             font.family: "Inter"
                                             font.pixelSize: 11
-                                            font.bold: actArea.containsMouse
+                                            font.weight: actArea.containsMouse ? Font.DemiBold : Font.Medium
                                             elide: Text.ElideRight
                                         }
 
@@ -666,13 +786,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onEntered: toastCard.hovered = true
                             onExited: toastCard.hovered = false
-                            onClicked: function(ev) {
-                                if (ev.button === Qt.RightButton) {
-                                    nc.dismissToast(modelData.id);
-                                } else {
-                                    nc.dismissToast(modelData.id);
-                                }
-                            }
+                            onClicked: nc.dismissToast(toastCard.modelData.id)
                         }
                     }
                 }
@@ -722,7 +836,7 @@ Item {
                     onClicked: nc.drawerOpen = false
                 }
 
-                // Right-docked sculpted smoked-glass panel
+                // Right-docked pigmented OLED notification drawer
                 Rectangle {
                     id: drawerPanel
                     anchors.top: parent.top
@@ -732,12 +846,24 @@ Item {
                     anchors.bottomMargin: 12
                     anchors.rightMargin: 12
                     width: 392
-                    radius: nc.panelRadius
-                    color: "#E809090C"
+                    radius: nc.cardRadius
+                    color: nc.surfaceBase
                     border.width: 1
-                    border.color: "#1BFFFFFF"
+                    border.color: "#1AFFFFFF"
                     opacity: 0
                     transform: Translate { id: panelSlide; x: 28 }
+
+                    // 1px top catchlight
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: nc.cardRadius
+                        anchors.rightMargin: nc.cardRadius
+                        height: 1
+                        color: "#18FFFFFF"
+                        z: 2
+                    }
 
                     Component.onCompleted: {
                         opacity = 1;
@@ -783,7 +909,7 @@ Item {
 
                                 Text {
                                     text: calSection.info.dayNum
-                                    color: "#f4f1ea"
+                                    color: nc.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 36
                                     font.bold: true
@@ -795,7 +921,7 @@ Item {
 
                                     Text {
                                         text: calSection.info.weekday
-                                        color: "#f4f1ea"
+                                        color: nc.fgPrimary
                                         font.family: "Inter"
                                         font.pixelSize: 13
                                         font.bold: true
@@ -803,7 +929,7 @@ Item {
 
                                     Text {
                                         text: calSection.info.monthYear
-                                        color: "#76726c"
+                                        color: nc.fgMuted
                                         font.family: "Inter"
                                         font.pixelSize: 11
                                     }
@@ -817,12 +943,12 @@ Item {
                                     Rectangle {
                                         height: 30
                                         width: noPopRow.implicitWidth + 16
-                                        radius: 15
+                                        radius: nc.isSumi ? 4 : 15
                                         color: nc.noPopups
-                                               ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, noPopMa.containsMouse ? 0.24 : 0.17)
-                                               : (noPopMa.containsMouse ? "#1EFFFFFF" : "#10FFFFFF")
+                                               ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, noPopMa.containsMouse ? 0.24 : 0.16)
+                                               : (noPopMa.containsMouse ? nc.tonalHover : nc.tonalBg)
                                         border.width: 1
-                                        border.color: nc.noPopups ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.56) : "#16FFFFFF"
+                                        border.color: nc.noPopups ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.50) : "transparent"
                                         Behavior on color { ColorAnimation { duration: 120 } }
 
                                         Row {
@@ -833,7 +959,7 @@ Item {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "󰂟"
-                                                color: nc.noPopups ? nc.accentColor : "#b6b2aa"
+                                                color: nc.noPopups ? nc.accentColor : nc.fgMuted
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 12
                                             }
@@ -841,7 +967,7 @@ Item {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "No Pop"
-                                                color: nc.noPopups ? "#f4f1ea" : "#b6b2aa"
+                                                color: nc.noPopups ? nc.fgPrimary : nc.fgMuted
                                                 font.family: "Inter"
                                                 font.pixelSize: 11
                                                 font.weight: nc.noPopups ? Font.DemiBold : Font.Medium
@@ -861,11 +987,10 @@ Item {
                                     Rectangle {
                                         height: 30
                                         width: dndRow.implicitWidth + 16
-                                        radius: 15
-                                        color: nc.dnd ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.22)
-                                                      : (dndHover.containsMouse ? "#1EFFFFFF" : "#10FFFFFF")
+                                        radius: nc.isSumi ? 4 : 15
+                                        color: nc.dnd ? nc.accentSoft : (dndHover.containsMouse ? nc.tonalHover : nc.tonalBg)
                                         border.width: 1
-                                        border.color: nc.dnd ? nc.accentColor : "#16FFFFFF"
+                                        border.color: nc.dnd ? nc.accentColor : "transparent"
                                         Behavior on color { ColorAnimation { duration: 120 } }
 
                                         Row {
@@ -876,7 +1001,7 @@ Item {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: nc.dnd ? "󰂛" : "󰂚"
-                                                color: nc.dnd ? nc.accentColor : "#c8c4bc"
+                                                color: nc.dnd ? nc.accentColor : nc.fgMuted
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 13
                                             }
@@ -884,7 +1009,7 @@ Item {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: "Silent"
-                                                color: nc.dnd ? "#f4f1ea" : "#b6b2aa"
+                                                color: nc.dnd ? nc.fgPrimary : nc.fgMuted
                                                 font.family: "Inter"
                                                 font.pixelSize: 11
                                                 font.weight: nc.dnd ? Font.DemiBold : Font.Medium
@@ -969,10 +1094,8 @@ Item {
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: 13
-                                color: "#121216"
-                                border.width: 1
-                                border.color: "#16FFFFFF"
+                                radius: nc.trayRadius
+                                color: nc.tonalBg
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -982,8 +1105,8 @@ Item {
                                     ClippingRectangle {
                                         Layout.preferredWidth: 52
                                         Layout.preferredHeight: 52
-                                        radius: 9
-                                        color: "#1B1B20"
+                                        radius: nc.innerRadius
+                                        color: nc.tonalHover
 
                                         Image {
                                             anchors.fill: parent
@@ -1093,10 +1216,11 @@ Item {
                         // ── 3. FEED HEADER ──
                         RowLayout {
                             Layout.fillWidth: true
+                            spacing: 12
 
                             Text {
                                 text: nc.history.length > 0 ? ("つうち  " + nc.history.length) : "つうち"
-                                color: "#9e9a93"
+                                color: nc.fgMuted
                                 font.family: "Noto Sans CJK JP"
                                 font.pixelSize: 12
                                 font.bold: true
@@ -1105,9 +1229,28 @@ Item {
                             Item { Layout.fillWidth: true }
 
                             Text {
+                                visible: nc.history.length > 1
+                                text: nc.groupByApp ? "Grouped" : "Recent"
+                                color: grpMa.containsMouse ? nc.fgPrimary : (nc.groupByApp ? nc.accentColor : nc.fgMuted)
+                                font.family: "Inter"
+                                font.pixelSize: 11
+                                font.weight: nc.groupByApp ? Font.DemiBold : Font.Normal
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                MouseArea {
+                                    id: grpMa
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: nc.groupByApp = !nc.groupByApp
+                                }
+                            }
+
+                            Text {
                                 visible: nc.history.length > 0
                                 text: "Clear"
-                                color: clearMa.containsMouse ? "#f4f1ea" : "#68655f"
+                                color: clearMa.containsMouse ? nc.fgPrimary : nc.fgMuted
                                 font.family: "Inter"
                                 font.pixelSize: 11
 
@@ -1141,188 +1284,267 @@ Item {
                                 id: feedList
                                 anchors.fill: parent
                                 visible: nc.history.length > 0
-                                model: nc.history
+                                model: nc.feedModel
                                 spacing: 8
                                 clip: true
                                 boundsBehavior: Flickable.StopAtBounds
 
                                 SlimScrollBar { target: feedList }
 
-                                delegate: Rectangle {
-                                    id: card
+                                delegate: Item {
+                                    id: feedRow
+                                    required property var modelData
                                     width: feedList.width - (feedList.contentHeight > feedList.height + 1 ? 10 : 0)
-                                    implicitHeight: cardInner.implicitHeight + 22
-                                    radius: 12
-                                    color: cardHover.containsMouse ? "#19191F" : "#121216"
-                                    border.width: 1
-                                    border.color: modelData.critical ? "#66dc2626" : "#14FFFFFF"
+                                    implicitHeight: modelData.isGroupHeader ? 24 : card.implicitHeight
 
-                                    Behavior on color {
-                                        ColorAnimation { duration: 120 }
+                                    // Group header when Grouped view is active
+                                    RowLayout {
+                                        visible: !!feedRow.modelData.isGroupHeader
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 2
+                                        anchors.rightMargin: 2
+                                        spacing: 8
+
+                                        Text {
+                                            text: feedRow.modelData.appName || ""
+                                            color: nc.fgPrimary
+                                            font.family: "Inter"
+                                            font.pixelSize: 11
+                                            font.weight: Font.DemiBold
+                                        }
+
+                                        Text {
+                                            text: String(feedRow.modelData.count || 0)
+                                            color: nc.accentColor
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                        }
+
+                                        Item { Layout.fillWidth: true }
+
+                                        Text {
+                                            text: "Clear app"
+                                            color: grpClearMa.containsMouse ? nc.fgPrimary : nc.fgMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 10
+
+                                            MouseArea {
+                                                id: grpClearMa
+                                                anchors.fill: parent
+                                                anchors.margins: -5
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: nc.dismissApp(feedRow.modelData.appName)
+                                            }
+                                        }
                                     }
 
                                     Rectangle {
-                                        visible: modelData.critical
-                                        anchors.left: parent.left
-                                        anchors.top: parent.top
-                                        anchors.bottom: parent.bottom
-                                        anchors.topMargin: 10
-                                        anchors.bottomMargin: 10
-                                        width: 2
-                                        radius: 1
-                                        color: "#dc2626"
-                                    }
+                                        id: card
+                                        visible: !feedRow.modelData.isGroupHeader
+                                        width: parent.width
+                                        implicitHeight: cardInner.implicitHeight + 22
+                                        radius: nc.trayRadius
+                                        color: cardHover.containsMouse ? nc.tonalHover : nc.tonalBg
+                                        border.width: feedRow.modelData.critical ? 1 : 0
+                                        border.color: "#66E56B64"
 
-                                    MouseArea {
-                                        id: cardHover
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        acceptedButtons: Qt.RightButton
-                                        onClicked: nc.dismissNotification(modelData.id)
-                                    }
-
-                                    ColumnLayout {
-                                        id: cardInner
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        anchors.margins: 11
-                                        spacing: 6
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 10
-
-                                            ClippingRectangle {
-                                                visible: modelData.image !== "" || modelData.iconUrl !== ""
-                                                Layout.preferredWidth: 34
-                                                Layout.preferredHeight: 34
-                                                Layout.alignment: Qt.AlignTop
-                                                radius: 9
-                                                color: "#1B1B21"
-
-                                                Image {
-                                                    anchors.fill: parent
-                                                    visible: modelData.image !== ""
-                                                    source: modelData.image
-                                                    fillMode: Image.PreserveAspectCrop
-                                                    asynchronous: true
-                                                    sourceSize: Qt.size(68, 68)
-                                                    mipmap: true
-                                                }
-
-                                                IconImage {
-                                                    anchors.centerIn: parent
-                                                    visible: modelData.image === "" && modelData.iconUrl !== ""
-                                                    source: modelData.iconUrl
-                                                    implicitSize: 21
-                                                    mipmap: true
-                                                }
-                                            }
-
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 2
-
-                                                RowLayout {
-                                                    Layout.fillWidth: true
-                                                    spacing: 6
-
-                                                    Text {
-                                                        Layout.maximumWidth: 160
-                                                        text: modelData.appName
-                                                        color: "#76726c"
-                                                        font.family: "Inter"
-                                                        font.pixelSize: 10
-                                                        font.bold: true
-                                                        elide: Text.ElideRight
-                                                    }
-
-                                                    Text {
-                                                        text: nc.formatAge(modelData.timeMs, nc.clockTick)
-                                                        color: "#55524d"
-                                                        font.family: "Inter"
-                                                        font.pixelSize: 10
-                                                    }
-
-                                                    Item { Layout.fillWidth: true }
-
-                                                    Text {
-                                                        text: "×"
-                                                        opacity: cardHover.containsMouse || itemClose.containsMouse ? 1.0 : 0.35
-                                                        color: itemClose.containsMouse ? "#f4f1ea" : "#76726c"
-                                                        font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: 13
-
-                                                        MouseArea {
-                                                            id: itemClose
-                                                            anchors.fill: parent
-                                                            anchors.margins: -6
-                                                            hoverEnabled: true
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: nc.dismissNotification(modelData.id)
-                                                        }
-                                                    }
-                                                }
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    visible: modelData.summary !== ""
-                                                    text: modelData.summary
-                                                    color: "#f4f1ea"
-                                                    font.family: "Inter"
-                                                    font.pixelSize: 12
-                                                    font.bold: true
-                                                    wrapMode: Text.Wrap
-                                                }
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    visible: modelData.body !== ""
-                                                    text: modelData.body
-                                                    color: "#aaa69e"
-                                                    font.family: "Inter"
-                                                    font.pixelSize: 11
-                                                    wrapMode: Text.Wrap
-                                                    maximumLineCount: 4
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
+                                        Behavior on color {
+                                            ColorAnimation { duration: 120 }
                                         }
 
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            visible: modelData.actions && modelData.actions.length > 0
+                                        Rectangle {
+                                            visible: !!feedRow.modelData.critical
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            anchors.topMargin: 10
+                                            anchors.bottomMargin: 10
+                                            width: 2
+                                            radius: 1
+                                            color: nc.dangerColor
+                                        }
+
+                                        MouseArea {
+                                            id: cardHover
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            acceptedButtons: Qt.RightButton
+                                            onClicked: nc.dismissNotification(feedRow.modelData.id)
+                                        }
+
+                                        ColumnLayout {
+                                            id: cardInner
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.top: parent.top
+                                            anchors.margins: 11
                                             spacing: 6
 
-                                            Repeater {
-                                                model: modelData.actions
-                                                delegate: Rectangle {
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 10
+
+                                                ClippingRectangle {
+                                                    visible: !!(feedRow.modelData.image) || !!(feedRow.modelData.iconUrl)
+                                                    Layout.preferredWidth: 34
+                                                    Layout.preferredHeight: 34
+                                                    Layout.alignment: Qt.AlignTop
+                                                    radius: nc.innerRadius
+                                                    color: nc.surfaceBase
+
+                                                    Image {
+                                                        anchors.fill: parent
+                                                        visible: !!(feedRow.modelData.image)
+                                                        source: feedRow.modelData.image || ""
+                                                        fillMode: Image.PreserveAspectCrop
+                                                        asynchronous: true
+                                                        sourceSize: Qt.size(68, 68)
+                                                        mipmap: true
+                                                    }
+
+                                                    IconImage {
+                                                        anchors.centerIn: parent
+                                                        visible: !(feedRow.modelData.image) && !!(feedRow.modelData.iconUrl)
+                                                        source: feedRow.modelData.iconUrl || ""
+                                                        implicitSize: 21
+                                                        mipmap: true
+                                                    }
+                                                }
+
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 2
+
+                                                    RowLayout {
+                                                        Layout.fillWidth: true
+                                                        spacing: 6
+
+                                                        Text {
+                                                            Layout.maximumWidth: 160
+                                                            text: feedRow.modelData.appName || ""
+                                                            color: nc.fgMuted
+                                                            font.family: "Inter"
+                                                            font.pixelSize: 10
+                                                            font.bold: true
+                                                            elide: Text.ElideRight
+                                                        }
+
+                                                        Text {
+                                                            text: feedRow.modelData.timeMs ? nc.formatAge(feedRow.modelData.timeMs, nc.clockTick) : ""
+                                                            color: Qt.rgba(nc.fgMuted.r, nc.fgMuted.g, nc.fgMuted.b, 0.75)
+                                                            font.family: "Inter"
+                                                            font.pixelSize: 10
+                                                        }
+
+                                                        Item { Layout.fillWidth: true }
+
+                                                        Text {
+                                                            text: "×"
+                                                            opacity: cardHover.containsMouse || itemClose.containsMouse ? 1.0 : 0.35
+                                                            color: itemClose.containsMouse ? nc.fgPrimary : nc.fgMuted
+                                                            font.family: "JetBrainsMono Nerd Font"
+                                                            font.pixelSize: 13
+
+                                                            MouseArea {
+                                                                id: itemClose
+                                                                anchors.fill: parent
+                                                                anchors.margins: -6
+                                                                hoverEnabled: true
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: nc.dismissNotification(feedRow.modelData.id)
+                                                            }
+                                                        }
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        visible: !!(feedRow.modelData.summary)
+                                                        text: feedRow.modelData.summary || ""
+                                                        color: nc.fgPrimary
+                                                        font.family: "Inter"
+                                                        font.pixelSize: 12
+                                                        font.bold: true
+                                                        wrapMode: Text.Wrap
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        visible: !!(feedRow.modelData.body)
+                                                        text: feedRow.modelData.body || ""
+                                                        color: Qt.rgba(nc.fgPrimary.r, nc.fgPrimary.g, nc.fgPrimary.b, 0.72)
+                                                        font.family: "Inter"
+                                                        font.pixelSize: 11
+                                                        wrapMode: Text.Wrap
+                                                        maximumLineCount: 4
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+                                            }
+
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                visible: (feedRow.modelData.actions && feedRow.modelData.actions.length > 0) || !!(feedRow.modelData.otpCode)
+                                                spacing: 6
+
+                                                Rectangle {
+                                                    visible: !!(feedRow.modelData.otpCode)
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: 26
-                                                    radius: 8
-                                                    color: dActMa.containsMouse ? "#f4f1ea" : "#12FFFFFF"
+                                                    radius: nc.innerRadius
+                                                    color: dOtpMa.containsMouse ? nc.accentColor : nc.accentSoft
+                                                    Behavior on color { ColorAnimation { duration: 120 } }
 
                                                     Text {
                                                         anchors.centerIn: parent
-                                                        width: parent.width - 12
-                                                        horizontalAlignment: Text.AlignHCenter
-                                                        text: modelData.text || ""
-                                                        color: dActMa.containsMouse ? "#09090b" : "#c8c4bc"
-                                                        font.family: "Inter"
+                                                        text: "Copy " + (feedRow.modelData.otpCode || "")
+                                                        color: dOtpMa.containsMouse ? nc.fgOnAccent : nc.accentColor
+                                                        font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 11
-                                                        font.bold: dActMa.containsMouse
-                                                        elide: Text.ElideRight
+                                                        font.bold: true
                                                     }
 
                                                     MouseArea {
-                                                        id: dActMa
+                                                        id: dOtpMa
                                                         anchors.fill: parent
                                                         hoverEnabled: true
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            try { modelData.invoke(); } catch (e) {}
-                                                            nc.drawerOpen = false;
+                                                        onClicked: nc.copyOtp(feedRow.modelData.otpCode)
+                                                    }
+                                                }
+
+                                                Repeater {
+                                                    model: feedRow.modelData.actions || []
+                                                    delegate: Rectangle {
+                                                        required property var modelData
+                                                        Layout.fillWidth: true
+                                                        Layout.preferredHeight: 26
+                                                        radius: nc.innerRadius
+                                                        color: dActMa.containsMouse ? nc.accentColor : nc.surfaceBase
+                                                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                                                        Text {
+                                                            anchors.centerIn: parent
+                                                            width: parent.width - 12
+                                                            horizontalAlignment: Text.AlignHCenter
+                                                            text: modelData.text || ""
+                                                            color: dActMa.containsMouse ? nc.fgOnAccent : nc.fgPrimary
+                                                            font.family: "Inter"
+                                                            font.pixelSize: 11
+                                                            font.weight: dActMa.containsMouse ? Font.DemiBold : Font.Medium
+                                                            elide: Text.ElideRight
+                                                        }
+
+                                                        MouseArea {
+                                                            id: dActMa
+                                                            anchors.fill: parent
+                                                            hoverEnabled: true
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: {
+                                                                try { modelData.invoke(); } catch (e) {}
+                                                                nc.drawerOpen = false;
+                                                            }
                                                         }
                                                     }
                                                 }
