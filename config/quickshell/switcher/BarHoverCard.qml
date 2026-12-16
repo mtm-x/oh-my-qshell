@@ -47,6 +47,8 @@ Item {
     property string batExtraLabel: "Cycles"
     property string batExtraVal: "—"
     property string powerProfile: ""
+    property bool nightLightOn: false
+    property int nightTemp: 4200
     property string netIp: "—"
     property string netRate: "—"
     property string netSsid: ""
@@ -65,7 +67,7 @@ Item {
     readonly property int cardWidth: mode === "clock" ? 292 : 316
 
     // Fixed Wayland surface ceiling so audio <-> wifi <-> battery NEVER reallocates the surface
-    readonly property int maxClusterHeight: 348
+    readonly property int maxClusterHeight: 376
 
     function modeOrder(k) {
         if (k === "clock") return 0;
@@ -390,10 +392,68 @@ Item {
         if (kind === "battery") {
             batProc.running = false;
             batProc.running = true;
+            nightReadProc.running = false;
+            nightReadProc.running = true;
         } else if (kind === "wifi") {
             netProc.running = false;
             netProc.running = true;
         }
+    }
+
+    function applyNightLight(enable, kelvin) {
+        var k = Math.max(2800, Math.min(6000, Math.round(kelvin / 100) * 100));
+        hc.nightTemp = k;
+        hc.nightLightOn = !!enable;
+        nightSetProc.running = false;
+        if (hc.nightLightOn) {
+            nightSetProc.command = [
+                "sh", "-c",
+                "mkdir -p \"$HOME/.config/hypr-themes\" && printf '%s\\n' \"$1\" > \"$HOME/.config/hypr-themes/night_temp\"; " +
+                "if pgrep -x hyprsunset >/dev/null 2>&1; then " +
+                "  hyprctl hyprsunset temperature \"$1\" >/dev/null 2>&1 || { pkill -x hyprsunset >/dev/null 2>&1; setsid -f hyprsunset -t \"$1\" >/dev/null 2>&1; }; " +
+                "else setsid -f hyprsunset -t \"$1\" >/dev/null 2>&1; fi",
+                "sh", String(k)
+            ];
+        } else {
+            nightSetProc.command = [
+                "sh", "-c",
+                "hyprctl hyprsunset identity >/dev/null 2>&1 || true; pkill -x hyprsunset >/dev/null 2>&1 || true"
+            ];
+        }
+        nightSetProc.running = true;
+    }
+
+    Process {
+        id: nightReadProc
+        running: false
+        command: [
+            "sh", "-c",
+            "on=0; pgrep -x hyprsunset >/dev/null 2>&1 && on=1; " +
+            "t=$(cat \"$HOME/.config/hypr-themes/night_temp\" 2>/dev/null || echo 4200); " +
+            "printf '%s\\t%s\\n' \"$on\" \"$t\""
+        ]
+        stdout: SplitParser {
+            onRead: function(line) {
+                var p = line.split("\t");
+                if (p.length >= 2) {
+                    hc.nightLightOn = (p[0].trim() === "1");
+                    var v = parseInt(p[1].trim(), 10);
+                    if (!isNaN(v) && v >= 2800 && v <= 6000) hc.nightTemp = v;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: nightSetProc
+        running: false
+    }
+
+    Timer {
+        id: nightApplyDebounce
+        interval: 80
+        repeat: false
+        onTriggered: hc.applyNightLight(hc.nightLightOn, hc.nightTemp)
     }
 
     function setPowerProfile(prof) {
@@ -1581,6 +1641,118 @@ Item {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: hc.setPowerProfile(pTile.modelData.id)
                                         }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Quiet Hairline + Night Light (hyprsunset) Control
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: hc.hairline
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 10
+
+                                Text {
+                                    text: "󰖔"
+                                    color: hc.nightLightOn ? "#e5b567" : hc.textMuted
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 15
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Night Light"
+                                    color: hc.textPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                }
+
+                                Text {
+                                    text: hc.nightLightOn ? (hc.nightTemp + "K") : "Off"
+                                    color: hc.nightLightOn ? "#e5b567" : hc.textMuted
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                }
+
+                                // M3 tactile pill switch
+                                Rectangle {
+                                    Layout.preferredWidth: 40
+                                    Layout.preferredHeight: 22
+                                    radius: hc.isSumi ? 4 : 11
+                                    color: hc.nightLightOn ? "#e5b567" : hc.tonalHover
+                                    Behavior on color { ColorAnimation { duration: 160 } }
+
+                                    Rectangle {
+                                        y: 3
+                                        width: nightMa.pressed ? 19 : 16
+                                        height: 16
+                                        radius: hc.isSumi ? 3 : 8
+                                        x: hc.nightLightOn ? (parent.width - width - 3) : 3
+                                        color: hc.nightLightOn ? "#0b0a07" : hc.textSub
+                                        Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
+                                        Behavior on width { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                                    }
+
+                                    MouseArea {
+                                        id: nightMa
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: hc.applyNightLight(!hc.nightLightOn, hc.nightTemp)
+                                    }
+                                }
+                            }
+
+                            // Warm-Kelvin Capsule Slider (only rendered while Night Light is ON)
+                            ClippingRectangle {
+                                id: nightTrack
+                                visible: hc.nightLightOn
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 22
+                                radius: hc.isSumi ? 4 : 11
+                                color: hc.tonalBg
+
+                                readonly property real warmth: Math.max(0.0, Math.min(1.0, (6000 - hc.nightTemp) / 3200.0))
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    width: Math.max(parent.height, Math.round(nightTrack.width * nightTrack.warmth))
+                                    radius: nightTrack.radius
+                                    color: "#e5b567"
+                                    Behavior on width { NumberAnimation { duration: nightDrag.pressed ? 35 : 160; easing.type: Easing.OutExpo } }
+                                }
+
+                                MouseArea {
+                                    id: nightDrag
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    function applyX(mx) {
+                                        if (nightTrack.width <= 0) return;
+                                        var frac = Math.max(0.0, Math.min(1.0, mx / nightTrack.width));
+                                        var k = Math.round((6000 - frac * 3200) / 100) * 100;
+                                        hc.nightTemp = Math.max(2800, Math.min(6000, k));
+                                        nightApplyDebounce.restart();
+                                    }
+                                    onPressed: function(ev) { hc.dragging = true; applyX(ev.x); }
+                                    onPositionChanged: function(ev) { if (pressed) applyX(ev.x); }
+                                    onReleased: hc.dragging = false
+                                    onWheel: function(w) {
+                                        var delta = w.angleDelta.y > 0 ? -200 : 200;
+                                        hc.nightTemp = Math.max(2800, Math.min(6000, hc.nightTemp + delta));
+                                        nightApplyDebounce.restart();
                                     }
                                 }
                             }
