@@ -10,37 +10,81 @@ Item {
 
     property string themeId: "sumi-ink"
     property color panelBg: "#EE0B0B0E"
+    property color surfaceBg: "#09090c"
+    property color tonalBg: "#131318"
+    property color fgPrimary: "#f4f1ea"
+    property color fgMuted: "#7d7973"
     property color accentColor: "#dc2626"
     property color fgOnAccent: "#ffffff"
     property color borderColor: "#1AFFFFFF"
     property int panelRadius: 14
 
-    readonly property color uiAccent: cb.accentColor
-    readonly property color uiAccentFg: cb.fgOnAccent
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property int cardRadius: isSumi ? 6 : 22
+    readonly property int trayRadius: isSumi ? 4 : 14
+    readonly property int innerRadius: isSumi ? 3 : 10
+    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
+    readonly property color tonalHover: Qt.lighter(tonalBg, 1.18)
+    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property color dangerColor: "#e56b64"
+
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
 
     property bool open: false
     property string query: ""
+    property string activeFilter: "all" // all | images | pinned
     property int selectedIdx: 0
     property var allItems: []
+
+    readonly property var filterTabs: [
+        { id: "all",    label: "All" },
+        { id: "images", label: "Images" },
+        { id: "pinned", label: "Pinned" }
+    ]
+
+    readonly property int activeFilterIndex: {
+        if (activeFilter === "images") return 1;
+        if (activeFilter === "pinned") return 2;
+        return 0;
+    }
 
     readonly property var filteredItems: {
         var q = cb.query.trim().toLowerCase();
         var list = [];
         for (var i = 0; i < cb.allItems.length; i++) {
             var it = cb.allItems[i];
-            if (q === "" || it.preview.toLowerCase().indexOf(q) !== -1 || (it.isImage && "image".indexOf(q) !== -1)) {
+            if (cb.activeFilter === "images" && !it.isImage) continue;
+            if (cb.activeFilter === "pinned" && !it.pinned) continue;
+            if (q === "" || it.preview.toLowerCase().indexOf(q) !== -1 || (it.isImage && "image".indexOf(q) !== -1) || (it.colorHex !== "" && "color".indexOf(q) !== -1)) {
                 list.push(it);
             }
         }
         return list;
     }
 
+    readonly property var currentItem: (cb.filteredItems.length > 0 && cb.selectedIdx >= 0 && cb.selectedIdx < cb.filteredItems.length)
+        ? cb.filteredItems[cb.selectedIdx]
+        : null
+
     function toFileUrl(path) {
         if (!path || path === "" || path === "null") return "";
         return "file://" + path.replace(/%/g, "%25").replace(/#/g, "%23").replace(/\?/g, "%3F");
+    }
+
+    function detectColor(raw) {
+        var s = String(raw || "").trim();
+        if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s)) return s;
+        var m = s.match(/^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i);
+        if (m) {
+            var r = Math.min(255, parseInt(m[1], 10));
+            var g = Math.min(255, parseInt(m[2], 10));
+            var b = Math.min(255, parseInt(m[3], 10));
+            var hex = function(n) { var h = n.toString(16); return h.length < 2 ? "0" + h : h; };
+            return "#" + hex(r) + hex(g) + hex(b);
+        }
+        return "";
     }
 
     function formatRecorded(rec) {
@@ -71,6 +115,7 @@ Item {
                 var fp = (e.filePath && e.filePath !== "null") ? String(e.filePath) : "";
                 var val = String(e.value || "");
                 var oneLine = val.replace(/\s+/g, " ").trim();
+                var lineCount = val === "" ? 0 : val.split("\n").length;
                 var item = {
                     recorded: String(e.recorded || ""),
                     value: val,
@@ -78,6 +123,8 @@ Item {
                     filePath: fp,
                     imageUrl: fp !== "" ? cb.toFileUrl(fp) : "",
                     isImage: fp !== "",
+                    colorHex: fp === "" ? cb.detectColor(val) : "",
+                    lineCount: lineCount,
                     pinned: !!e.pinned,
                     age: cb.formatRecorded(String(e.recorded || ""))
                 };
@@ -97,12 +144,19 @@ Item {
         readProc.running = true;
     }
 
+    function cycleFilter(delta) {
+        var next = (cb.activeFilterIndex + delta + cb.filterTabs.length) % cb.filterTabs.length;
+        cb.activeFilter = cb.filterTabs[next].id;
+        cb.selectedIdx = 0;
+    }
+
     function toggle() {
         if (cb.open) {
             cb.open = false;
             return;
         }
         cb.query = "";
+        cb.activeFilter = "all";
         cb.selectedIdx = 0;
         cb.loadHistory();
         cb.open = true;
@@ -115,6 +169,7 @@ Item {
     function copyItem(item) {
         if (!item) return;
         cb.open = false;
+        copyProc.running = false;
         if (item.isImage) {
             var ext = item.filePath.toLowerCase();
             var mime = "image/png";
@@ -129,6 +184,7 @@ Item {
     }
 
     function mutateHistory(action, recorded) {
+        mutProc.running = false;
         mutProc.command = [
             "python3", "-c",
             "import json, os, sys; p = os.path.expanduser('~/.config/clipse/clipboard_history.json'); " +
@@ -162,7 +218,7 @@ Item {
         onExited: cb.loadHistory()
     }
 
-    // Raycast-style Clipboard Palette (LazyLoaded = 0 KB idle RAM)
+    // Studio Split-Pane Clipboard Palette (LazyLoaded = 0 KB idle RAM)
     LazyLoader {
         active: cb.open
 
@@ -204,7 +260,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: "#70040406"
+                    color: "#74040406"
 
                     MouseArea {
                         anchors.fill: parent
@@ -215,57 +271,70 @@ Item {
                 Rectangle {
                     id: paletteCard
                     anchors.centerIn: parent
-                    width: 684
-                    height: 560
-                    radius: cb.themeId === "sumi-ink" ? 4 : Math.min(cb.panelRadius + 6, 20)
-                    color: cb.panelBg
+                    width: Math.min(cbWin.width - 72, 864)
+                    height: 544
+                    radius: cb.cardRadius
+                    color: cb.surfaceBase
                     border.width: 1
-                    border.color: cb.borderColor
-                    scale: 0.95
+                    border.color: "#1AFFFFFF"
+                    scale: 0.96
 
-                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
+                    Behavior on scale { NumberAnimation { duration: 175; easing.type: Easing.OutExpo } }
+
+                    // 1px top catchlight
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: cb.cardRadius
+                        anchors.rightMargin: cb.cardRadius
+                        height: 1
+                        color: "#18FFFFFF"
+                        z: 2
+                    }
 
                     MouseArea { anchors.fill: parent }
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 18
-                        spacing: 14
+                        anchors.margins: 16
+                        spacing: 12
 
-                        // ── SEARCH BAR + CLEAR ──
+                        // ── TOP BAR: SEARCH + SEGMENTED FILTERS + CLEAR ──
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 44
-                                radius: 13
-                                color: "#12FFFFFF"
+                                Layout.preferredHeight: 40
+                                radius: cb.trayRadius
+                                color: cb.tonalBg
                                 border.width: 1
-                                border.color: searchInput.activeFocus ? cb.uiAccent : "#16FFFFFF"
+                                border.color: searchInput.activeFocus ? Qt.rgba(cb.accentColor.r, cb.accentColor.g, cb.accentColor.b, 0.65) : "transparent"
+                                Behavior on border.color { ColorAnimation { duration: 140 } }
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 14
-                                    anchors.rightMargin: 14
+                                    anchors.leftMargin: 13
+                                    anchors.rightMargin: 13
                                     spacing: 10
 
                                     Text {
                                         text: "󰍉"
-                                        color: "#71717a"
+                                        color: cb.fgMuted
                                         font.family: cb.iconFont
-                                        font.pixelSize: 16
+                                        font.pixelSize: 15
                                     }
 
                                     TextInput {
                                         id: searchInput
                                         Layout.fillWidth: true
-                                        color: "#f5f5f7"
-                                        selectionColor: cb.uiAccent
-                                        selectedTextColor: cb.uiAccentFg
+                                        color: cb.fgPrimary
+                                        selectionColor: cb.accentColor
+                                        selectedTextColor: cb.fgOnAccent
                                         font.family: cb.uiFont
-                                        font.pixelSize: 14
+                                        font.pixelSize: 13
                                         clip: true
                                         selectByMouse: true
                                         Component.onCompleted: text = cb.query
@@ -286,22 +355,28 @@ Item {
                                             if (cb.filteredItems.length > 0)
                                                 cb.selectedIdx = (cb.selectedIdx + cb.filteredItems.length - 1) % cb.filteredItems.length;
                                         }
+                                        Keys.onTabPressed: function(ev) {
+                                            cb.cycleFilter((ev.modifiers & Qt.ShiftModifier) ? -1 : 1);
+                                            ev.accepted = true;
+                                        }
+                                        Keys.onBacktabPressed: function(ev) {
+                                            cb.cycleFilter(-1);
+                                            ev.accepted = true;
+                                        }
                                         Keys.onReturnPressed: {
-                                            if (cb.filteredItems.length > 0)
-                                                cb.copyItem(cb.filteredItems[cb.selectedIdx]);
+                                            if (cb.currentItem) cb.copyItem(cb.currentItem);
                                         }
                                         Keys.onEnterPressed: {
-                                            if (cb.filteredItems.length > 0)
-                                                cb.copyItem(cb.filteredItems[cb.selectedIdx]);
+                                            if (cb.currentItem) cb.copyItem(cb.currentItem);
                                         }
                                         Keys.onPressed: function(ev) {
                                             if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_P) {
-                                                if (cb.filteredItems.length > 0)
-                                                    cb.mutateHistory("pin", cb.filteredItems[cb.selectedIdx].recorded);
+                                                if (cb.currentItem)
+                                                    cb.mutateHistory("pin", cb.currentItem.recorded);
                                                 ev.accepted = true;
                                             } else if (((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_D) || (ev.key === Qt.Key_Delete && searchInput.text === "")) {
-                                                if (cb.filteredItems.length > 0)
-                                                    cb.mutateHistory("del", cb.filteredItems[cb.selectedIdx].recorded);
+                                                if (cb.currentItem)
+                                                    cb.mutateHistory("del", cb.currentItem.recorded);
                                                 ev.accepted = true;
                                             }
                                         }
@@ -310,9 +385,66 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: searchInput.text === ""
                                             text: "Search clipboard…"
-                                            color: "#62626a"
+                                            color: cb.fgMuted
                                             font.family: cb.uiFont
-                                            font.pixelSize: 14
+                                            font.pixelSize: 13
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Segmented Filter Tray with Spring-Sliding Accent Pill
+                            Rectangle {
+                                id: segTray
+                                Layout.preferredWidth: 198
+                                Layout.preferredHeight: 40
+                                radius: cb.trayRadius
+                                color: cb.tonalBg
+
+                                Rectangle {
+                                    x: 4 + cb.activeFilterIndex * ((segTray.width - 8) / 3)
+                                    y: 4
+                                    width: Math.round((segTray.width - 8) / 3)
+                                    height: segTray.height - 8
+                                    radius: cb.innerRadius
+                                    color: cb.accentColor
+                                    Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 4
+                                    spacing: 0
+
+                                    Repeater {
+                                        model: cb.filterTabs
+                                        delegate: Item {
+                                            required property var modelData
+                                            required property int index
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            readonly property bool isAct: cb.activeFilter === modelData.id
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: modelData.label
+                                                color: parent.isAct ? cb.fgOnAccent : (fMa.containsMouse ? cb.fgPrimary : cb.fgMuted)
+                                                font.family: cb.uiFont
+                                                font.pixelSize: 11
+                                                font.weight: parent.isAct ? Font.DemiBold : Font.Medium
+                                                Behavior on color { ColorAnimation { duration: 120 } }
+                                            }
+
+                                            MouseArea {
+                                                id: fMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    cb.activeFilter = modelData.id;
+                                                    cb.selectedIdx = 0;
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -322,15 +454,16 @@ Item {
                             Rectangle {
                                 visible: cb.allItems.length > 0
                                 Layout.preferredWidth: clearLbl.implicitWidth + 22
-                                Layout.preferredHeight: 44
-                                radius: 13
-                                color: clearMa.containsMouse ? "#1EFFFFFF" : "#0DFFFFFF"
+                                Layout.preferredHeight: 40
+                                radius: cb.trayRadius
+                                color: clearMa.containsMouse ? cb.tonalHover : cb.tonalBg
+                                Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
                                     id: clearLbl
                                     anchors.centerIn: parent
                                     text: "Clear"
-                                    color: clearMa.containsMouse ? "#f5f5f7" : "#8a8a93"
+                                    color: clearMa.containsMouse ? cb.fgPrimary : cb.fgMuted
                                     font.family: cb.uiFont
                                     font.pixelSize: 12
                                     font.weight: Font.Medium
@@ -365,170 +498,334 @@ Item {
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: cb.query !== "" ? "No matches" : "Clipboard is empty"
-                                    color: "#71717a"
+                                    text: cb.query !== "" ? "No matches" : (cb.activeFilter === "images" ? "No images" : (cb.activeFilter === "pinned" ? "No pinned items" : "Clipboard is empty"))
+                                    color: cb.fgMuted
                                     font.family: cb.uiFont
                                     font.pixelSize: 12
                                 }
                             }
                         }
 
-                        // ── CLIPBOARD LIST ──
-                        ListView {
-                            id: clipList
+                        // ── SPLIT BODY: LIST + LIVE PREVIEW PANE ──
+                        RowLayout {
                             visible: cb.filteredItems.length > 0
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            model: cb.filteredItems
-                            currentIndex: cb.selectedIdx
-                            spacing: 6
-                            clip: true
-                            boundsBehavior: Flickable.StopAtBounds
+                            spacing: 14
 
-                            SlimScrollBar { target: clipList }
+                            // Left: Scrollable Item List
+                            ListView {
+                                id: clipList
+                                Layout.preferredWidth: 446
+                                Layout.fillHeight: true
+                                model: cb.filteredItems
+                                currentIndex: cb.selectedIdx
+                                spacing: 6
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
 
-                            delegate: Rectangle {
-                                id: clipRow
-                                width: clipList.width - (clipList.contentHeight > clipList.height + 1 ? 10 : 0)
-                                height: modelData.isImage ? 76 : 62
-                                radius: 13
+                                SlimScrollBar { target: clipList }
 
-                                readonly property bool isSel: index === cb.selectedIdx || rowHover.containsMouse
+                                delegate: Rectangle {
+                                    id: clipRow
+                                    required property var modelData
+                                    required property int index
+                                    width: clipList.width - (clipList.contentHeight > clipList.height + 1 ? 10 : 0)
+                                    height: modelData.isImage ? 68 : 56
+                                    radius: cb.trayRadius
 
-                                color: isSel ? "#18FFFFFF" : "#08FFFFFF"
-                                border.width: 1
-                                border.color: isSel ? "#28FFFFFF" : "transparent"
+                                    readonly property bool isSel: index === cb.selectedIdx
+                                    readonly property bool isHov: rowHover.containsMouse
 
-                                Behavior on color { ColorAnimation { duration: 110 } }
-                                Behavior on border.color { ColorAnimation { duration: 110 } }
+                                    color: isSel ? cb.accentSoft : (isHov ? cb.tonalHover : cb.tonalBg)
+                                    border.width: 1
+                                    border.color: isSel ? Qt.rgba(cb.accentColor.r, cb.accentColor.g, cb.accentColor.b, 0.50) : "transparent"
 
-                                MouseArea {
-                                    id: rowHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onEntered: cb.selectedIdx = index
-                                    onClicked: cb.copyItem(modelData)
+                                    Behavior on color { ColorAnimation { duration: 110 } }
+                                    Behavior on border.color { ColorAnimation { duration: 110 } }
+
+                                    MouseArea {
+                                        id: rowHover
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onEntered: cb.selectedIdx = clipRow.index
+                                        onClicked: cb.copyItem(clipRow.modelData)
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        spacing: 11
+
+                                        // Image thumbnail
+                                        ClippingRectangle {
+                                            visible: clipRow.modelData.isImage
+                                            Layout.preferredWidth: 68
+                                            Layout.preferredHeight: 48
+                                            radius: cb.innerRadius
+                                            color: cb.surfaceBase
+
+                                            Image {
+                                                anchors.fill: parent
+                                                source: clipRow.modelData.imageUrl
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                                cache: false
+                                                smooth: true
+                                                sourceSize.width: 136
+                                                sourceSize.height: 96
+                                            }
+                                        }
+
+                                        // Color swatch or text/pin squircle
+                                        Rectangle {
+                                            visible: !clipRow.modelData.isImage
+                                            Layout.preferredWidth: 34
+                                            Layout.preferredHeight: 34
+                                            radius: cb.innerRadius
+                                            color: clipRow.modelData.colorHex !== ""
+                                                ? clipRow.modelData.colorHex
+                                                : (clipRow.modelData.pinned ? cb.accentColor : cb.surfaceBase)
+                                            border.width: clipRow.modelData.colorHex !== "" ? 1 : 0
+                                            border.color: "#38FFFFFF"
+
+                                            Text {
+                                                visible: clipRow.modelData.colorHex === ""
+                                                anchors.centerIn: parent
+                                                text: clipRow.modelData.pinned ? "󰐃" : "󰅍"
+                                                color: clipRow.modelData.pinned ? cb.fgOnAccent : cb.fgMuted
+                                                font.family: cb.iconFont
+                                                font.pixelSize: 13
+                                            }
+                                        }
+
+                                        // Preview line + metadata
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 2
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: clipRow.modelData.preview
+                                                color: clipRow.isSel ? cb.fgPrimary : Qt.rgba(cb.fgPrimary.r, cb.fgPrimary.g, cb.fgPrimary.b, 0.84)
+                                                font.family: clipRow.modelData.colorHex !== "" ? cb.monoFont : cb.uiFont
+                                                font.pixelSize: 13
+                                                font.weight: clipRow.isSel ? Font.Medium : Font.Normal
+                                                elide: Text.ElideRight
+                                                maximumLineCount: 1
+                                            }
+
+                                            Text {
+                                                text: (clipRow.modelData.isImage
+                                                    ? "Image"
+                                                    : (clipRow.modelData.colorHex !== "" ? "Color" : (clipRow.modelData.value.length + " chars")))
+                                                    + (clipRow.modelData.age !== "" ? (" · " + clipRow.modelData.age) : "")
+                                                color: cb.fgMuted
+                                                font.family: cb.uiFont
+                                                font.pixelSize: 11
+                                            }
+                                        }
+
+                                        // Pin toggle
+                                        Rectangle {
+                                            Layout.preferredWidth: 28
+                                            Layout.preferredHeight: 28
+                                            radius: cb.innerRadius
+                                            opacity: (clipRow.isSel || clipRow.isHov || pinMa.containsMouse || clipRow.modelData.pinned) ? 1.0 : 0.25
+                                            color: pinMa.containsMouse ? cb.tonalHover : "transparent"
+                                            Behavior on opacity { NumberAnimation { duration: 110 } }
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰐃"
+                                                color: clipRow.modelData.pinned ? cb.accentColor : (pinMa.containsMouse ? cb.fgPrimary : cb.fgMuted)
+                                                font.family: cb.iconFont
+                                                font.pixelSize: 12
+                                            }
+
+                                            MouseArea {
+                                                id: pinMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: cb.mutateHistory("pin", clipRow.modelData.recorded)
+                                            }
+                                        }
+
+                                        // Delete button
+                                        Rectangle {
+                                            Layout.preferredWidth: 28
+                                            Layout.preferredHeight: 28
+                                            radius: cb.innerRadius
+                                            opacity: (clipRow.isSel || clipRow.isHov || delMa.containsMouse) ? 1.0 : 0.25
+                                            color: delMa.containsMouse ? "#2AE56B64" : "transparent"
+                                            Behavior on opacity { NumberAnimation { duration: 110 } }
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰆴"
+                                                color: delMa.containsMouse ? cb.dangerColor : cb.fgMuted
+                                                font.family: cb.iconFont
+                                                font.pixelSize: 12
+                                            }
+
+                                            MouseArea {
+                                                id: delMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: cb.mutateHistory("del", clipRow.modelData.recorded)
+                                            }
+                                        }
+                                    }
                                 }
+                            }
 
-                                RowLayout {
+                            // Vertical hairline divider
+                            Rectangle {
+                                Layout.preferredWidth: 1
+                                Layout.fillHeight: true
+                                Layout.topMargin: 6
+                                Layout.bottomMargin: 6
+                                color: "#14FFFFFF"
+                            }
+
+                            // Right: Live Preview Pane
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                radius: cb.trayRadius
+                                color: cb.tonalBg
+
+                                ColumnLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 14
-                                    anchors.rightMargin: 12
-                                    spacing: 13
+                                    anchors.margins: 14
+                                    spacing: 12
+                                    visible: cb.currentItem !== null
 
-                                    // Image thumbnail (cache: false frees RAM immediately on close)
+                                    // 1. Image Preview
                                     ClippingRectangle {
-                                        visible: modelData.isImage
-                                        Layout.preferredWidth: 80
-                                        Layout.preferredHeight: 56
-                                        radius: 9
-                                        color: "#18181d"
+                                        visible: cb.currentItem !== null && cb.currentItem.isImage
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        radius: cb.innerRadius
+                                        color: cb.surfaceBase
 
                                         Image {
                                             anchors.fill: parent
-                                            source: modelData.imageUrl
-                                            fillMode: Image.PreserveAspectCrop
+                                            anchors.margins: 8
+                                            source: (cb.currentItem && cb.currentItem.isImage) ? cb.currentItem.imageUrl : ""
+                                            fillMode: Image.PreserveAspectFit
                                             asynchronous: true
                                             cache: false
                                             smooth: true
-                                            sourceSize.width: 160
-                                            sourceSize.height: 112
+                                            sourceSize.width: 560
+                                            sourceSize.height: 560
                                         }
                                     }
 
-                                    // Pin indicator dot / text badge
-                                    Rectangle {
-                                        visible: !modelData.isImage
-                                        Layout.preferredWidth: 34
-                                        Layout.preferredHeight: 34
-                                        radius: 10
-                                        color: modelData.pinned ? cb.uiAccent : "#12FFFFFF"
+                                    // 2. Color Swatch Preview
+                                    ColumnLayout {
+                                        visible: cb.currentItem !== null && !cb.currentItem.isImage && cb.currentItem.colorHex !== ""
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        spacing: 14
+
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 164
+                                            radius: cb.innerRadius
+                                            color: (cb.currentItem && cb.currentItem.colorHex !== "") ? cb.currentItem.colorHex : "transparent"
+                                            border.width: 1
+                                            border.color: "#28FFFFFF"
+                                        }
 
                                         Text {
-                                            anchors.centerIn: parent
-                                            text: modelData.pinned ? "󰐃" : "󰅍"
-                                            color: modelData.pinned ? cb.uiAccentFg : "#8a8a93"
-                                            font.family: cb.iconFont
-                                            font.pixelSize: 14
+                                            text: cb.currentItem ? cb.currentItem.value.trim() : ""
+                                            color: cb.fgPrimary
+                                            font.family: cb.monoFont
+                                            font.pixelSize: 22
+                                            font.bold: true
+                                        }
+
+                                        Item { Layout.fillHeight: true }
+                                    }
+
+                                    // 3. Full Multi-Line Text Preview
+                                    Flickable {
+                                        id: textPreviewFlick
+                                        visible: cb.currentItem !== null && !cb.currentItem.isImage && cb.currentItem.colorHex === ""
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        contentWidth: width
+                                        contentHeight: previewBodyText.implicitHeight
+                                        clip: true
+                                        boundsBehavior: Flickable.StopAtBounds
+
+                                        Text {
+                                            id: previewBodyText
+                                            width: textPreviewFlick.width
+                                            text: cb.currentItem ? cb.currentItem.value : ""
+                                            color: cb.fgPrimary
+                                            font.family: cb.monoFont
+                                            font.pixelSize: 12
+                                            wrapMode: Text.WrapAnywhere
+                                            lineHeight: 1.4
                                         }
                                     }
 
-                                    // Preview text
-                                    ColumnLayout {
+                                    // Quiet metadata + primary copy trigger
+                                    Rectangle {
                                         Layout.fillWidth: true
-                                        spacing: 3
+                                        Layout.preferredHeight: 1
+                                        color: "#12FFFFFF"
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 10
 
                                         Text {
                                             Layout.fillWidth: true
-                                            text: modelData.preview
-                                            color: clipRow.isSel ? "#f5f5f7" : "#d4d4d8"
-                                            font.family: cb.uiFont
-                                            font.pixelSize: 14
-                                            font.weight: clipRow.isSel ? Font.Medium : Font.Normal
-                                            elide: Text.ElideRight
-                                            maximumLineCount: 1
-                                        }
-
-                                        Text {
-                                            text: (modelData.isImage ? "Image" : (modelData.value.length + " chars")) + (modelData.age !== "" ? (" · " + modelData.age) : "")
-                                            color: "#6b6b73"
+                                            text: {
+                                                if (!cb.currentItem) return "";
+                                                if (cb.currentItem.isImage) return cb.currentItem.preview;
+                                                return cb.currentItem.lineCount + (cb.currentItem.lineCount === 1 ? " line · " : " lines · ")
+                                                    + cb.currentItem.value.length + " chars"
+                                                    + (cb.currentItem.age !== "" ? (" · " + cb.currentItem.age) : "");
+                                            }
+                                            color: cb.fgMuted
                                             font.family: cb.uiFont
                                             font.pixelSize: 11
-                                        }
-                                    }
-
-                                    // Pin toggle button (always mounted so hover never flickers)
-                                    Rectangle {
-                                        Layout.preferredWidth: 30
-                                        Layout.preferredHeight: 30
-                                        radius: 15
-                                        opacity: (clipRow.isSel || pinMa.containsMouse || modelData.pinned) ? 1.0 : 0.25
-                                        color: pinMa.containsMouse ? "#24FFFFFF" : "transparent"
-
-                                        Behavior on opacity { NumberAnimation { duration: 110 } }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰐃"
-                                            color: modelData.pinned ? cb.uiAccent : (pinMa.containsMouse ? "#f5f5f7" : "#8a8a93")
-                                            font.family: cb.iconFont
-                                            font.pixelSize: 13
+                                            elide: Text.ElideRight
                                         }
 
-                                        MouseArea {
-                                            id: pinMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: cb.mutateHistory("pin", modelData.recorded)
-                                        }
-                                    }
+                                        Rectangle {
+                                            Layout.preferredWidth: copyCta.implicitWidth + 20
+                                            Layout.preferredHeight: 28
+                                            radius: cb.innerRadius
+                                            color: copyBtnMa.containsMouse ? cb.accentColor : cb.accentSoft
+                                            Behavior on color { ColorAnimation { duration: 120 } }
 
-                                    // Delete button (always mounted so hover never flickers)
-                                    Rectangle {
-                                        Layout.preferredWidth: 30
-                                        Layout.preferredHeight: 30
-                                        radius: 15
-                                        opacity: (clipRow.isSel || delMa.containsMouse) ? 1.0 : 0.25
-                                        color: delMa.containsMouse ? "#30ef4444" : "transparent"
+                                            Text {
+                                                id: copyCta
+                                                anchors.centerIn: parent
+                                                text: "Copy"
+                                                color: copyBtnMa.containsMouse ? cb.fgOnAccent : cb.accentColor
+                                                font.family: cb.uiFont
+                                                font.pixelSize: 11
+                                                font.weight: Font.DemiBold
+                                            }
 
-                                        Behavior on opacity { NumberAnimation { duration: 110 } }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰆴"
-                                            color: delMa.containsMouse ? "#f87171" : "#8a8a93"
-                                            font.family: cb.iconFont
-                                            font.pixelSize: 13
-                                        }
-
-                                        MouseArea {
-                                            id: delMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: cb.mutateHistory("del", modelData.recorded)
+                                            MouseArea {
+                                                id: copyBtnMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: cb.copyItem(cb.currentItem)
+                                            }
                                         }
                                     }
                                 }

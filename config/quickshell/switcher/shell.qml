@@ -1372,6 +1372,10 @@ ShellRoot {
         id: clipboardPanel
         themeId: root.activeThemeId
         panelBg: root.themeBg
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         borderColor: root.themeBorder
