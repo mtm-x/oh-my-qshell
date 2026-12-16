@@ -1586,12 +1586,16 @@ ShellRoot {
         onOpenStylePicker: root.openThemePicker(4)
     }
 
-    // Redesigned Kinetic Volume / Brightness / Mic OSD (LazyLoaded = 0 KB idle RAM)
+    // Theme-Pigmented Tactile Volume / Brightness / Mic OSD (LazyLoaded = 0 KB idle RAM)
     OsdOverlay {
         id: osdOverlay
+        themeId: root.activeThemeId
         accentColor: root.themeAccent
-        bgColor: root.themeBg
-        borderColor: root.themeBorder
+        fgOnAccent: root.themeFgOnAccent
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
     }
 
     IpcHandler {

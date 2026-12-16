@@ -1,14 +1,19 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 
 Item {
     id: osd
 
-    property color accentColor: "#f4f1ea"
-    property color bgColor: "#E80A0A0D"
-    property color borderColor: "#22FFFFFF"
+    property string themeId: "sumi-ink"
+    property color accentColor: "#dc2626"
+    property color fgOnAccent: "#ffffff"
+    property color surfaceBg: "#09090c"
+    property color tonalBg: "#131318"
+    property color fgPrimary: "#f4f1ea"
+    property color fgMuted: "#7d7973"
 
     property bool mounted: false
     property bool closing: false
@@ -17,6 +22,17 @@ Item {
     property bool muted: false
     property string label: ""
     property int pulseSeq: 0
+
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property int cardRadius: isSumi ? 6 : 22
+    readonly property int squircleRadius: isSumi ? 4 : 12
+    readonly property int trackRadius: isSumi ? 3 : 5
+
+    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
+    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property color dangerColor: "#e56b64"
+    readonly property color dangerSoft: "#24E56B64"
+    readonly property color cardBorder: "#1AFFFFFF"
 
     function display(k, val, isMuted, lbl) {
         osd.kind = k || "volume";
@@ -70,7 +86,7 @@ Item {
                 bottom: 54
             }
 
-            implicitWidth: 336
+            implicitWidth: 332
             implicitHeight: 82
 
             Item {
@@ -78,22 +94,20 @@ Item {
 
                 Rectangle {
                     id: osdCard
+                    readonly property bool isMic: osd.kind === "mic"
+                    readonly property color iconColor: osd.muted ? osd.dangerColor : osd.accentColor
+
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: osd.closing ? 14 : 0
-                    width: osd.label !== "" ? 320 : 300
-                    height: osd.label !== "" ? 66 : 54
-                    radius: osd.label !== "" ? 22 : 27
-                    color: osd.bgColor
+                    anchors.verticalCenterOffset: osd.closing ? 12 : 0
+                    width: isMic ? 268 : 308
+                    height: 58
+                    radius: osd.cardRadius
+                    color: osd.surfaceBase
                     border.width: 1
-                    border.color: osd.muted ? "#55ef4444" : osd.borderColor
+                    border.color: osd.muted ? "#3DE56B64" : osd.cardBorder
                     opacity: 0
-                    scale: 0.92
-
-                    readonly property color meterColor: {
-                        if (osd.muted) return "#ef4444";
-                        return osd.accentColor;
-                    }
+                    scale: 0.94
 
                     Component.onCompleted: {
                         opacity = 1;
@@ -103,15 +117,26 @@ Item {
                     states: State {
                         name: "closing"
                         when: osd.closing
-                        PropertyChanges { target: osdCard; opacity: 0; scale: 0.94 }
+                        PropertyChanges { target: osdCard; opacity: 0; scale: 0.95 }
                     }
 
-                    Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
+                    Behavior on opacity { NumberAnimation { duration: 165; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
                     Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
                     Behavior on border.color { ColorAnimation { duration: 140 } }
 
-                    // Subtle kinetic bump on every step
+                    // 1px top catchlight
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: osd.cardRadius
+                        anchors.rightMargin: osd.cardRadius
+                        height: 1
+                        color: "#18FFFFFF"
+                    }
+
                     Connections {
                         target: osd
                         function onPulseSeqChanged() {
@@ -121,16 +146,18 @@ Item {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 16
-                        anchors.rightMargin: 16
-                        spacing: 14
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 14
+                        anchors.topMargin: 10
+                        anchors.bottomMargin: 10
+                        spacing: 12
 
-                        // Kinetic Icon Badge
+                        // Concentric Icon Squircle (matches BarHoverCard)
                         Rectangle {
-                            Layout.preferredWidth: 36
-                            Layout.preferredHeight: 36
-                            radius: 18
-                            color: osd.muted ? "#24ef4444" : "#14FFFFFF"
+                            Layout.preferredWidth: 38
+                            Layout.preferredHeight: 38
+                            radius: osd.squircleRadius
+                            color: osd.muted ? osd.dangerSoft : osd.accentSoft
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             Text {
@@ -148,106 +175,129 @@ Item {
                                     if (osd.value < 70) return "󰖀";
                                     return "󰕾";
                                 }
-                                color: osdCard.meterColor
+                                color: osdCard.iconColor
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 18
+                                font.pixelSize: 16
                                 rotation: osd.kind === "brightness" ? (osd.value * 1.8) : 0
 
-                                Behavior on rotation {
-                                    NumberAnimation { duration: 220; easing.type: Easing.OutExpo }
-                                }
+                                Behavior on rotation { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
                                 Behavior on color { ColorAnimation { duration: 140 } }
 
                                 SequentialAnimation {
                                     id: iconPulse
-                                    NumberAnimation { target: osdIcon; property: "scale"; to: 1.18; duration: 70; easing.type: Easing.OutQuad }
-                                    NumberAnimation { target: osdIcon; property: "scale"; to: 1.0; duration: 160; easing.type: Easing.OutBack }
+                                    NumberAnimation { target: osdIcon; property: "scale"; to: 1.15; duration: 65; easing.type: Easing.OutQuad }
+                                    NumberAnimation { target: osdIcon; property: "scale"; to: 1.0; duration: 150; easing.type: Easing.OutBack }
                                 }
                             }
                         }
 
-                        // Segmented Wave Meter + Optional Device Label
-                        ColumnLayout {
+                        // 1. Binary Mic Toggle (Direct State + Tactile M3 Pill Switch)
+                        RowLayout {
+                            visible: osdCard.isMic
                             Layout.fillWidth: true
-                            spacing: osd.label !== "" ? 5 : 0
+                            spacing: 12
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: osd.muted ? "Mic off" : "Mic on"
+                                    color: osd.fgPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    visible: osd.label !== ""
+                                    text: osd.label
+                                    color: osd.muted ? osd.dangerColor : osd.fgMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                }
+                            }
+
+                            // Tactile M3-style pill switch (matches BarHoverCard)
+                            Rectangle {
+                                Layout.preferredWidth: 44
+                                Layout.preferredHeight: 24
+                                radius: osd.isSumi ? 4 : 12
+                                color: osd.muted ? osd.tonalBg : osd.accentColor
+                                border.width: osd.muted ? 1 : 0
+                                border.color: "#18FFFFFF"
+                                Behavior on color { ColorAnimation { duration: 160 } }
+
+                                Rectangle {
+                                    y: 3
+                                    width: 18
+                                    height: 18
+                                    radius: osd.isSumi ? 3 : 9
+                                    x: osd.muted ? 3 : (parent.width - width - 3)
+                                    color: osd.muted ? osd.fgMuted : osd.fgOnAccent
+                                    Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                }
+                            }
+                        }
+
+                        // 2. Volume / Brightness Tactile Capsule Meter (Exact 0–100%, Zero Stepped Bars)
+                        ColumnLayout {
+                            visible: !osdCard.isMic
+                            Layout.fillWidth: true
+                            spacing: 7
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                visible: osd.label !== ""
                                 spacing: 8
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: osd.label
-                                    color: "#9a9aa4"
+                                    text: osd.label !== "" ? osd.label : (osd.kind === "brightness" ? "Brightness" : "Volume")
+                                    color: osd.fgMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: Font.Medium
                                     elide: Text.ElideRight
                                 }
 
                                 Text {
-                                    text: osd.muted ? "MUTE" : (osd.value + "%")
-                                    color: osd.muted ? "#ef4444" : "#f5f5f7"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
-                                    font.bold: true
+                                    text: osd.muted ? "Muted" : (osd.value + "%")
+                                    color: osd.muted ? osd.dangerColor : osd.fgPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    font.weight: Font.Bold
+                                    font.features: ({ "tnum": 1 })
+                                    Behavior on color { ColorAnimation { duration: 140 } }
                                 }
                             }
 
-                            RowLayout {
+                            ClippingRectangle {
+                                id: meterTrack
                                 Layout.fillWidth: true
-                                spacing: 10
+                                Layout.preferredHeight: 10
+                                radius: osd.trackRadius
+                                color: osd.tonalBg
 
-                                // 20-Segment Kinetic Wave Meter
-                                Row {
-                                    Layout.fillWidth: true
-                                    height: 20
-                                    spacing: osd.label !== "" ? 6 : 5
+                                readonly property real frac: Math.max(0.0, Math.min(1.0, osd.value / 100.0))
 
-                                    Repeater {
-                                        model: 20
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    width: meterTrack.frac <= 0.005 ? 0 : Math.max(parent.height, Math.round(meterTrack.width * meterTrack.frac))
+                                    radius: osd.trackRadius
+                                    color: osd.muted ? "#4AFFFFFF" : osd.accentColor
+                                    opacity: osd.muted ? 0.35 : 1.0
 
-                                        delegate: Item {
-                                            readonly property int segThresh: (index + 1) * 5
-                                            readonly property bool filled: !osd.muted && osd.value >= segThresh
-                                            readonly property bool isLead: filled && (osd.value < segThresh + 5)
-                                            readonly property bool isNear: filled && (osd.value < segThresh + 10) && !isLead
-
-                                            width: 5
-                                            height: 20
-
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: parent.isLead ? 5 : 4
-                                                height: parent.isLead ? 19 : (parent.isNear ? 16 : (parent.filled ? 13 : 7))
-                                                radius: 2
-                                                color: parent.filled ? osdCard.meterColor : "#22FFFFFF"
-                                                opacity: parent.filled ? (parent.isLead ? 1.0 : 0.86) : 0.55
-
-                                                Behavior on height {
-                                                    NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
-                                                }
-                                                Behavior on color {
-                                                    ColorAnimation { duration: 110 }
-                                                }
-                                                Behavior on opacity {
-                                                    NumberAnimation { duration: 110 }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    visible: osd.label === ""
-                                    Layout.minimumWidth: 38
-                                    horizontalAlignment: Text.AlignRight
-                                    text: osd.muted ? "MUTE" : (osd.value + "%")
-                                    color: osd.muted ? "#ef4444" : "#f5f5f7"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
-                                    font.bold: true
+                                    Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Behavior on opacity { NumberAnimation { duration: 140 } }
                                 }
                             }
                         }
