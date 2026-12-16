@@ -1651,8 +1651,13 @@ ShellRoot {
     // Unified Notification Center & Toasts across ALL themes
     NotifyCenter {
         id: notifyCenter
+        themeId: root.activeThemeId
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
         panelRadius: root.themeRadius + 2
         topMargin: root.themeOsdTop
     }
