@@ -1605,6 +1605,29 @@ ShellRoot {
         onOpenStylePicker: root.openThemePicker(4)
     }
 
+    IpcHandler {
+        target: "capture"
+
+        function toggle(): void {
+            captureHud.toggle();
+        }
+
+        function close(): void {
+            captureHud.close();
+        }
+    }
+
+    CaptureHud {
+        id: captureHud
+        themeId: root.activeThemeId
+        accentColor: root.themeAccent
+        fgOnAccent: root.themeFgOnAccent
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
+    }
+
     // Theme-Pigmented Tactile Volume / Brightness / Mic OSD (LazyLoaded = 0 KB idle RAM)
     OsdOverlay {
         id: osdOverlay
