@@ -12,10 +12,24 @@ Item {
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
     property color fgOnAccent: "#ffffff"
+    property color surfaceBg: "#09090c"
+    property color tonalBg: "#131318"
+    property color fgPrimary: "#f4f1ea"
+    property color fgMuted: "#7d7973"
     property color bgColor: "#E807070A"
     property color cardBg: "#FF131318"
     property color borderColor: "#22FFFFFF"
     property int panelRadius: 14
+
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property int cardRadius: isSumi ? 6 : 22
+    readonly property int trayRadius: isSumi ? 4 : 14
+    readonly property int innerRadius: isSumi ? 3 : 10
+    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
+    readonly property color tonalHover: Qt.lighter(tonalBg, 1.18)
+    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property color dangerColor: "#e56b64"
+    readonly property color dangerSoft: "#26E56B64"
 
     property bool open: false
     property int focusedIdx: 0
@@ -261,10 +275,10 @@ Item {
                     anchors.centerIn: parent
                     width: btnRow.implicitWidth + 24
                     height: 82
-                    radius: 41
-                    color: pm.bgColor
+                    radius: pm.isSumi ? 6 : 41
+                    color: pm.surfaceBase
                     border.width: 1
-                    border.color: pm.borderColor
+                    border.color: "#1AFFFFFF"
                     scale: 0.92
 
                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
@@ -290,10 +304,10 @@ Item {
 
                                 width: active ? 148 : 58
                                 height: 58
-                                radius: 29
-                                color: active ? fillCol : "#12FFFFFF"
+                                radius: pm.isSumi ? 4 : 29
+                                color: active ? fillCol : pm.tonalBg
                                 border.width: 1
-                                border.color: active ? edgeCol : "#14FFFFFF"
+                                border.color: active ? edgeCol : "transparent"
                                 clip: true
 
                                 Behavior on width { NumberAnimation { duration: 210; easing.type: Easing.OutExpo } }
@@ -343,11 +357,17 @@ Item {
                     anchors.centerIn: parent
                     width: 552
                     height: 332
-                    radius: 22
-                    color: pm.bgColor
+                    radius: pm.cardRadius
+                    color: pm.surfaceBase
                     border.width: 1
-                    border.color: pm.borderColor
+                    border.color: "#1AFFFFFF"
                     scale: 0.93
+
+                    Rectangle {
+                        anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                        anchors.leftMargin: pm.cardRadius; anchors.rightMargin: pm.cardRadius
+                        height: 1; color: "#18FFFFFF"
+                    }
 
                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
 
@@ -373,10 +393,10 @@ Item {
 
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                radius: 16
-                                color: active ? fillCol : "#0FFFFFFF"
+                                radius: pm.trayRadius
+                                color: active ? fillCol : pm.tonalBg
                                 border.width: 1
-                                border.color: active ? edgeCol : "#14FFFFFF"
+                                border.color: active ? edgeCol : "transparent"
                                 scale: active ? 1.02 : 1.0
 
                                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
@@ -438,10 +458,10 @@ Item {
                     anchors.rightMargin: -280
                     width: 248
                     height: railCol.implicitHeight + 28
-                    radius: 20
-                    color: pm.bgColor
+                    radius: pm.cardRadius
+                    color: pm.surfaceBase
                     border.width: 1
-                    border.color: pm.borderColor
+                    border.color: "#1AFFFFFF"
 
                     Behavior on anchors.rightMargin {
                         NumberAnimation { duration: 220; easing.type: Easing.OutExpo }
@@ -468,8 +488,8 @@ Item {
 
                                 width: parent.width
                                 height: 50
-                                radius: 13
-                                color: active ? fillCol : "#0BFFFFFF"
+                                radius: pm.trayRadius
+                                color: active ? fillCol : pm.tonalBg
                                 border.width: 1
                                 border.color: active ? edgeCol : "transparent"
 
@@ -635,10 +655,16 @@ Item {
                     anchors.centerIn: parent
                     width: 560
                     height: 332
-                    radius: Math.max(pm.panelRadius, 14)
-                    color: pm.bgColor
+                    radius: pm.cardRadius
+                    color: pm.surfaceBase
                     border.width: 1
-                    border.color: pm.borderColor
+                    border.color: "#1AFFFFFF"
+
+                    Rectangle {
+                        anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                        anchors.leftMargin: pm.cardRadius; anchors.rightMargin: pm.cardRadius
+                        height: 1; color: "#18FFFFFF"
+                    }
 
                     MouseArea { anchors.fill: parent }
 
@@ -723,10 +749,10 @@ Item {
 
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
-                                    radius: Math.max(pm.panelRadius - 4, 8)
-                                    color: active ? fillCol : "#0FFFFFFF"
+                                    radius: pm.innerRadius
+                                    color: active ? fillCol : pm.tonalBg
                                     border.width: 1
-                                    border.color: active ? edgeCol : "#12FFFFFF"
+                                    border.color: active ? edgeCol : "transparent"
                                     Behavior on color { ColorAnimation { duration: 130 } }
 
                                     RowLayout {
@@ -891,10 +917,10 @@ Item {
                     anchors.centerIn: parent
                     width: 416
                     height: palCol.implicitHeight + 28
-                    radius: Math.max(pm.panelRadius, 16)
-                    color: pm.bgColor
+                    radius: pm.cardRadius
+                    color: pm.surfaceBase
                     border.width: 1
-                    border.color: pm.borderColor
+                    border.color: "#1AFFFFFF"
                     scale: 0.94
 
                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
