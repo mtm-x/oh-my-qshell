@@ -20,9 +20,6 @@ Item {
     property bool open: false
     property int focusedIdx: 0
 
-    // Power style selector state (LazyLoaded = 0 KB idle RAM)
-    property bool pickerOpen: false
-    property int pickerIndex: 1
     property string activeStyle: "capsule"
 
     readonly property var styleCatalog: [
@@ -32,7 +29,8 @@ Item {
         { id: "rail",    num: "04", name: "Rail" },
         { id: "radial",  num: "05", name: "Radial" },
         { id: "split",   num: "06", name: "Split" },
-        { id: "strip",   num: "07", name: "Strip" }
+        { id: "strip",   num: "07", name: "Strip" },
+        { id: "palette", num: "08", name: "Palette" }
     ]
 
     function themeKanji() {
@@ -54,12 +52,12 @@ Item {
     }
 
     readonly property var actions: [
-        { id: "lock",      label: "Lock",      keyLabel: "L", icon: "󰌾", key: Qt.Key_L, danger: false, cmd: "pidof hyprlock || hyprlock" },
-        { id: "suspend",   label: "Sleep",     keyLabel: "S", icon: "󰤄", key: Qt.Key_S, danger: false, cmd: "systemctl suspend" },
-        { id: "logout",    label: "Logout",    keyLabel: "E", icon: "󰍃", key: Qt.Key_E, danger: false, cmd: "systemctl --user is-enabled --quiet session-shutdown-guard.service && timeout 4 python3 \"$HOME/.config/personal_scripts/session-manager.py\" save --kind shutdown >/dev/null 2>&1; hyprctl eval 'hl.dispatch(hl.dsp.exit())'" },
-        { id: "hibernate", label: "Hibernate", keyLabel: "H", icon: "󰒲", key: Qt.Key_H, danger: false, cmd: "systemctl hibernate" },
-        { id: "reboot",    label: "Reboot",    keyLabel: "R", icon: "󰜉", key: Qt.Key_R, danger: false, cmd: "systemctl --user is-enabled --quiet session-shutdown-guard.service && timeout 4 python3 \"$HOME/.config/personal_scripts/session-manager.py\" save --kind shutdown >/dev/null 2>&1; systemctl reboot" },
-        { id: "shutdown",  label: "Power",     keyLabel: "P", icon: "󰐥", key: Qt.Key_P, danger: true,  cmd: "systemctl --user is-enabled --quiet session-shutdown-guard.service && timeout 4 python3 \"$HOME/.config/personal_scripts/session-manager.py\" save --kind shutdown >/dev/null 2>&1; systemctl poweroff" }
+        { id: "lock",      label: "Lock",      hint: "Lock current session",  keyLabel: "L", icon: "󰌾", key: Qt.Key_L, danger: false, cmd: "pidof hyprlock || hyprlock" },
+        { id: "suspend",   label: "Sleep",     hint: "Suspend to RAM",        keyLabel: "S", icon: "󰤄", key: Qt.Key_S, danger: false, cmd: "systemctl suspend" },
+        { id: "logout",    label: "Logout",    hint: "Exit Hyprland session", keyLabel: "E", icon: "󰍃", key: Qt.Key_E, danger: false, cmd: "systemctl --user is-enabled --quiet session-shutdown-guard.service && timeout 4 python3 \"$HOME/.config/personal_scripts/session-manager.py\" save --kind shutdown >/dev/null 2>&1; hyprctl eval 'hl.dispatch(hl.dsp.exit())'" },
+        { id: "hibernate", label: "Hibernate", hint: "Suspend to disk",       keyLabel: "H", icon: "󰒲", key: Qt.Key_H, danger: false, cmd: "systemctl hibernate" },
+        { id: "reboot",    label: "Reboot",    hint: "Restart system",        keyLabel: "R", icon: "󰜉", key: Qt.Key_R, danger: false, cmd: "systemctl --user is-enabled --quiet session-shutdown-guard.service && timeout 4 python3 \"$HOME/.config/personal_scripts/session-manager.py\" save --kind shutdown >/dev/null 2>&1; systemctl reboot" },
+        { id: "shutdown",  label: "Power",     hint: "Shut down machine",     keyLabel: "P", icon: "󰐥", key: Qt.Key_P, danger: true,  cmd: "systemctl --user is-enabled --quiet session-shutdown-guard.service && timeout 4 python3 \"$HOME/.config/personal_scripts/session-manager.py\" save --kind shutdown >/dev/null 2>&1; systemctl poweroff" }
     ]
 
     Process {
@@ -84,34 +82,35 @@ Item {
         running: false
     }
 
-    function openPicker() {
-        if (pm.pickerOpen) {
-            pm.pickerOpen = false;
-            return;
+    function setStyleById(styleId) {
+        var valid = false;
+        for (var i = 0; i < pm.styleCatalog.length; i++) {
+            if (pm.styleCatalog[i].id === styleId) {
+                valid = true;
+                break;
+            }
         }
-        pm.open = false;
-        var idx = 1;
+        if (!valid) return;
+        pm.activeStyle = styleId;
+        saveStyleProc.running = false;
+        saveStyleProc.command = [
+            "sh", "-c",
+            "mkdir -p \"$HOME/.config/hypr-themes\" && printf '%s\\n' \"$1\" > \"$HOME/.config/hypr-themes/power_style\"",
+            "sh", styleId
+        ];
+        saveStyleProc.running = true;
+    }
+
+    function stepStyle(delta) {
+        var idx = 0;
         for (var i = 0; i < pm.styleCatalog.length; i++) {
             if (pm.styleCatalog[i].id === pm.activeStyle) {
                 idx = i;
                 break;
             }
         }
-        pm.pickerIndex = idx;
-        pm.pickerOpen = true;
-    }
-
-    function selectStyle(idx) {
-        if (idx < 0 || idx >= pm.styleCatalog.length) return;
-        var chosen = pm.styleCatalog[idx].id;
-        pm.activeStyle = chosen;
-        pm.pickerOpen = false;
-        saveStyleProc.command = [
-            "sh", "-c",
-            "mkdir -p \"$HOME/.config/hypr-themes\" && printf '%s\\n' \"$1\" > \"$HOME/.config/hypr-themes/power_style\"",
-            "sh", chosen
-        ];
-        saveStyleProc.running = true;
+        var next = (idx + delta + pm.styleCatalog.length) % pm.styleCatalog.length;
+        pm.setStyleById(pm.styleCatalog[next].id);
     }
 
     function toggle() {
@@ -119,14 +118,12 @@ Item {
             pm.open = false;
             return;
         }
-        pm.pickerOpen = false;
         pm.focusedIdx = 0;
         pm.open = true;
     }
 
     function close() {
         pm.open = false;
-        pm.pickerOpen = false;
     }
 
     function runAction(idx) {
@@ -183,6 +180,7 @@ Item {
                     bentoBox.scale = 1.0;
                     railPanel.anchors.rightMargin = 18;
                     radialHub.scale = 1.0;
+                    paletteBox.scale = 1.0;
                 }
 
                 Behavior on opacity {
@@ -217,6 +215,16 @@ Item {
                     }
                     if (ev.key === Qt.Key_K) {
                         pm.focusedIdx = (pm.activeStyle === "bento") ? ((pm.focusedIdx + 3) % 6) : ((pm.focusedIdx + 5) % 6);
+                        ev.accepted = true;
+                        return;
+                    }
+                    if (ev.key === Qt.Key_BracketLeft) {
+                        pm.stepStyle(-1);
+                        ev.accepted = true;
+                        return;
+                    }
+                    if (ev.key === Qt.Key_BracketRight) {
+                        pm.stepStyle(1);
                         ev.accepted = true;
                         return;
                     }
@@ -875,387 +883,161 @@ Item {
                         }
                     }
                 }
-            }
-        }
-    }
 
-    // =====================================================================
-    // 2. VISUAL POWER STYLE PICKER (5 STYLES — SUPER + SHIFT + L)
-    // =====================================================================
-    LazyLoader {
-        active: pm.pickerOpen
-
-        PanelWindow {
-            id: styleWin
-
-            property bool _focusReleased: false
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell-power"
-            WlrLayershell.keyboardFocus: styleWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: styleWin._focusReleased = true
-            }
-
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-
-            Item {
-                id: styleStage
-                anchors.fill: parent
-                focus: true
-                opacity: 0
-
-                Component.onCompleted: {
-                    opacity = 1;
-                    styleDeck.scale = 1.0;
-                }
-
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                Keys.onEscapePressed: pm.pickerOpen = false
-                Keys.onLeftPressed: pm.pickerIndex = (pm.pickerIndex + pm.styleCatalog.length - 1) % pm.styleCatalog.length
-                Keys.onRightPressed: pm.pickerIndex = (pm.pickerIndex + 1) % pm.styleCatalog.length
-                Keys.onTabPressed: pm.pickerIndex = (pm.pickerIndex + 1) % pm.styleCatalog.length
-                Keys.onReturnPressed: pm.selectStyle(pm.pickerIndex)
-                Keys.onEnterPressed: pm.selectStyle(pm.pickerIndex)
-                Keys.onPressed: function(ev) {
-                    if (ev.key === Qt.Key_H) {
-                        pm.pickerIndex = (pm.pickerIndex + pm.styleCatalog.length - 1) % pm.styleCatalog.length;
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_L) {
-                        pm.pickerIndex = (pm.pickerIndex + 1) % pm.styleCatalog.length;
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_Space) {
-                        pm.selectStyle(pm.pickerIndex);
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_1) { pm.selectStyle(0); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_2) { pm.selectStyle(1); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_3) { pm.selectStyle(2); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_4) { pm.selectStyle(3); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_5) { pm.selectStyle(4); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_6) { pm.selectStyle(5); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_7) { pm.selectStyle(6); ev.accepted = true; }
-                }
-
+                // ── STYLE 08: PALETTE (Centered Command Sheet with Hints & Keycaps) ──
                 Rectangle {
-                    anchors.fill: parent
-                    color: "#78040406"
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: pm.pickerOpen = false
-                    }
-                }
-
-                Rectangle {
-                    id: styleDeck
+                    id: paletteBox
+                    visible: pm.activeStyle === "palette"
                     anchors.centerIn: parent
-                    width: Math.min(styleWin.width - 72, 1420)
-                    height: 230
-                    radius: 16
-                    color: "#E80A0A0D"
+                    width: 416
+                    height: palCol.implicitHeight + 28
+                    radius: Math.max(pm.panelRadius, 16)
+                    color: pm.bgColor
                     border.width: 1
-                    border.color: "#1CFFFFFF"
+                    border.color: pm.borderColor
                     scale: 0.94
 
                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
 
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: parent.radius
+                        anchors.rightMargin: parent.radius
+                        height: 1
+                        color: "#18FFFFFF"
+                    }
+
                     MouseArea { anchors.fill: parent }
 
-                    RowLayout {
-                        anchors.fill: parent
+                    Column {
+                        id: palCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
                         anchors.margins: 14
-                        spacing: 10
+                        spacing: 6
+
+                        // Quiet header bar
+                        RowLayout {
+                            width: parent.width
+                            height: 28
+
+                            Text {
+                                Layout.leftMargin: 6
+                                text: "Session"
+                                color: "#f4f1ea"
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Text {
+                                Layout.rightMargin: 6
+                                text: pm.formattedNow()
+                                color: "#8a857d"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 1
+                            color: "#16FFFFFF"
+                        }
+
+                        Item { width: 1; height: 2 }
 
                         Repeater {
-                            model: pm.styleCatalog
+                            model: pm.actions
 
                             delegate: Rectangle {
-                                id: sCard
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
+                                id: palRow
+                                required property var modelData
+                                required property int index
+                                readonly property bool active: index === pm.focusedIdx
+                                readonly property color fillCol: modelData.danger
+                                    ? Qt.rgba(0.86, 0.15, 0.15, 0.22)
+                                    : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.16)
+                                readonly property color edgeCol: modelData.danger
+                                    ? Qt.rgba(0.94, 0.27, 0.27, 0.65)
+                                    : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.52)
+                                readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
 
-                                readonly property bool selected: index === pm.pickerIndex
-                                readonly property bool isCurrent: modelData.id === pm.activeStyle
+                                width: palCol.width
+                                height: 48
+                                radius: Math.max(pm.panelRadius - 4, 10)
+                                color: active ? fillCol : "transparent"
+                                border.width: 1
+                                border.color: active ? edgeCol : "transparent"
 
-                                radius: 12
-                                color: selected ? "#FF151519" : "#CC0E0E12"
-                                border.width: selected ? 2 : 1
-                                border.color: selected ? pm.accentColor : "#18FFFFFF"
-                                scale: selected ? 1.015 : 0.985
+                                Behavior on color { ColorAnimation { duration: 130 } }
 
-                                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                Behavior on border.color { ColorAnimation { duration: 140 } }
-
-                                ColumnLayout {
+                                RowLayout {
                                     anchors.fill: parent
-                                    anchors.margins: 11
-                                    spacing: 10
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 12
+                                    spacing: 12
 
-                                    // Miniature live schematic preview
+                                    // Icon squircle
                                     Rectangle {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
+                                        Layout.preferredWidth: 32
+                                        Layout.preferredHeight: 32
                                         radius: 8
-                                        color: "#060608"
-                                        border.width: 1
-                                        border.color: "#16FFFFFF"
-                                        clip: true
+                                        color: palRow.active
+                                            ? (palRow.modelData.danger ? "#2Eef4444" : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.22))
+                                            : "#12FFFFFF"
 
-                                        // 01 Classic: 6-tile horizontal wlogout strip
-                                        Row {
-                                            visible: modelData.id === "classic"
+                                        Text {
                                             anchors.centerIn: parent
-                                            spacing: 4
-
-                                            Repeater {
-                                                model: 6
-                                                delegate: Rectangle {
-                                                    width: 24
-                                                    height: 44
-                                                    radius: 4
-                                                    color: index === 0 ? "#24FFFFFF" : "#111116"
-                                                    border.width: 1
-                                                    border.color: index === 0 ? pm.accentColor : "#20FFFFFF"
-
-                                                    Rectangle {
-                                                        anchors.centerIn: parent
-                                                        width: 8; height: 8; radius: 4
-                                                        color: index === 5 ? "#dc2626" : (index === 0 ? pm.accentColor : "#6e6a64")
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 02 Capsule: kinetic accordion pill
-                                        Rectangle {
-                                            visible: modelData.id === "capsule"
-                                            anchors.centerIn: parent
-                                            width: 162
-                                            height: 32
-                                            radius: 16
-                                            color: "#121216"
-                                            border.width: 1
-                                            border.color: "#24FFFFFF"
-
-                                            Row {
-                                                anchors.centerIn: parent
-                                                spacing: 4
-
-                                                Rectangle { width: 46; height: 22; radius: 11; color: pm.accentColor }
-                                                Rectangle { width: 18; height: 18; radius: 9; anchors.verticalCenter: parent.verticalCenter; color: "#20FFFFFF" }
-                                                Rectangle { width: 18; height: 18; radius: 9; anchors.verticalCenter: parent.verticalCenter; color: "#20FFFFFF" }
-                                                Rectangle { width: 18; height: 18; radius: 9; anchors.verticalCenter: parent.verticalCenter; color: "#20FFFFFF" }
-                                                Rectangle { width: 18; height: 18; radius: 9; anchors.verticalCenter: parent.verticalCenter; color: "#20FFFFFF" }
-                                                Rectangle { width: 18; height: 18; radius: 9; anchors.verticalCenter: parent.verticalCenter; color: "#36dc2626" }
-                                            }
-                                        }
-
-                                        // 03 Bento: 3×2 architectural glass grid
-                                        Rectangle {
-                                            visible: modelData.id === "bento"
-                                            anchors.centerIn: parent
-                                            width: 122
-                                            height: 76
-                                            radius: 10
-                                            color: "#111116"
-                                            border.width: 1
-                                            border.color: "#22FFFFFF"
-
-                                            Grid {
-                                                anchors.centerIn: parent
-                                                columns: 3
-                                                spacing: 5
-
-                                                Repeater {
-                                                    model: 6
-                                                    delegate: Rectangle {
-                                                        width: 32; height: 28; radius: 6
-                                                        color: index === 0 ? pm.accentColor : (index === 5 ? "#30dc2626" : "#18FFFFFF")
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 04 Rail: right-edge vertical drawer
-                                        Rectangle {
-                                            visible: modelData.id === "rail"
-                                            anchors.right: parent.right
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            anchors.rightMargin: 12
-                                            width: 56
-                                            height: 116
-                                            radius: 8
-                                            color: "#121217"
-                                            border.width: 1
-                                            border.color: "#24FFFFFF"
-
-                                            Column {
-                                                anchors.centerIn: parent
-                                                spacing: 4
-
-                                                Repeater {
-                                                    model: 6
-                                                    delegate: Rectangle {
-                                                        width: 44; height: 13; radius: 4
-                                                        color: index === 0 ? pm.accentColor : (index === 5 ? "#36dc2626" : "#16FFFFFF")
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 05 Radial: circular orbital dial
-                                        Item {
-                                            visible: modelData.id === "radial"
-                                            anchors.centerIn: parent
-                                            width: 100
-                                            height: 100
-
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: 68; height: 68; radius: 34
-                                                color: "transparent"
-                                                border.width: 1
-                                                border.color: "#22FFFFFF"
-                                            }
-
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: 32; height: 32; radius: 16
-                                                color: "#141418"
-                                                border.width: 1
-                                                border.color: pm.accentColor
-                                            }
-
-                                            Repeater {
-                                                model: 6
-                                                delegate: Rectangle {
-                                                    readonly property real a: (-Math.PI / 2.0) + (index * Math.PI / 3.0)
-                                                    width: index === 0 ? 16 : 13
-                                                    height: width
-                                                    radius: width / 2
-                                                    x: Math.round(50 + Math.cos(a) * 34 - width / 2)
-                                                    y: Math.round(50 + Math.sin(a) * 34 - height / 2)
-                                                    color: index === 0 ? pm.accentColor : (index === 5 ? "#dc2626" : "#28FFFFFF")
-                                                }
-                                            }
-                                        }
-
-                                        // 06 Split: 2-column session card
-                                        Rectangle {
-                                            visible: modelData.id === "split"
-                                            anchors.centerIn: parent
-                                            width: 126
-                                            height: 78
-                                            radius: 8
-                                            color: "#111116"
-                                            border.width: 1
-                                            border.color: "#22FFFFFF"
-
-                                            Row {
-                                                anchors.fill: parent
-                                                anchors.margins: 6
-                                                spacing: 6
-
-                                                Rectangle {
-                                                    width: 42; height: parent.height; radius: 5
-                                                    color: "#18FFFFFF"
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        text: "14:05"
-                                                        color: "#f4f1ea"
-                                                        font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: 10
-                                                        font.bold: true
-                                                    }
-                                                }
-
-                                                Column {
-                                                    width: 66; height: parent.height
-                                                    spacing: 3
-                                                    Repeater {
-                                                        model: 5
-                                                        delegate: Rectangle {
-                                                            width: 66; height: 10; radius: 3
-                                                            color: index === 0 ? pm.accentColor : (index === 4 ? "#44dc2626" : "#1CFFFFFF")
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 07 Strip: full-width letterbox command ribbon
-                                        Rectangle {
-                                            visible: modelData.id === "strip"
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            height: 36
-                                            color: "#121218"
-                                            border.width: 1
-                                            border.color: "#24FFFFFF"
-
-                                            Row {
-                                                anchors.centerIn: parent
-                                                spacing: 6
-                                                Repeater {
-                                                    model: 6
-                                                    delegate: Column {
-                                                        spacing: 4
-                                                        Rectangle {
-                                                            anchors.horizontalCenter: parent.horizontalCenter
-                                                            width: 14; height: 14; radius: 3
-                                                            color: index === 0 ? pm.accentColor : (index === 5 ? "#dc2626" : "#26FFFFFF")
-                                                        }
-                                                        Rectangle {
-                                                            width: 18; height: 2; radius: 1
-                                                            color: index === 0 ? pm.accentColor : "transparent"
-                                                        }
-                                                    }
-                                                }
-                                            }
+                                            text: palRow.modelData.icon
+                                            color: palRow.active ? palRow.icoCol : (palRow.modelData.danger ? "#ef4444" : "#d8d3ca")
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 16
                                         }
                                     }
 
-                                    // Bottom label row
-                                    RowLayout {
+                                    Column {
                                         Layout.fillWidth: true
-                                        spacing: 7
+                                        spacing: 1
 
                                         Text {
-                                            text: modelData.num
-                                            color: sCard.selected ? pm.accentColor : "#5a5752"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                        }
-
-                                        Text {
-                                            text: modelData.name
-                                            color: sCard.selected ? "#f4f1ea" : "#9e9a93"
+                                            text: palRow.modelData.label
+                                            color: palRow.active ? "#f5f2eb" : "#dcd8cf"
                                             font.family: "Inter"
                                             font.pixelSize: 13
+                                            font.weight: palRow.active ? Font.DemiBold : Font.Medium
+                                        }
+
+                                        Text {
+                                            text: palRow.modelData.hint
+                                            color: palRow.active ? "#b4afa6" : "#76726b"
+                                            font.family: "Inter"
+                                            font.pixelSize: 11
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 24
+                                        Layout.preferredHeight: 24
+                                        radius: 6
+                                        color: palRow.active ? "#26000000" : "#12FFFFFF"
+                                        border.width: 1
+                                        border.color: palRow.active ? palRow.edgeCol : "#16FFFFFF"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: palRow.modelData.keyLabel
+                                            color: palRow.active ? palRow.icoCol : "#8a857d"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
                                             font.bold: true
                                         }
-
-                                        Rectangle {
-                                            visible: sCard.isCurrent
-                                            Layout.preferredWidth: 6
-                                            Layout.preferredHeight: 6
-                                            radius: 3
-                                            color: pm.accentColor
-                                        }
-
-                                        Item { Layout.fillWidth: true }
                                     }
                                 }
 
@@ -1263,8 +1045,8 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onEntered: pm.pickerIndex = index
-                                    onClicked: pm.selectStyle(index)
+                                    onEntered: pm.focusedIdx = palRow.index
+                                    onClicked: pm.runAction(palRow.index)
                                 }
                             }
                         }
