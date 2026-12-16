@@ -10,7 +10,16 @@ Item {
     property string themeId: "sumi-ink"
     property color accentColor: "#f5f5f7"
     property color fgOnAccent: "#09090b"
+    property color surfaceBg: "#09090c"
+    property color tonalBg: "#131318"
+    property color fgPrimary: "#f4f1ea"
+    property color fgMuted: "#7d7973"
     property color borderColor: "#1AFFFFFF"
+
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property int cardRadius: isSumi ? 6 : 22
+    readonly property int trayRadius: isSumi ? 4 : 14
+    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
 
     readonly property string uiFont: "Inter"
     readonly property string numFont: "JetBrainsMono Nerd Font"
@@ -251,10 +260,16 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 520
                         height: 236
-                        radius: 24
-                        color: "#EE0B0B0E"
+                        radius: clk.cardRadius
+                        color: clk.surfaceBase
                         border.width: 1
-                        border.color: "#1BFFFFFF"
+                        border.color: "#1AFFFFFF"
+
+                        Rectangle {
+                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                            anchors.leftMargin: clk.cardRadius; anchors.rightMargin: clk.cardRadius
+                            height: 1; color: "#18FFFFFF"
+                        }
 
                         MouseArea {
                             anchors.fill: parent
@@ -319,10 +334,16 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 312
                         height: 360
-                        radius: 28
-                        color: "#EE0A0A0D"
+                        radius: clk.cardRadius
+                        color: clk.surfaceBase
                         border.width: 1
-                        border.color: "#1BFFFFFF"
+                        border.color: "#1AFFFFFF"
+
+                        Rectangle {
+                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                            anchors.leftMargin: clk.cardRadius; anchors.rightMargin: clk.cardRadius
+                            height: 1; color: "#18FFFFFF"
+                        }
 
                         MouseArea {
                             anchors.fill: parent
@@ -394,10 +415,16 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 544
                         height: 264
-                        radius: 24
-                        color: "#EE09090C"
+                        radius: clk.cardRadius
+                        color: clk.surfaceBase
                         border.width: 1
-                        border.color: "#1BFFFFFF"
+                        border.color: "#1AFFFFFF"
+
+                        Rectangle {
+                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                            anchors.leftMargin: clk.cardRadius; anchors.rightMargin: clk.cardRadius
+                            height: 1; color: "#18FFFFFF"
+                        }
 
                         MouseArea {
                             anchors.fill: parent
@@ -416,15 +443,15 @@ Item {
                                 Rectangle {
                                     width: 210
                                     height: 162
-                                    radius: 18
-                                    color: "#141419"
+                                    radius: clk.trayRadius
+                                    color: clk.tonalBg
                                     border.width: 1
-                                    border.color: "#22FFFFFF"
+                                    border.color: "#1EFFFFFF"
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: clkStage.now.hh
-                                        color: "#f5f5f7"
+                                        color: clk.fgPrimary
                                         font.family: clk.numFont
                                         font.pixelSize: 104
                                         font.weight: Font.Bold
@@ -436,7 +463,7 @@ Item {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         height: 3
-                                        color: "#08080A"
+                                        color: clk.surfaceBg
                                     }
 
                                     Text {
@@ -456,15 +483,15 @@ Item {
                                 Rectangle {
                                     width: 210
                                     height: 162
-                                    radius: 18
-                                    color: "#141419"
+                                    radius: clk.trayRadius
+                                    color: clk.tonalBg
                                     border.width: 1
-                                    border.color: "#22FFFFFF"
+                                    border.color: "#1EFFFFFF"
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: clkStage.now.mm
-                                        color: "#f5f5f7"
+                                        color: clk.fgPrimary
                                         font.family: clk.numFont
                                         font.pixelSize: 104
                                         font.weight: Font.Bold
@@ -475,7 +502,7 @@ Item {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         height: 3
-                                        color: "#08080A"
+                                        color: clk.surfaceBg
                                     }
 
                                     Text {
@@ -508,10 +535,10 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 332
                         height: 382
-                        radius: 28
-                        color: "#EE0A0A0D"
+                        radius: clk.cardRadius
+                        color: clk.surfaceBase
                         border.width: 1
-                        border.color: "#1BFFFFFF"
+                        border.color: "#1AFFFFFF"
 
                         MouseArea {
                             anchors.fill: parent
@@ -529,9 +556,9 @@ Item {
                                 width: 256
                                 height: 256
                                 radius: 128
-                                color: "#111116"
+                                color: clk.tonalBg
                                 border.width: 1
-                                border.color: "#20FFFFFF"
+                                border.color: "#1EFFFFFF"
 
                                 // 12 Hour Ticks
                                 Repeater {
@@ -642,10 +669,16 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 620
                         height: 184
-                        radius: 20
-                        color: "#EE0A0A0D"
+                        radius: clk.cardRadius
+                        color: clk.surfaceBase
                         border.width: 1
-                        border.color: "#1BFFFFFF"
+                        border.color: "#1AFFFFFF"
+
+                        Rectangle {
+                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                            anchors.leftMargin: clk.cardRadius; anchors.rightMargin: clk.cardRadius
+                            height: 1; color: "#18FFFFFF"
+                        }
 
                         MouseArea {
                             anchors.fill: parent
@@ -736,9 +769,9 @@ Item {
                         width: 340
                         height: 340
                         radius: 170
-                        color: "#EE0A0A0D"
+                        color: clk.surfaceBase
                         border.width: 1
-                        border.color: "#1BFFFFFF"
+                        border.color: "#1AFFFFFF"
 
                         MouseArea {
                             anchors.fill: parent
@@ -843,10 +876,16 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 520
                         height: 276
-                        radius: 20
-                        color: "#EE0A0A0D"
+                        radius: clk.cardRadius
+                        color: clk.surfaceBase
                         border.width: 1
-                        border.color: "#1BFFFFFF"
+                        border.color: "#1AFFFFFF"
+
+                        Rectangle {
+                            anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right
+                            anchors.leftMargin: clk.cardRadius; anchors.rightMargin: clk.cardRadius
+                            height: 1; color: "#18FFFFFF"
+                        }
 
                         readonly property var wLines: clk.wordClockLines(clkStage.now.hours, clkStage.now.minutes)
 
@@ -922,17 +961,17 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 556
                         height: 224
-                        radius: 22
-                        color: "#EE0A0A0D"
+                        radius: clk.cardRadius
+                        color: clk.surfaceBase
                         border.width: 1
-                        border.color: "#1BFFFFFF"
+                        border.color: "#1AFFFFFF"
 
                         Rectangle {
                             anchors.top: parent.top
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            anchors.leftMargin: 22
-                            anchors.rightMargin: 22
+                            anchors.leftMargin: clk.cardRadius
+                            anchors.rightMargin: clk.cardRadius
                             height: 1
                             color: "#18FFFFFF"
                         }

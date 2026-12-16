@@ -1597,6 +1597,10 @@ ShellRoot {
         themeId: root.activeThemeId
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
         borderColor: root.themeBorder
         onOpenStylePicker: root.openThemePicker(4)
     }
@@ -1643,6 +1647,10 @@ ShellRoot {
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura
         fgOnAccent: root.themeFgOnAccent
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
         bgColor: root.themeBg
         cardBg: root.themeCardBg
         borderColor: root.themeBorder
@@ -1716,29 +1724,30 @@ ShellRoot {
                     NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                 }
 
-                // Main smoky glass dock
+                // Theme-pigmented OLED live window switcher deck (matches StyleDeckPicker)
                 Rectangle {
                     id: deck
-                    anchors.fill: parent
-                    radius: root.themeRadius + 4
-                    color: root.themeBg
-                    border.width: 1
-                    border.color: root.themeBorder
+                    readonly property bool isSumi: root.activeThemeId === "sumi-ink"
+                    readonly property int deckR: isSumi ? 8 : 22
+                    readonly property int cardR: isSumi ? 6 : 14
+                    readonly property int innerR: isSumi ? 4 : 10
 
-                    // Subtle theme-synced top light-bar crown
+                    anchors.fill: parent
+                    radius: deckR
+                    color: Qt.rgba(root.themeSurfaceBg.r, root.themeSurfaceBg.g, root.themeSurfaceBg.b, 0.95)
+                    border.width: 1
+                    border.color: "#1AFFFFFF"
+
+                    // 1px top catchlight
                     Rectangle {
                         anchors.top: parent.top
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.min(parent.width * 0.42, 260)
-                        height: 2
-                        radius: 1
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: 0.35; color: root.themeAccent }
-                            GradientStop { position: 0.65; color: root.themeAccentAlt }
-                            GradientStop { position: 1.0; color: "transparent" }
-                        }
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: deck.deckR
+                        anchors.rightMargin: deck.deckR
+                        height: 1
+                        color: "#18FFFFFF"
+                        z: 2
                     }
 
                     ColumnLayout {
@@ -1791,7 +1800,7 @@ ShellRoot {
                                     Rectangle {
                                         anchors.fill: parent
                                         anchors.margins: -3
-                                        radius: root.themeRadius + 3
+                                        radius: deck.cardR + 3
                                         color: "transparent"
                                         border.width: cardSlot.selected ? 3 : 0
                                         border.color: root.themeAccentAura
@@ -1800,10 +1809,10 @@ ShellRoot {
 
                                     Rectangle {
                                         anchors.fill: parent
-                                        radius: root.themeRadius
-                                        color: cardSlot.selected ? root.themeCardBg : root.themeCardIdleBg
-                                        border.width: cardSlot.selected ? 1.5 : 1
-                                        border.color: cardSlot.selected ? root.themeAccent : root.themeBorder
+                                        radius: deck.cardR
+                                        color: cardSlot.selected ? Qt.lighter(root.themeTonalBg, 1.18) : Qt.rgba(root.themeTonalBg.r, root.themeTonalBg.g, root.themeTonalBg.b, 0.72)
+                                        border.width: cardSlot.selected ? 2 : 1
+                                        border.color: cardSlot.selected ? root.themeAccent : "#14FFFFFF"
 
                                         Behavior on border.color {
                                             ColorAnimation { duration: 140 }
@@ -1818,7 +1827,7 @@ ShellRoot {
                                             ClippingRectangle {
                                                 Layout.fillWidth: true
                                                 Layout.fillHeight: true
-                                                radius: 7
+                                                radius: deck.innerR
                                                 color: "#FF050507"
 
                                                 ScreencopyView {
