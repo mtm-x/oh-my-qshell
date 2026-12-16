@@ -17,9 +17,9 @@ Item {
 
     property bool open: false
     property bool use12Hour: false
-    property bool pickerOpen: false
-    property int pickerIndex: 0
-    property string clockStyle: "minimal" // minimal | stacked | flip | analog | editorial | orbit | word
+    property string clockStyle: "minimal" // minimal | stacked | flip | analog | editorial | orbit | word | folio
+
+    signal openStylePicker()
 
     readonly property var styles: [
         { id: "minimal",   num: "01", name: "Minimal" },
@@ -28,7 +28,8 @@ Item {
         { id: "analog",    num: "04", name: "Analog" },
         { id: "editorial", num: "05", name: "Editorial" },
         { id: "orbit",     num: "06", name: "Orbit" },
-        { id: "word",      num: "07", name: "Word" }
+        { id: "word",      num: "07", name: "Word" },
+        { id: "folio",     num: "08", name: "Folio" }
     ]
 
     function wordClockLines(h24, m) {
@@ -74,7 +75,16 @@ Item {
     }
 
     function setStyle(id) {
+        var valid = false;
+        for (var i = 0; i < clk.styles.length; i++) {
+            if (clk.styles[i].id === id) {
+                valid = true;
+                break;
+            }
+        }
+        if (!valid) return;
         clk.clockStyle = id;
+        saveClockStyle.running = false;
         saveClockStyle.command = [
             "sh", "-c",
             "mkdir -p \"$HOME/.config/hypr-themes\" && printf '%s\\n' \"$1\" > \"$HOME/.config/hypr-themes/clock_style\"",
@@ -95,41 +105,12 @@ Item {
         clk.setStyle(clk.styles[next].id);
     }
 
-    function openPicker() {
-        if (clk.pickerOpen) {
-            clk.pickerOpen = false;
-            return;
-        }
-        clk.open = false;
-        var idx = 0;
-        for (var i = 0; i < clk.styles.length; i++) {
-            if (clk.styles[i].id === clk.clockStyle) {
-                idx = i;
-                break;
-            }
-        }
-        clk.pickerIndex = idx;
-        clk.pickerOpen = true;
-    }
-
-    function selectPickerIndex(idx) {
-        if (idx < 0 || idx >= clk.styles.length) return;
-        clk.setStyle(clk.styles[idx].id);
-        clk.pickerOpen = false;
-    }
-
     function toggle() {
-        if (clk.open) {
-            clk.open = false;
-            return;
-        }
-        clk.pickerOpen = false;
-        clk.open = true;
+        clk.open = !clk.open;
     }
 
     function close() {
         clk.open = false;
-        clk.pickerOpen = false;
     }
 
     SystemClock {
@@ -165,6 +146,9 @@ Item {
             hours: rawH % 12,
             minutes: d.getMinutes(),
             seconds: d.getSeconds(),
+            dayNum: (d.getDate() < 10 ? "0" : "") + d.getDate(),
+            weekdayFull: days[d.getDay()],
+            monthYear: shortMonths[d.getMonth()] + " " + d.getFullYear(),
             weekdayUpper: shortDays[d.getDay()],
             shortDateUpper: shortMonths[d.getMonth()] + " " + (d.getDate() < 10 ? "0" : "") + d.getDate() + " · " + d.getFullYear(),
             date: days[d.getDay()] + " · " + months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(),
@@ -172,7 +156,7 @@ Item {
         };
     }
 
-    // 5-Style Floating Sculptural Timepiece (LazyLoaded = 0 KB idle RAM)
+    // 8-Style Floating Sculptural Timepiece (LazyLoaded = 0 KB idle RAM)
     LazyLoader {
         active: clk.open
 
@@ -225,11 +209,21 @@ Item {
                     } else if (ev.key === Qt.Key_H) {
                         clk.use12Hour = !clk.use12Hour;
                         ev.accepted = true;
-                    } else if (ev.key === Qt.Key_1) { clk.setStyle("minimal"); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_2) { clk.setStyle("stacked"); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_3) { clk.setStyle("flip"); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_4) { clk.setStyle("analog"); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_5) { clk.setStyle("editorial"); ev.accepted = true; }
+                    } else if (ev.key === Qt.Key_BracketLeft) {
+                        clk.stepStyle(-1);
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_BracketRight) {
+                        clk.stepStyle(1);
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_S) {
+                        clk.close();
+                        clk.openStylePicker();
+                        ev.accepted = true;
+                    } else if (ev.key >= Qt.Key_1 && ev.key <= Qt.Key_8) {
+                        var idx = ev.key - Qt.Key_1;
+                        if (idx < clk.styles.length) clk.setStyle(clk.styles[idx].id);
+                        ev.accepted = true;
+                    }
                 }
 
                 // Scrim
@@ -921,400 +915,151 @@ Item {
                             }
                         }
                     }
-                }
-            }
-        }
-    }
 
-    // =====================================================================
-    // 2. VISUAL 5-CARD CLOCK STYLE PICKER (SUPER + SHIFT + C — 0 KB IDLE)
-    // =====================================================================
-    LazyLoader {
-        active: clk.pickerOpen
+                    // ── STYLE 08: FOLIO (Asymmetric Timepiece + Desk Day Stamp) ──
+                    Rectangle {
+                        visible: clk.clockStyle === "folio"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 556
+                        height: 224
+                        radius: 22
+                        color: "#EE0A0A0D"
+                        border.width: 1
+                        border.color: "#1BFFFFFF"
 
-        PanelWindow {
-            id: clkPickerWin
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.leftMargin: 22
+                            anchors.rightMargin: 22
+                            height: 1
+                            color: "#18FFFFFF"
+                        }
 
-            property bool _focusReleased: false
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell-clock"
-            WlrLayershell.keyboardFocus: clkPickerWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: clk.use12Hour = !clk.use12Hour
+                        }
 
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: clkPickerWin._focusReleased = true
-            }
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: 0
 
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-
-            Item {
-                id: cpStage
-                anchors.fill: parent
-                focus: true
-                opacity: 0
-
-                Component.onCompleted: {
-                    opacity = 1;
-                    cpDeck.scale = 1.0;
-                }
-
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                Keys.onEscapePressed: clk.pickerOpen = false
-                Keys.onLeftPressed: clk.pickerIndex = (clk.pickerIndex + clk.styles.length - 1) % clk.styles.length
-                Keys.onRightPressed: clk.pickerIndex = (clk.pickerIndex + 1) % clk.styles.length
-                Keys.onTabPressed: clk.pickerIndex = (clk.pickerIndex + 1) % clk.styles.length
-                Keys.onReturnPressed: clk.selectPickerIndex(clk.pickerIndex)
-                Keys.onEnterPressed: clk.selectPickerIndex(clk.pickerIndex)
-                Keys.onPressed: function(ev) {
-                    if (ev.key === Qt.Key_H) {
-                        clk.pickerIndex = (clk.pickerIndex + clk.styles.length - 1) % clk.styles.length;
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_L) {
-                        clk.pickerIndex = (clk.pickerIndex + 1) % clk.styles.length;
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_Space) {
-                        clk.selectPickerIndex(clk.pickerIndex);
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_1) { clk.selectPickerIndex(0); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_2) { clk.selectPickerIndex(1); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_3) { clk.selectPickerIndex(2); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_4) { clk.selectPickerIndex(3); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_5) { clk.selectPickerIndex(4); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_6) { clk.selectPickerIndex(5); ev.accepted = true; }
-                    else if (ev.key === Qt.Key_7) { clk.selectPickerIndex(6); ev.accepted = true; }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#78040406"
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: clk.pickerOpen = false
-                    }
-                }
-
-                Rectangle {
-                    id: cpDeck
-                    anchors.centerIn: parent
-                    width: Math.min(clkPickerWin.width - 72, 1420)
-                    height: 230
-                    radius: 16
-                    color: "#E80A0A0D"
-                    border.width: 1
-                    border.color: "#1CFFFFFF"
-                    scale: 0.94
-
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
-
-                    MouseArea { anchors.fill: parent }
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: 14
-                        spacing: 10
-
-                        Repeater {
-                            model: clk.styles
-
-                            delegate: Rectangle {
-                                id: cCard
+                            // Left Pane: Large Tabular Time + Seconds + Day Progress Hairline
+                            Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
 
-                                readonly property bool selected: index === clk.pickerIndex
-                                readonly property bool isCurrent: modelData.id === clk.clockStyle
-
-                                radius: 12
-                                color: selected ? "#FF151519" : "#CC0E0E12"
-                                border.width: selected ? 2 : 1
-                                border.color: selected ? clk.accentColor : "#18FFFFFF"
-                                scale: selected ? 1.015 : 0.985
-
-                                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                Behavior on border.color { ColorAnimation { duration: 140 } }
-
                                 ColumnLayout {
                                     anchors.fill: parent
-                                    anchors.margins: 11
-                                    spacing: 10
+                                    anchors.leftMargin: 32
+                                    anchors.rightMargin: 28
+                                    anchors.topMargin: 28
+                                    anchors.bottomMargin: 28
+                                    spacing: 14
 
-                                    // Miniature clock face schematic preview
+                                    Item { Layout.fillHeight: true }
+
+                                    Row {
+                                        spacing: 10
+
+                                        Text {
+                                            id: folioHm
+                                            text: clkStage.now.hm
+                                            color: "#f5f5f7"
+                                            font.family: clk.numFont
+                                            font.pixelSize: 82
+                                            font.weight: Font.Bold
+                                        }
+
+                                        Column {
+                                            anchors.bottom: folioHm.bottom
+                                            anchors.bottomMargin: 14
+                                            spacing: 4
+
+                                            Text {
+                                                text: ":" + clkStage.now.sec
+                                                color: clk.accentColor
+                                                font.family: clk.numFont
+                                                font.pixelSize: 24
+                                                font.weight: Font.Medium
+                                            }
+
+                                            Text {
+                                                visible: clk.use12Hour
+                                                text: clkStage.now.ampm
+                                                color: "#7a7a84"
+                                                font.family: clk.uiFont
+                                                font.pixelSize: 12
+                                                font.weight: Font.DemiBold
+                                            }
+                                        }
+                                    }
+
                                     Rectangle {
                                         Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        radius: 8
-                                        color: "#060608"
-                                        border.width: 1
-                                        border.color: "#16FFFFFF"
-                                        clip: true
-
-                                        // 01 Minimal
-                                        Column {
-                                            visible: modelData.id === "minimal"
-                                            anchors.centerIn: parent
-                                            spacing: 5
-
-                                            Row {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                spacing: 4
-                                                Text {
-                                                    text: "14:05"
-                                                    color: "#f5f5f7"
-                                                    font.family: clk.numFont
-                                                    font.pixelSize: 28
-                                                    font.bold: true
-                                                }
-                                                Text {
-                                                    anchors.bottom: parent.bottom
-                                                    anchors.bottomMargin: 4
-                                                    text: "32"
-                                                    color: clk.accentColor
-                                                    font.family: clk.numFont
-                                                    font.pixelSize: 11
-                                                }
-                                            }
-                                            Rectangle {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                width: 68; height: 3; radius: 1; color: "#34FFFFFF"
-                                            }
-                                        }
-
-                                        // 02 Stacked
-                                        Column {
-                                            visible: modelData.id === "stacked"
-                                            anchors.centerIn: parent
-                                            spacing: -4
-
-                                            Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                text: "14"
-                                                color: "#f5f5f7"
-                                                font.family: clk.numFont
-                                                font.pixelSize: 34
-                                                font.bold: true
-                                            }
-                                            Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                text: "05"
-                                                color: clk.accentColor
-                                                font.family: clk.numFont
-                                                font.pixelSize: 34
-                                                font.bold: true
-                                            }
-                                        }
-
-                                        // 03 Flip
-                                        Row {
-                                            visible: modelData.id === "flip"
-                                            anchors.centerIn: parent
-                                            spacing: 8
-
-                                            Repeater {
-                                                model: ["14", "05"]
-                                                delegate: Rectangle {
-                                                    required property string modelData
-                                                    width: 56; height: 48; radius: 7
-                                                    color: "#15151B"
-                                                    border.width: 1
-                                                    border.color: "#24FFFFFF"
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        text: modelData
-                                                        color: "#f5f5f7"
-                                                        font.family: clk.numFont
-                                                        font.pixelSize: 24
-                                                        font.bold: true
-                                                    }
-                                                    Rectangle {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        anchors.left: parent.left
-                                                        anchors.right: parent.right
-                                                        height: 2
-                                                        color: "#060608"
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 04 Analog
-                                        Rectangle {
-                                            visible: modelData.id === "analog"
-                                            anchors.centerIn: parent
-                                            width: 78; height: 78; radius: 39
-                                            color: "#111116"
-                                            border.width: 1
-                                            border.color: "#26FFFFFF"
-
-                                            Repeater {
-                                                model: 4
-                                                delegate: Item {
-                                                    anchors.fill: parent
-                                                    rotation: index * 90
-                                                    Rectangle {
-                                                        anchors.top: parent.top
-                                                        anchors.topMargin: 5
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        width: 2; height: 6; radius: 1; color: "#78FFFFFF"
-                                                    }
-                                                }
-                                            }
-                                            Item {
-                                                anchors.fill: parent
-                                                rotation: 310
-                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 18; width: 3; height: 22; radius: 1; color: "#f5f5f7" }
-                                            }
-                                            Item {
-                                                anchors.fill: parent
-                                                rotation: 55
-                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 11; width: 2; height: 29; radius: 1; color: "#b8b8c0" }
-                                            }
-                                            Item {
-                                                anchors.fill: parent
-                                                rotation: 195
-                                                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 10; width: 1; height: 32; color: clk.accentColor }
-                                            }
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: 6; height: 6; radius: 3; color: clk.accentColor
-                                            }
-                                        }
-
-                                        // 05 Editorial
-                                        Column {
-                                            visible: modelData.id === "editorial"
-                                            anchors.centerIn: parent
-                                            width: parent.width - 28
-                                            spacing: 8
-
-                                            Rectangle { width: 52; height: 3; radius: 1; color: "#38FFFFFF" }
-
-                                            Row {
-                                                spacing: 3
-                                                Text {
-                                                    text: "14:05"
-                                                    color: "#f5f5f7"
-                                                    font.family: clk.numFont
-                                                    font.pixelSize: 22
-                                                    font.bold: true
-                                                }
-                                                Text {
-                                                    anchors.bottom: parent.bottom
-                                                    anchors.bottomMargin: 2
-                                                    text: ":32"
-                                                    color: clk.accentColor
-                                                    font.family: clk.numFont
-                                                    font.pixelSize: 12
-                                                }
-                                            }
-
-                                            Rectangle {
-                                                width: parent.width; height: 3; radius: 1; color: "#1EFFFFFF"
-                                                Rectangle { width: Math.round(parent.width * 0.62); height: 3; radius: 1; color: clk.accentColor }
-                                            }
-                                        }
-
-                                        // 06 Orbit
-                                        Rectangle {
-                                            visible: modelData.id === "orbit"
-                                            anchors.centerIn: parent
-                                            width: 82; height: 82; radius: 41
-                                            color: "#0C0C10"
-                                            border.width: 3
-                                            border.color: clk.accentColor
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: "14:05"
-                                                color: "#f5f5f7"
-                                                font.family: clk.numFont
-                                                font.pixelSize: 16
-                                                font.bold: true
-                                            }
-                                        }
-
-                                        // 07 Word
-                                        Column {
-                                            visible: modelData.id === "word"
-                                            anchors.centerIn: parent
-                                            spacing: 3
-
-                                            Text {
-                                                text: "IT IS"
-                                                color: "#767680"
-                                                font.family: clk.uiFont
-                                                font.pixelSize: 10
-                                                font.bold: true
-                                                font.letterSpacing: 1
-                                            }
-                                            Text {
-                                                text: "QUARTER"
-                                                color: clk.accentColor
-                                                font.family: clk.uiFont
-                                                font.pixelSize: 14
-                                                font.bold: true
-                                                font.letterSpacing: 1
-                                            }
-                                            Text {
-                                                text: "PAST TWO"
-                                                color: "#f5f5f7"
-                                                font.family: clk.uiFont
-                                                font.pixelSize: 14
-                                                font.bold: true
-                                                font.letterSpacing: 1
-                                            }
-                                        }
-                                    }
-
-                                    // Bottom label row
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 7
-
-                                        Text {
-                                            text: modelData.num
-                                            color: cCard.selected ? clk.accentColor : "#5a5752"
-                                            font.family: clk.numFont
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                        }
-
-                                        Text {
-                                            text: modelData.name
-                                            color: cCard.selected ? "#f4f1ea" : "#9e9a93"
-                                            font.family: clk.uiFont
-                                            font.pixelSize: 13
-                                            font.bold: true
-                                        }
+                                        Layout.preferredHeight: 3
+                                        radius: 2
+                                        color: "#1CFFFFFF"
 
                                         Rectangle {
-                                            visible: cCard.isCurrent
-                                            Layout.preferredWidth: 6
-                                            Layout.preferredHeight: 6
-                                            radius: 3
+                                            width: Math.round(parent.width * clkStage.now.dayProgress)
+                                            height: parent.height
+                                            radius: 2
                                             color: clk.accentColor
                                         }
-
-                                        Item { Layout.fillWidth: true }
                                     }
-                                }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onEntered: clk.pickerIndex = index
-                                    onClicked: clk.selectPickerIndex(index)
+                                    Item { Layout.fillHeight: true }
+                                }
+                            }
+
+                            // Vertical hairline divider
+                            Rectangle {
+                                Layout.preferredWidth: 1
+                                Layout.fillHeight: true
+                                Layout.topMargin: 26
+                                Layout.bottomMargin: 26
+                                color: "#1AFFFFFF"
+                            }
+
+                            // Right Pane: Sculptural Desk Day Stamp
+                            Item {
+                                Layout.preferredWidth: 168
+                                Layout.fillHeight: true
+
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 4
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: clkStage.now.dayNum
+                                        color: clk.accentColor
+                                        font.family: clk.numFont
+                                        font.pixelSize: 66
+                                        font.weight: Font.Bold
+                                        lineHeight: 0.92
+                                    }
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: clkStage.now.weekdayFull
+                                        color: "#d4d4d8"
+                                        font.family: clk.uiFont
+                                        font.pixelSize: 14
+                                        font.weight: Font.Medium
+                                    }
+
+                                    Text {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        text: clkStage.now.monthYear
+                                        color: "#7a7a84"
+                                        font.family: clk.numFont
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                    }
                                 }
                             }
                         }

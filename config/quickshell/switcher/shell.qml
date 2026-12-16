@@ -358,11 +358,13 @@ ShellRoot {
     }
 
     function openThemePicker(tabIdx) {
-        var targetTab = (tabIdx !== undefined && tabIdx >= 0 && tabIdx <= 3) ? tabIdx : 0;
+        var targetTab = (tabIdx !== undefined && tabIdx >= 0 && tabIdx <= 5) ? tabIdx : 0;
         if (root.pickerOpen && root.pickerTab === targetTab) {
             root.pickerOpen = false;
             return;
         }
+        clockOverlay.close();
+        powerMenu.close();
         root.refreshThemeWallpapers();
         root.pickerTab = targetTab;
         var idx = 0;
@@ -766,6 +768,8 @@ ShellRoot {
             if (tab === "bar") root.openThemePicker(1);
             else if (tab === "launcher") root.openThemePicker(2);
             else if (tab === "lock") root.openThemePicker(3);
+            else if (tab === "clock") root.openThemePicker(4);
+            else if (tab === "power") root.openThemePicker(5);
             else root.openThemePicker(0);
         }
 
@@ -1286,7 +1290,7 @@ ShellRoot {
         }
 
         function picker(): void {
-            powerMenu.openPicker();
+            root.openThemePicker(5);
         }
 
         function close(): void {
@@ -1294,7 +1298,7 @@ ShellRoot {
         }
 
         function setStyle(styleId: string): void {
-            powerMenu.activeStyle = styleId;
+            powerMenu.setStyleById(styleId);
         }
     }
 
@@ -1561,7 +1565,7 @@ ShellRoot {
         }
 
         function picker(): void {
-            clockOverlay.openPicker();
+            root.openThemePicker(4);
         }
 
         function close(): void {
@@ -1569,7 +1573,7 @@ ShellRoot {
         }
 
         function setStyle(styleId: string): void {
-            clockOverlay.clockStyle = styleId;
+            clockOverlay.setStyle(styleId);
         }
     }
 
@@ -1579,6 +1583,7 @@ ShellRoot {
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         borderColor: root.themeBorder
+        onOpenStylePicker: root.openThemePicker(4)
     }
 
     // Redesigned Kinetic Volume / Brightness / Mic OSD (LazyLoaded = 0 KB idle RAM)
@@ -1940,7 +1945,7 @@ ShellRoot {
         }
     }
 
-    // Visual 4-Deck Style Picker (Theme · Bar · Launcher · Lock — LazyLoaded = 0 KB RAM when closed)
+    // Visual 6-Deck Style Picker (Theme · Bar · Launcher · Lock | Clock · Power — LazyLoaded = 0 KB RAM when closed)
     LazyLoader {
         active: root.pickerOpen
 
@@ -1949,6 +1954,8 @@ ShellRoot {
             barStyle: root.barStyle
             launcherStyle: root.launcherStyle
             lockStyle: root.lockStyle
+            clockStyle: clockOverlay.clockStyle
+            powerStyle: powerMenu.activeStyle
             accentColor: root.themeAccent
             fgOnAccent: root.themeFgOnAccent
             surfaceBg: root.themeSurfaceBg
@@ -1966,6 +1973,8 @@ ShellRoot {
             onSelectBar: function(sid) { root.setBarStyle(sid, true); }
             onSelectLauncher: function(sid) { root.setLauncherStyle(sid, true); }
             onSelectLock: function(sid) { root.setLockStyle(sid, true); }
+            onSelectClock: function(sid) { clockOverlay.setStyle(sid); root.pickerOpen = false; }
+            onSelectPower: function(sid) { powerMenu.setStyleById(sid); root.pickerOpen = false; }
         }
     }
 
