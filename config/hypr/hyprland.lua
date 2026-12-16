@@ -348,6 +348,7 @@ hl.bind(MOD .. " + ALT + C",   hl.dsp.exec_cmd(home .. "/.config/personal_script
 hl.bind(MOD .. " + SHIFT + D", hl.dsp.exec_cmd(home .. "/.config/personal_scripts/hide.sh"),             { description = "Hide/restore all windows" })
 
 -- Screenshots & color picker (grim + slurp + satty)
+hl.bind(MOD .. " + SHIFT + C", hl.dsp.exec_cmd("qs -c switcher ipc call capture toggle"),                                                                            { description = "Capture studio (screenshot & color)" })
 hl.bind(MOD .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -an"),                                                                                                 { description = "Color picker" })
 hl.bind(MOD .. " + P",         hl.dsp.exec_cmd('grim -g "$(slurp)" - | satty --filename -'),                                                                      { description = "Snip screen (satty)" })
 hl.bind(MOD .. " + CTRL + P",  hl.dsp.exec_cmd('grim -g "$(slurp)" - | satty --filename -'),                                                                      { description = "Snip screen (satty)" })
