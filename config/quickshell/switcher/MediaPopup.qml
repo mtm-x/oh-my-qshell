@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
+import Quickshell.Io
 import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
@@ -33,6 +34,91 @@ Item {
     property int playerIndex: 0
     property var lengthCache: ({})
     property int lengthCacheRev: 0
+
+    // Optional Cover-Art Adaptive Accent (clamped to OLED-safe luminance, cached by URL)
+    property bool adaptiveArt: true
+    property var artColorCache: ({})
+    property color artAccent: accentColor
+    property bool hasArtAccent: false
+    readonly property color liveAccent: (adaptiveArt && hasArtAccent) ? artAccent : accentColor
+    readonly property color liveFgOnAccent: {
+        var c = liveAccent;
+        return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) > 0.58 ? "#0a0a0c" : "#f6f3ec";
+    }
+
+    Process {
+        id: artExtractProc
+        property string targetUrl: ""
+        running: false
+        stdout: SplitParser {
+            onRead: function(line) {
+                var hx = line.trim();
+                if (hx.length === 7 && hx.charAt(0) === "#") {
+                    mp.artColorCache[artExtractProc.targetUrl] = hx;
+                    mp.artAccent = hx;
+                    mp.hasArtAccent = true;
+                }
+            }
+        }
+    }
+
+    function refreshArtAccent(url) {
+        var u = String(url || "");
+        if (u === "") {
+            mp.hasArtAccent = false;
+            return;
+        }
+        if (mp.artColorCache[u]) {
+            mp.artAccent = mp.artColorCache[u];
+            mp.hasArtAccent = true;
+            return;
+        }
+        mp.hasArtAccent = false;
+        artExtractProc.running = false;
+        artExtractProc.targetUrl = u;
+        artExtractProc.command = [
+            "python3", "-c",
+            "import sys, os, subprocess, colorsys, urllib.request, tempfile\n" +
+            "url = sys.argv[1]\n" +
+            "tmp = None\n" +
+            "try:\n" +
+            "    if url.startswith('file://'):\n" +
+            "        path = urllib.request.url2pathname(url[7:])\n" +
+            "    elif url.startswith('http://') or url.startswith('https://'):\n" +
+            "        req = urllib.request.Request(url, headers={'User-Agent': 'QuickshellMediaPopup/1.0'})\n" +
+            "        data = urllib.request.urlopen(req, timeout=3).read()\n" +
+            "        f = tempfile.NamedTemporaryFile(delete=False, suffix='.img')\n" +
+            "        f.write(data); f.close(); tmp = f.name; path = tmp\n" +
+            "    else:\n" +
+            "        path = url\n" +
+            "    out = subprocess.check_output(['magick', path + '[0]', '-resize', '24x24!', '-colors', '10', '-format', '%c', 'histogram:info:-'], stderr=subprocess.DEVNULL, text=True)\n" +
+            "    cands = []\n" +
+            "    for line in out.splitlines():\n" +
+            "        parts = line.split()\n" +
+            "        if len(parts) < 3: continue\n" +
+            "        cnt = int(parts[0].rstrip(':'))\n" +
+            "        hx = next((p for p in parts if p.startswith('#') and len(p) >= 7), None)\n" +
+            "        if not hx: continue\n" +
+            "        r, g, b = int(hx[1:3],16)/255.0, int(hx[3:5],16)/255.0, int(hx[5:7],16)/255.0\n" +
+            "        h, s, v = colorsys.rgb_to_hsv(r, g, b)\n" +
+            "        if v < 0.18 or v > 0.96: continue\n" +
+            "        score = (s ** 1.4) * (0.45 + 0.55 * v) * (cnt ** 0.25)\n" +
+            "        cands.append((score, h, s, v))\n" +
+            "    cands.sort(reverse=True)\n" +
+            "    if cands:\n" +
+            "        _, h, s, v = cands[0]\n" +
+            "        s1 = max(0.42, min(0.84, s * 1.1))\n" +
+            "        v1 = max(0.66, min(0.92, max(v, 0.76)))\n" +
+            "        r1, g1, b1 = colorsys.hsv_to_rgb(h, s1, v1)\n" +
+            "        print('#%02x%02x%02x' % (int(r1*255), int(g1*255), int(b1*255)))\n" +
+            "except Exception:\n" +
+            "    pass\n" +
+            "finally:\n" +
+            "    if tmp and os.path.exists(tmp): os.unlink(tmp)\n",
+            u
+        ];
+        artExtractProc.running = true;
+    }
 
     readonly property int cardWidth: 386
     readonly property int bridgeHeight: 12
@@ -430,16 +516,19 @@ Item {
             onPlChanged: {
                 mp.rememberLength(pl);
                 syncPos(true);
+                mp.refreshArtAccent(pl ? pl.trackArtUrl : "");
             }
             onTrackKeyChanged: {
                 mp.rememberLength(pl);
                 syncPos(true);
+                mp.refreshArtAccent(pl ? pl.trackArtUrl : "");
                 if (cardShell.entered)
                     trackSwapAnim.restart();
             }
             Component.onCompleted: {
                 mp.rememberLength(pl);
                 syncPos(true);
+                mp.refreshArtAccent(pl ? pl.trackArtUrl : "");
             }
 
             Connections {
@@ -448,6 +537,7 @@ Item {
                 function onTrackChanged() {
                     mp.rememberLength(popWin.pl);
                     popWin.syncPos(true);
+                    mp.refreshArtAccent(popWin.pl ? popWin.pl.trackArtUrl : "");
                 }
             }
 
@@ -891,7 +981,8 @@ Item {
                                                 width: 2
                                                 height: 2
                                                 radius: 1
-                                                color: popWin.playing ? mp.accentColor : mp.textMuted
+                                                color: popWin.playing ? mp.liveAccent : mp.textMuted
+                                                Behavior on color { ColorAnimation { duration: 220 } }
                                                 property bool live: mp.mounted && !mp.closing && popWin.playing
                                                 onLiveChanged: {
                                                     if (!live) { eqSeq.stop(); height = 2; }
@@ -916,12 +1007,40 @@ Item {
                                     text: popWin.statusFlash !== ""
                                         ? popWin.statusFlash
                                         : popWin.cleanSource
-                                    color: popWin.statusFlash !== "" ? mp.accentColor : mp.textMuted
+                                    color: popWin.statusFlash !== "" ? mp.liveAccent : mp.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 9
                                     font.bold: true
                                     font.letterSpacing: 1.0
                                     elide: Text.ElideRight
+                                }
+
+                                // Subtle cover-art adaptive accent toggle dot
+                                Item {
+                                    visible: mp.hasArtAccent
+                                    Layout.preferredWidth: 14
+                                    Layout.preferredHeight: 14
+
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 8
+                                        height: 8
+                                        radius: 4
+                                        color: mp.adaptiveArt ? mp.artAccent : "transparent"
+                                        border.width: 1
+                                        border.color: mp.adaptiveArt ? mp.artAccent : mp.textMuted
+                                        Behavior on color { ColorAnimation { duration: 180 } }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        anchors.margins: -4
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            mp.adaptiveArt = !mp.adaptiveArt;
+                                            popWin.flashStatus(mp.adaptiveArt ? "ART TINT" : "THEME TINT");
+                                        }
+                                    }
                                 }
 
                                 Row {
@@ -1097,7 +1216,7 @@ Item {
                                                     radius: Math.min(2, width / 2)
                                                     color: parent.isHead
                                                         ? mp.textPrimary
-                                                        : (parent.played ? mp.accentColor : (parent.inPreview ? mp.accentAlt : "#26FFFFFF"))
+                                                        : (parent.played ? mp.liveAccent : (parent.inPreview ? mp.accentAlt : "#26FFFFFF"))
                                                     opacity: parent.isHead ? 1.0 : (parent.played ? 0.92 : (parent.inPreview ? 0.55 : 0.72))
 
                                                     Behavior on height { NumberAnimation { duration: 130; easing.type: Easing.OutExpo } }
@@ -1147,7 +1266,7 @@ Item {
 
                                     Text {
                                         text: mp.formatDuration(mp.seeking && popWin.hasLength ? (popWin.dragFrac * popWin.effectiveLength) : popWin.livePos)
-                                        color: mp.seeking ? mp.accentColor : mp.textMuted
+                                        color: mp.seeking ? mp.liveAccent : mp.textMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 9
                                     }
@@ -1192,7 +1311,7 @@ Item {
                                                 width: parent.width
                                                 height: Math.max(2.5, Math.round(parent.baseAmp * 16 * parent.mod))
                                                 radius: width / 2
-                                                color: popWin.playing ? mp.accentColor : "#2AFFFFFF"
+                                                color: popWin.playing ? mp.liveAccent : "#2AFFFFFF"
                                                 opacity: popWin.playing ? (0.35 + 0.55 * parent.mod) : 0.45
 
                                                 Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.InOutSine } }
@@ -1314,9 +1433,10 @@ Item {
                                             width: 48
                                             height: 34
                                             radius: mp.playRadius
-                                            color: mp.accentColor
+                                            color: mp.liveAccent
                                             opacity: popWin.playing ? (playMa.containsMouse ? 0.34 : 0.16) : 0.0
                                             scale: popWin.playing ? (playMa.containsMouse ? 1.18 : 1.10) : 0.90
+                                            Behavior on color { ColorAnimation { duration: 220 } }
                                             Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                                             Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutExpo } }
                                         }
@@ -1326,16 +1446,17 @@ Item {
                                             readonly property bool canToggle: popWin.pl !== null && (popWin.pl.canTogglePlaying || popWin.pl.canPlay || popWin.pl.canPause)
                                             anchors.fill: parent
                                             radius: mp.playRadius
-                                            color: mp.accentColor
+                                            color: mp.liveAccent
                                             opacity: canToggle ? 1.0 : 0.38
                                             scale: playMa.pressed ? 0.90 : (playMa.containsMouse ? 1.05 : 1.0)
+                                            Behavior on color { ColorAnimation { duration: 220 } }
                                             Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
 
                                             Text {
                                                 anchors.centerIn: parent
                                                 anchors.horizontalCenterOffset: popWin.playing ? 0 : 1
                                                 text: popWin.playing ? "󰏤" : "󰐊"
-                                                color: mp.fgOnAccent
+                                                color: mp.liveFgOnAccent
                                                 font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 17
                                             }
