@@ -8,16 +8,32 @@ import QtQuick.Layouts
 Item {
     id: ap
 
+    property string themeId: "sumi-ink"
+    property bool isSideRail: false
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
     property color fgOnAccent: "#ffffff"
+    property color surfaceBg: "#09090c"
+    property color tonalBg: "#131318"
+    property color fgPrimary: "#f4f1ea"
+    property color fgMuted: "#7d7973"
     property color panelBg: "#EB09090C"
     property color cardBg: "#FF111116"
     property color cardIdleBg: "#CC0B0B0F"
     property color borderColor: "#1BFFFFFF"
     property int panelRadius: 12
     property int topMargin: 44
+
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property int cardRadius: isSumi ? 6 : 22
+    readonly property int trayRadius: isSumi ? 4 : 14
+    readonly property int innerRadius: isSumi ? 3 : 10
+    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
+    readonly property color tonalHover: Qt.lighter(tonalBg, 1.18)
+    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property color dangerColor: "#e56b64"
+    readonly property color dangerSoft: "#24E56B64"
 
     property bool open: false
     property string activeTab: "output" // "output" | "apps" | "input"
@@ -295,36 +311,46 @@ Item {
                     onClicked: ap.close()
                 }
 
-                // Sculpted obsidian panel matching NotifyCenter aesthetic
-                Rectangle {
+                // Theme-pigmented OLED audio panel (matches BarHoverCard & WifiPanel)
+                ClippingRectangle {
                     id: panel
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    anchors.topMargin: ap.topMargin
-                    anchors.rightMargin: 12
-                    width: 344
-                    height: Math.min(parent.height - ap.topMargin - 24, contentCol.implicitHeight + 40)
-                    radius: ap.panelRadius
-                    color: "#EA09090C"
+                    property bool entered: false
+
+                    anchors.top: ap.isSideRail ? undefined : parent.top
+                    anchors.right: ap.isSideRail ? undefined : parent.right
+                    anchors.bottom: ap.isSideRail ? parent.bottom : undefined
+                    anchors.left: ap.isSideRail ? parent.left : undefined
+                    anchors.topMargin: ap.isSideRail ? 0 : ap.topMargin
+                    anchors.rightMargin: ap.isSideRail ? 0 : 16
+                    anchors.leftMargin: ap.isSideRail ? 66 : 0
+                    anchors.bottomMargin: ap.isSideRail ? 28 : 0
+
+                    width: 340
+                    height: Math.min(parent.height - ap.topMargin - 24, Math.ceil(contentCol.implicitHeight) + 32)
+                    radius: ap.cardRadius
+                    color: ap.surfaceBase
                     border.width: 1
-                    border.color: "#1BFFFFFF"
-                    opacity: 0
-                    transform: Translate { id: panelSlide; y: -10 }
+                    border.color: "#1AFFFFFF"
+                    opacity: entered ? 1.0 : 0.0
+                    scale: entered ? 1.0 : 0.96
+                    transformOrigin: ap.isSideRail ? Item.BottomLeft : Item.Top
 
-                    Component.onCompleted: opacity = 1
+                    Component.onCompleted: entered = true
 
-                    Behavior on opacity {
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                    }
+                    Behavior on opacity { NumberAnimation { duration: 165; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
+                    Behavior on height { NumberAnimation { duration: 210; easing.type: Easing.OutExpo } }
 
-                    NumberAnimation {
-                        target: panelSlide
-                        property: "y"
-                        from: -10
-                        to: 0
-                        duration: 190
-                        easing.type: Easing.OutExpo
-                        running: true
+                    // 1px top catchlight
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: ap.cardRadius
+                        anchors.rightMargin: ap.cardRadius
+                        height: 1
+                        color: "#18FFFFFF"
+                        z: 20
                     }
 
                     MouseArea {
@@ -336,77 +362,34 @@ Item {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.margins: 20
+                        anchors.margins: 16
                         spacing: 14
 
-                        // ── 1. EDITORIAL HERO READOUT (MATCHES NOTIFYCENTER TYPOGRAPHY) ──
+                        // ── 1. HEADER + TACTILE CAPSULE MASTER SLIDER ──
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 10
+                            spacing: 12
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 14
+                                spacing: 12
 
-                                // Large tabular volume readout
-                                Row {
-                                    spacing: 2
-                                    Layout.alignment: Qt.AlignVCenter
-
-                                    Text {
-                                        text: audioWin.sinkMuted ? "00" : ap.padPct(ap.safePct(audioWin.activeSink))
-                                        color: audioWin.sinkMuted ? "#4a4743" : "#f4f1ea"
-                                        font.family: "Inter"
-                                        font.pixelSize: 34
-                                        font.bold: true
-                                    }
-
-                                    Text {
-                                        anchors.baseline: parent.children[0].baseline
-                                        text: audioWin.sinkMuted ? " MUTE" : "%"
-                                        color: audioWin.sinkMuted ? "#dc2626" : "#68655f"
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: audioWin.sinkMuted ? 10 : 13
-                                        font.bold: audioWin.sinkMuted
-                                    }
-                                }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    spacing: 2
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: ap.cleanLabel(audioWin.activeSink)
-                                        color: "#f4f1ea"
-                                        font.family: "Inter"
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: ap.deviceKind(audioWin.activeSink) + " · " + (Pipewire.preferredDefaultAudioSink ? "Pinned" : "Auto")
-                                        color: "#76726c"
-                                        font.family: "Inter"
-                                        font.pixelSize: 10
-                                        elide: Text.ElideRight
-                                    }
-                                }
-
-                                // Clean borderless mute icon button
+                                // Concentric mute icon squircle
                                 Rectangle {
-                                    width: 30
-                                    height: 30
-                                    radius: 15
-                                    color: muteBtnMa.containsMouse ? "#18FFFFFF" : "transparent"
+                                    Layout.preferredWidth: 38
+                                    Layout.preferredHeight: 38
+                                    radius: ap.isSumi ? 4 : 13
+                                    color: audioWin.sinkMuted
+                                        ? (muteBtnMa.containsMouse ? "#38E56B64" : ap.dangerSoft)
+                                        : (muteBtnMa.containsMouse ? Qt.rgba(ap.accentColor.r, ap.accentColor.g, ap.accentColor.b, 0.24) : ap.accentSoft)
+                                    scale: muteBtnMa.pressed ? 0.93 : 1.0
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+                                    Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: ap.sinkIcon(audioWin.activeSink, audioWin.sinkMuted, ap.safePct(audioWin.activeSink))
-                                        color: audioWin.sinkMuted ? "#dc2626" : (muteBtnMa.containsMouse ? "#f4f1ea" : "#9e9a93")
+                                        color: audioWin.sinkMuted ? ap.dangerColor : ap.accentColor
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 16
                                     }
@@ -419,31 +402,108 @@ Item {
                                         onClicked: ap.toggleNodeMute(audioWin.activeSink)
                                     }
                                 }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 1
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: ap.cleanLabel(audioWin.activeSink)
+                                        color: ap.fgPrimary
+                                        font.family: "Inter"
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: ap.deviceKind(audioWin.activeSink) + " · " + (Pipewire.preferredDefaultAudioSink ? "Pinned" : "Auto")
+                                        color: audioWin.sinkMuted ? ap.dangerColor : ap.fgMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Text {
+                                    text: audioWin.sinkMuted ? "Muted" : (ap.safePct(audioWin.activeSink) + "%")
+                                    color: audioWin.sinkMuted ? ap.dangerColor : ap.fgPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 15
+                                    font.weight: Font.Bold
+                                    font.features: ({ "tnum": 1 })
+                                }
                             }
 
-                            PrecisionFader {
+                            // Thick Tactile Capsule Master Slider (0–100%, matches BarHoverCard)
+                            ClippingRectangle {
+                                id: masterTrack
                                 Layout.fillWidth: true
-                                value: ap.safeVol(audioWin.activeSink)
-                                muted: audioWin.sinkMuted
-                                accentColor: ap.accentColor
-                                railHeight: 4
-                                notchHeight: 12
-                                onMoved: function(v) { ap.setNodeVol(audioWin.activeSink, v); }
+                                Layout.preferredHeight: 36
+                                radius: ap.isSumi ? 4 : 18
+                                color: ap.tonalBg
+
+                                readonly property real frac: Math.max(0.0, Math.min(1.0, ap.safeVol(audioWin.activeSink)))
+
+                                Rectangle {
+                                    id: masterFill
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    width: masterTrack.frac <= 0.005 ? 0 : Math.max(parent.height, Math.round(masterTrack.width * masterTrack.frac))
+                                    radius: masterTrack.radius
+                                    color: audioWin.sinkMuted ? "#4AFFFFFF" : ap.accentColor
+                                    opacity: audioWin.sinkMuted ? 0.35 : 1.0
+
+                                    Behavior on width { NumberAnimation { duration: masterDrag.pressed ? 35 : 170; easing.type: Easing.OutExpo } }
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Behavior on opacity { NumberAnimation { duration: 140 } }
+
+                                    Rectangle {
+                                        visible: masterFill.width >= 34
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 12
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 3
+                                        height: masterDrag.pressed ? 16 : 12
+                                        radius: 2
+                                        color: ap.fgOnAccent
+                                        opacity: audioWin.sinkMuted ? 0.5 : 0.72
+                                        Behavior on height { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: masterDrag
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    function applyX(mx) {
+                                        if (masterTrack.width <= 0) return;
+                                        ap.setNodeVol(audioWin.activeSink, Math.max(0.0, Math.min(1.0, mx / masterTrack.width)));
+                                    }
+                                    onPressed: function(ev) { applyX(ev.x); }
+                                    onPositionChanged: function(ev) { if (pressed) applyX(ev.x); }
+                                    onWheel: function(w) {
+                                        ap.setNodeVol(audioWin.activeSink, ap.safeVol(audioWin.activeSink) + (w.angleDelta.y > 0 ? 0.05 : -0.05));
+                                    }
+                                }
                             }
                         }
 
-                        // ── 2. MINIMAL UNDERLINE TAB RAIL (ZERO PILL CLUTTER) ──
+                        // ── 2. MINIMAL UNDERLINE TAB RAIL ──
                         Item {
                             Layout.fillWidth: true
                             implicitHeight: 28
 
-                            // Full-width base hairline
                             Rectangle {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
                                 height: 1
-                                color: "#14FFFFFF"
+                                color: "#12FFFFFF"
                             }
 
                             RowLayout {
@@ -470,17 +530,17 @@ Item {
 
                                             Text {
                                                 text: modelData.label
-                                                color: selected ? "#f4f1ea" : (tabMa.containsMouse ? "#b6b2aa" : "#68655f")
+                                                color: selected ? ap.fgPrimary : (tabMa.containsMouse ? Qt.rgba(ap.fgPrimary.r, ap.fgPrimary.g, ap.fgPrimary.b, 0.78) : ap.fgMuted)
                                                 font.family: "Inter"
-                                                font.pixelSize: 11
-                                                font.bold: selected
+                                                font.pixelSize: 12
+                                                font.weight: selected ? Font.DemiBold : Font.Normal
                                             }
 
                                             Text {
                                                 visible: modelData.count > 0
                                                 text: String(modelData.count)
-                                                color: selected ? ap.accentColor : "#524f4b"
-                                                font.family: "Inter"
+                                                color: selected ? ap.accentColor : ap.fgMuted
+                                                font.family: "JetBrainsMono Nerd Font"
                                                 font.pixelSize: 10
                                                 font.bold: true
                                             }
@@ -491,6 +551,7 @@ Item {
                                             anchors.right: parent.right
                                             anchors.bottom: parent.bottom
                                             height: 2
+                                            radius: 1
                                             color: ap.accentColor
                                             visible: selected
                                         }
@@ -507,12 +568,11 @@ Item {
 
                                 Item { Layout.fillWidth: true }
 
-                                // Quiet borderless Auto reset (matches NotifyCenter "Clear")
                                 Text {
                                     visible: (ap.activeTab === "output" && Pipewire.preferredDefaultAudioSink !== null)
                                           || (ap.activeTab === "input" && Pipewire.preferredDefaultAudioSource !== null)
                                     text: "Auto"
-                                    color: autoResetMa.containsMouse ? "#f4f1ea" : "#68655f"
+                                    color: autoResetMa.containsMouse ? ap.fgPrimary : ap.fgMuted
                                     font.family: "Inter"
                                     font.pixelSize: 11
 
@@ -533,87 +593,84 @@ Item {
                             }
                         }
 
-                        // ── 3A. OUTPUT LIST (FLAT, BORDERLESS, 2PX LEFT ACCENT) ──
-                        Flickable {
-                            visible: ap.activeTab === "output"
+                        // ── 3A. OUTPUT LIST (PIGMENTED TONAL TRAY) ──
+                        Rectangle {
+                            visible: ap.activeTab === "output" && audioWin.sinks.length > 0
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Math.min(240, sinkCol.implicitHeight)
-                            contentHeight: sinkCol.implicitHeight
-                            clip: true
-                            boundsBehavior: Flickable.StopAtBounds
+                            Layout.preferredHeight: Math.min(240, sinkCol.implicitHeight + 8)
+                            radius: ap.trayRadius
+                            color: ap.tonalBg
 
-                            ColumnLayout {
-                                id: sinkCol
-                                width: parent.width
-                                spacing: 2
+                            Flickable {
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                contentHeight: sinkCol.implicitHeight
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
 
-                                Repeater {
-                                    model: audioWin.sinks
-                                    delegate: Rectangle {
-                                        required property var modelData
-                                        readonly property bool isActive: audioWin.activeSink && audioWin.activeSink.id === modelData.id
-                                        readonly property bool rowMuted: modelData.audio ? modelData.audio.muted : false
+                                ColumnLayout {
+                                    id: sinkCol
+                                    width: parent.width
+                                    spacing: 2
 
-                                        Layout.fillWidth: true
-                                        implicitHeight: 38
-                                        radius: 6
-                                        color: isActive ? "#10FFFFFF" : (sinkRowMa.containsMouse ? "#0AFFFFFF" : "transparent")
+                                    Repeater {
+                                        model: audioWin.sinks
+                                        delegate: Rectangle {
+                                            required property var modelData
+                                            readonly property bool isActive: audioWin.activeSink && audioWin.activeSink.id === modelData.id
+                                            readonly property bool rowMuted: modelData.audio ? modelData.audio.muted : false
 
-                                        Behavior on color { ColorAnimation { duration: 100 } }
+                                            Layout.fillWidth: true
+                                            implicitHeight: 38
+                                            radius: ap.innerRadius
+                                            color: isActive ? ap.accentSoft : (sinkRowMa.containsMouse ? ap.tonalHover : "transparent")
+                                            Behavior on color { ColorAnimation { duration: 110 } }
 
-                                        // 2px vertical accent mark (exact NotifyCenter motif)
-                                        Rectangle {
-                                            visible: isActive
-                                            anchors.left: parent.left
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 2
-                                            height: 16
-                                            radius: 1
-                                            color: ap.accentColor
-                                        }
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 10
+                                                anchors.rightMargin: 10
+                                                spacing: 10
 
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 12
-                                            anchors.rightMargin: 10
-                                            spacing: 10
+                                                Text {
+                                                    Layout.preferredWidth: 18
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    text: ap.sinkIcon(modelData, rowMuted, ap.safePct(modelData))
+                                                    color: isActive ? ap.accentColor : ap.fgMuted
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 14
+                                                }
 
-                                            Text {
-                                                Layout.preferredWidth: 18
-                                                horizontalAlignment: Text.AlignHCenter
-                                                text: ap.sinkIcon(modelData, rowMuted, ap.safePct(modelData))
-                                                color: isActive ? ap.accentColor : "#5a5752"
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 14
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: ap.cleanLabel(modelData)
+                                                    color: isActive ? ap.fgPrimary : (sinkRowMa.containsMouse ? ap.fgPrimary : Qt.rgba(ap.fgPrimary.r, ap.fgPrimary.g, ap.fgPrimary.b, 0.72))
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 12
+                                                    font.weight: isActive ? Font.DemiBold : Font.Normal
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Text {
+                                                    text: rowMuted ? "Muted" : (ap.safePct(modelData) + "%")
+                                                    color: rowMuted ? ap.dangerColor : (isActive ? ap.accentColor : ap.fgMuted)
+                                                    font.family: "Inter"
+                                                    font.pixelSize: 11
+                                                    font.weight: Font.Medium
+                                                    font.features: ({ "tnum": 1 })
+                                                }
                                             }
 
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: ap.cleanLabel(modelData)
-                                                color: isActive ? "#f4f1ea" : (sinkRowMa.containsMouse ? "#d0cbc3" : "#8e8a84")
-                                                font.family: "Inter"
-                                                font.pixelSize: 12
-                                                font.bold: isActive
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Text {
-                                                text: rowMuted ? "MUTE" : (ap.safePct(modelData) + "%")
-                                                color: rowMuted ? "#dc2626" : (isActive ? "#b6b2aa" : "#524f4b")
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 10
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: sinkRowMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: ap.selectSink(modelData)
-                                            onWheel: function(w) {
-                                                var step = (w.angleDelta.y > 0) ? 0.05 : -0.05;
-                                                ap.setNodeVol(modelData, ap.safeVol(modelData) + step);
+                                            MouseArea {
+                                                id: sinkRowMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: ap.selectSink(modelData)
+                                                onWheel: function(w) {
+                                                    var step = (w.angleDelta.y > 0) ? 0.05 : -0.05;
+                                                    ap.setNodeVol(modelData, ap.safeVol(modelData) + step);
+                                                }
                                             }
                                         }
                                     }
@@ -621,13 +678,12 @@ Item {
                             }
                         }
 
-                        // ── 3B. APPS LIST (CLEAN INLINE FADERS, HAIRLINE DIVIDERS) ──
+                        // ── 3B. APPS LIST (TACTILE CAPSULE STREAM SLIDERS) ──
                         Item {
                             visible: ap.activeTab === "apps"
                             Layout.fillWidth: true
-                            Layout.preferredHeight: audioWin.appStreams.length === 0 ? 72 : Math.min(250, appsCol.implicitHeight)
+                            Layout.preferredHeight: audioWin.appStreams.length === 0 ? 72 : Math.min(256, appsCol.implicitHeight)
 
-                            // Quiet empty glyph (matches NotifyCenter)
                             Text {
                                 anchors.centerIn: parent
                                 visible: audioWin.appStreams.length === 0
@@ -647,11 +703,12 @@ Item {
                                 ColumnLayout {
                                     id: appsCol
                                     width: parent.width
-                                    spacing: 12
+                                    spacing: 10
 
                                     Repeater {
                                         model: audioWin.appStreams
-                                        delegate: ColumnLayout {
+                                        delegate: Rectangle {
+                                            id: appCard
                                             required property var modelData
                                             required property int index
                                             readonly property bool isMuted: modelData.audio ? modelData.audio.muted : false
@@ -659,84 +716,116 @@ Item {
                                             readonly property string sub: ap.appSubtitle(modelData)
 
                                             Layout.fillWidth: true
-                                            spacing: 6
+                                            implicitHeight: appInner.implicitHeight + 18
+                                            radius: ap.trayRadius
+                                            color: ap.tonalBg
 
-                                            Rectangle {
-                                                visible: index > 0
-                                                Layout.fillWidth: true
-                                                Layout.preferredHeight: 1
-                                                color: "#10FFFFFF"
-                                            }
+                                            ColumnLayout {
+                                                id: appInner
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.top: parent.top
+                                                anchors.margins: 10
+                                                spacing: 8
 
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 9
-
-                                                IconImage {
-                                                    visible: iconUrl !== ""
-                                                    source: iconUrl
-                                                    implicitSize: 18
-                                                    mipmap: true
-                                                }
-
-                                                Text {
-                                                    visible: iconUrl === ""
-                                                    text: "󰎈"
-                                                    color: "#76726c"
-                                                    font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 14
-                                                }
-
-                                                ColumnLayout {
+                                                RowLayout {
                                                     Layout.fillWidth: true
-                                                    spacing: 1
+                                                    spacing: 9
 
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        text: ap.appTitle(modelData)
-                                                        color: isMuted ? "#68655f" : "#f4f1ea"
-                                                        font.family: "Inter"
-                                                        font.pixelSize: 12
-                                                        font.bold: true
-                                                        elide: Text.ElideRight
+                                                    IconImage {
+                                                        visible: appCard.iconUrl !== ""
+                                                        source: appCard.iconUrl
+                                                        implicitSize: 18
+                                                        mipmap: true
                                                     }
 
                                                     Text {
+                                                        visible: appCard.iconUrl === ""
+                                                        text: "󰎈"
+                                                        color: ap.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 14
+                                                    }
+
+                                                    ColumnLayout {
                                                         Layout.fillWidth: true
-                                                        visible: sub !== ""
-                                                        text: sub
-                                                        color: "#68655f"
-                                                        font.family: "Inter"
-                                                        font.pixelSize: 10
-                                                        elide: Text.ElideRight
+                                                        spacing: 1
+
+                                                        Text {
+                                                            Layout.fillWidth: true
+                                                            text: ap.appTitle(appCard.modelData)
+                                                            color: appCard.isMuted ? ap.fgMuted : ap.fgPrimary
+                                                            font.family: "Inter"
+                                                            font.pixelSize: 12
+                                                            font.weight: Font.DemiBold
+                                                            elide: Text.ElideRight
+                                                        }
+
+                                                        Text {
+                                                            Layout.fillWidth: true
+                                                            visible: appCard.sub !== ""
+                                                            text: appCard.sub
+                                                            color: ap.fgMuted
+                                                            font.family: "Inter"
+                                                            font.pixelSize: 10
+                                                            elide: Text.ElideRight
+                                                        }
+                                                    }
+
+                                                    Text {
+                                                        text: appCard.isMuted ? "󰝟" : (ap.safePct(appCard.modelData) + "%")
+                                                        color: appCard.isMuted ? ap.dangerColor : (appMuteMa.containsMouse ? ap.fgPrimary : ap.fgMuted)
+                                                        font.family: appCard.isMuted ? "JetBrainsMono Nerd Font" : "Inter"
+                                                        font.pixelSize: appCard.isMuted ? 13 : 11
+                                                        font.weight: Font.Medium
+                                                        font.features: ({ "tnum": 1 })
+
+                                                        MouseArea {
+                                                            id: appMuteMa
+                                                            anchors.fill: parent
+                                                            anchors.margins: -6
+                                                            hoverEnabled: true
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: ap.toggleNodeMute(appCard.modelData)
+                                                        }
                                                     }
                                                 }
 
-                                                Text {
-                                                    text: isMuted ? "󰝟" : (ap.safePct(modelData) + "%")
-                                                    color: isMuted ? "#dc2626" : (appMuteMa.containsMouse ? "#f4f1ea" : "#8e8a84")
-                                                    font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: isMuted ? 13 : 11
+                                                ClippingRectangle {
+                                                    id: appTrack
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredHeight: 16
+                                                    radius: ap.isSumi ? 3 : 8
+                                                    color: ap.surfaceBase
+
+                                                    readonly property real frac: Math.max(0.0, Math.min(1.0, ap.safeVol(appCard.modelData)))
+
+                                                    Rectangle {
+                                                        anchors.left: parent.left
+                                                        anchors.top: parent.top
+                                                        anchors.bottom: parent.bottom
+                                                        width: appTrack.frac <= 0.005 ? 0 : Math.max(parent.height, Math.round(appTrack.width * appTrack.frac))
+                                                        radius: appTrack.radius
+                                                        color: appCard.isMuted ? "#4AFFFFFF" : ap.accentColor
+                                                        opacity: appCard.isMuted ? 0.35 : 0.92
+                                                        Behavior on width { NumberAnimation { duration: appDrag.pressed ? 35 : 150; easing.type: Easing.OutExpo } }
+                                                    }
 
                                                     MouseArea {
-                                                        id: appMuteMa
+                                                        id: appDrag
                                                         anchors.fill: parent
-                                                        anchors.margins: -6
-                                                        hoverEnabled: true
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: ap.toggleNodeMute(modelData)
+                                                        function applyX(mx) {
+                                                            if (appTrack.width <= 0) return;
+                                                            ap.setNodeVol(appCard.modelData, Math.max(0.0, Math.min(1.0, mx / appTrack.width)));
+                                                        }
+                                                        onPressed: function(ev) { applyX(ev.x); }
+                                                        onPositionChanged: function(ev) { if (pressed) applyX(ev.x); }
+                                                        onWheel: function(w) {
+                                                            ap.setNodeVol(appCard.modelData, ap.safeVol(appCard.modelData) + (w.angleDelta.y > 0 ? 0.05 : -0.05));
+                                                        }
                                                     }
                                                 }
-                                            }
-
-                                            PrecisionFader {
-                                                Layout.fillWidth: true
-                                                value: ap.safeVol(modelData)
-                                                muted: isMuted
-                                                accentColor: ap.accentColor
-                                                railHeight: 3
-                                                notchHeight: 11
-                                                onMoved: function(v) { ap.setNodeVol(modelData, v); }
                                             }
                                         }
                                     }
@@ -744,7 +833,7 @@ Item {
                             }
                         }
 
-                        // ── 3C. INPUT (MIC GAIN + FLAT DEVICE LIST — ZERO CAPTURE STREAMS) ──
+                        // ── 3C. INPUT (MIC CAPSULE GAIN + TONAL DEVICE TRAY) ──
                         ColumnLayout {
                             visible: ap.activeTab === "input"
                             Layout.fillWidth: true
@@ -753,22 +842,29 @@ Item {
                             ColumnLayout {
                                 visible: audioWin.activeSource !== null
                                 Layout.fillWidth: true
-                                spacing: 6
+                                spacing: 8
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 8
+                                    spacing: 10
 
-                                    Text {
-                                        text: audioWin.srcMuted ? "󰍭" : "󰍬"
-                                        color: audioWin.srcMuted ? "#dc2626" : (micMuteMa.containsMouse ? "#f4f1ea" : ap.accentColor)
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 14
+                                    Rectangle {
+                                        Layout.preferredWidth: 30
+                                        Layout.preferredHeight: 30
+                                        radius: ap.innerRadius
+                                        color: audioWin.srcMuted ? ap.dangerSoft : ap.accentSoft
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: audioWin.srcMuted ? "󰍭" : "󰍬"
+                                            color: audioWin.srcMuted ? ap.dangerColor : ap.accentColor
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 14
+                                        }
 
                                         MouseArea {
                                             id: micMuteMa
                                             anchors.fill: parent
-                                            anchors.margins: -6
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: ap.toggleNodeMute(audioWin.activeSource)
@@ -778,117 +874,137 @@ Item {
                                     Text {
                                         Layout.fillWidth: true
                                         text: ap.cleanLabel(audioWin.activeSource)
-                                        color: "#f4f1ea"
+                                        color: ap.fgPrimary
                                         font.family: "Inter"
                                         font.pixelSize: 12
-                                        font.bold: true
+                                        font.weight: Font.DemiBold
                                         elide: Text.ElideRight
                                     }
 
                                     Text {
-                                        text: audioWin.srcMuted ? "MUTE" : (ap.safePct(audioWin.activeSource) + "%")
-                                        color: audioWin.srcMuted ? "#dc2626" : "#8e8a84"
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
+                                        text: audioWin.srcMuted ? "Off" : (ap.safePct(audioWin.activeSource) + "%")
+                                        color: audioWin.srcMuted ? ap.dangerColor : ap.fgMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                        font.features: ({ "tnum": 1 })
                                     }
                                 }
 
-                                PrecisionFader {
+                                ClippingRectangle {
+                                    id: micTrack
                                     Layout.fillWidth: true
-                                    value: ap.safeVol(audioWin.activeSource)
-                                    muted: audioWin.srcMuted
-                                    accentColor: ap.accentColor
-                                    railHeight: 3
-                                    notchHeight: 11
-                                    onMoved: function(v) { ap.setNodeVol(audioWin.activeSource, v); }
+                                    Layout.preferredHeight: 28
+                                    radius: ap.isSumi ? 4 : 14
+                                    color: ap.tonalBg
+
+                                    readonly property real frac: Math.max(0.0, Math.min(1.0, ap.safeVol(audioWin.activeSource)))
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        width: micTrack.frac <= 0.005 ? 0 : Math.max(parent.height, Math.round(micTrack.width * micTrack.frac))
+                                        radius: micTrack.radius
+                                        color: audioWin.srcMuted ? "#4AFFFFFF" : ap.accentColor
+                                        opacity: audioWin.srcMuted ? 0.35 : 1.0
+                                        Behavior on width { NumberAnimation { duration: micDrag.pressed ? 35 : 160; easing.type: Easing.OutExpo } }
+                                    }
+
+                                    MouseArea {
+                                        id: micDrag
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        function applyX(mx) {
+                                            if (micTrack.width <= 0) return;
+                                            ap.setNodeVol(audioWin.activeSource, Math.max(0.0, Math.min(1.0, mx / micTrack.width)));
+                                        }
+                                        onPressed: function(ev) { applyX(ev.x); }
+                                        onPositionChanged: function(ev) { if (pressed) applyX(ev.x); }
+                                        onWheel: function(w) {
+                                            ap.setNodeVol(audioWin.activeSource, ap.safeVol(audioWin.activeSource) + (w.angleDelta.y > 0 ? 0.05 : -0.05));
+                                        }
+                                    }
                                 }
                             }
 
                             Rectangle {
-                                visible: audioWin.activeSource !== null
+                                visible: audioWin.sources.length > 0
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 1
-                                color: "#12FFFFFF"
-                            }
+                                Layout.preferredHeight: Math.min(180, srcCol.implicitHeight + 8)
+                                radius: ap.trayRadius
+                                color: ap.tonalBg
 
-                            Flickable {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Math.min(180, srcCol.implicitHeight)
-                                contentHeight: srcCol.implicitHeight
-                                clip: true
-                                boundsBehavior: Flickable.StopAtBounds
+                                Flickable {
+                                    anchors.fill: parent
+                                    anchors.margins: 4
+                                    contentHeight: srcCol.implicitHeight
+                                    clip: true
+                                    boundsBehavior: Flickable.StopAtBounds
 
-                                ColumnLayout {
-                                    id: srcCol
-                                    width: parent.width
-                                    spacing: 2
+                                    ColumnLayout {
+                                        id: srcCol
+                                        width: parent.width
+                                        spacing: 2
 
-                                    Repeater {
-                                        model: audioWin.sources
-                                        delegate: Rectangle {
-                                            required property var modelData
-                                            readonly property bool isActive: audioWin.activeSource && audioWin.activeSource.id === modelData.id
-                                            readonly property bool rowMuted: modelData.audio ? modelData.audio.muted : false
+                                        Repeater {
+                                            model: audioWin.sources
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                readonly property bool isActive: audioWin.activeSource && audioWin.activeSource.id === modelData.id
+                                                readonly property bool rowMuted: modelData.audio ? modelData.audio.muted : false
 
-                                            Layout.fillWidth: true
-                                            implicitHeight: 36
-                                            radius: 6
-                                            color: isActive ? "#10FFFFFF" : (srcRowMa.containsMouse ? "#0AFFFFFF" : "transparent")
+                                                Layout.fillWidth: true
+                                                implicitHeight: 36
+                                                radius: ap.innerRadius
+                                                color: isActive ? ap.accentSoft : (srcRowMa.containsMouse ? ap.tonalHover : "transparent")
+                                                Behavior on color { ColorAnimation { duration: 110 } }
 
-                                            Behavior on color { ColorAnimation { duration: 100 } }
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 10
+                                                    anchors.rightMargin: 10
+                                                    spacing: 10
 
-                                            Rectangle {
-                                                visible: isActive
-                                                anchors.left: parent.left
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                width: 2
-                                                height: 14
-                                                radius: 1
-                                                color: ap.accentColor
-                                            }
+                                                    Text {
+                                                        Layout.preferredWidth: 18
+                                                        horizontalAlignment: Text.AlignHCenter
+                                                        text: rowMuted ? "󰍭" : "󰍬"
+                                                        color: isActive ? ap.accentColor : ap.fgMuted
+                                                        font.family: "JetBrainsMono Nerd Font"
+                                                        font.pixelSize: 13
+                                                    }
 
-                                            RowLayout {
-                                                anchors.fill: parent
-                                                anchors.leftMargin: 12
-                                                anchors.rightMargin: 10
-                                                spacing: 10
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: ap.cleanLabel(modelData)
+                                                        color: isActive ? ap.fgPrimary : (srcRowMa.containsMouse ? ap.fgPrimary : Qt.rgba(ap.fgPrimary.r, ap.fgPrimary.g, ap.fgPrimary.b, 0.72))
+                                                        font.family: "Inter"
+                                                        font.pixelSize: 12
+                                                        font.weight: isActive ? Font.DemiBold : Font.Normal
+                                                        elide: Text.ElideRight
+                                                    }
 
-                                                Text {
-                                                    Layout.preferredWidth: 18
-                                                    horizontalAlignment: Text.AlignHCenter
-                                                    text: rowMuted ? "󰍭" : "󰍬"
-                                                    color: isActive ? ap.accentColor : "#5a5752"
-                                                    font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 13
+                                                    Text {
+                                                        text: rowMuted ? "Off" : (ap.safePct(modelData) + "%")
+                                                        color: rowMuted ? ap.dangerColor : (isActive ? ap.accentColor : ap.fgMuted)
+                                                        font.family: "Inter"
+                                                        font.pixelSize: 11
+                                                        font.weight: Font.Medium
+                                                        font.features: ({ "tnum": 1 })
+                                                    }
                                                 }
 
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: ap.cleanLabel(modelData)
-                                                    color: isActive ? "#f4f1ea" : (srcRowMa.containsMouse ? "#d0cbc3" : "#8e8a84")
-                                                    font.family: "Inter"
-                                                    font.pixelSize: 12
-                                                    font.bold: isActive
-                                                    elide: Text.ElideRight
-                                                }
-
-                                                Text {
-                                                    text: rowMuted ? "MUTE" : (ap.safePct(modelData) + "%")
-                                                    color: rowMuted ? "#dc2626" : (isActive ? "#b6b2aa" : "#524f4b")
-                                                    font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 10
-                                                }
-                                            }
-
-                                            MouseArea {
-                                                id: srcRowMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: ap.selectSource(modelData)
-                                                onWheel: function(w) {
-                                                    var step = (w.angleDelta.y > 0) ? 0.05 : -0.05;
-                                                    ap.setNodeVol(modelData, ap.safeVol(modelData) + step);
+                                                MouseArea {
+                                                    id: srcRowMa
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: ap.selectSource(modelData)
+                                                    onWheel: function(w) {
+                                                        var step = (w.angleDelta.y > 0) ? 0.05 : -0.05;
+                                                        ap.setNodeVol(modelData, ap.safeVol(modelData) + step);
+                                                    }
                                                 }
                                             }
                                         }

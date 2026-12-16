@@ -1238,10 +1238,16 @@ ShellRoot {
     // Native PipeWire Audio Popup (replaces pavucontrol — zero mic capture streams)
     AudioPanel {
         id: audioPanel
+        themeId: root.activeThemeId
+        isSideRail: root.effectiveBarId === "terracotta"
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura
         fgOnAccent: root.themeFgOnAccent
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
         panelBg: root.themeBg
         cardBg: root.themeCardBg
         cardIdleBg: root.themeCardIdleBg
@@ -1346,7 +1352,12 @@ ShellRoot {
     BluetoothPanel {
         id: bluetoothPanel
         themeId: root.activeThemeId
+        isSideRail: root.effectiveBarId === "terracotta"
         panelBg: root.themeBg
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura

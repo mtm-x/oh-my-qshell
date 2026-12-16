@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import Quickshell.Bluetooth
 import QtQuick
 import QtQuick.Layouts
@@ -8,7 +9,12 @@ Item {
     id: bt
 
     property string themeId: "sumi-ink"
+    property bool isSideRail: false
     property color panelBg: "#EC0B0B0E"
+    property color surfaceBg: "#09090c"
+    property color tonalBg: "#131318"
+    property color fgPrimary: "#f4f1ea"
+    property color fgMuted: "#7d7973"
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
@@ -16,6 +22,15 @@ Item {
     property color borderColor: "#1BFFFFFF"
     property int panelRadius: 14
     property int topMargin: 44
+
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property int cardRadius: isSumi ? 6 : 22
+    readonly property int trayRadius: isSumi ? 4 : 14
+    readonly property int innerRadius: isSumi ? 3 : 10
+    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
+    readonly property color tonalHover: Qt.lighter(tonalBg, 1.18)
+    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property color dangerColor: "#e56b64"
 
     readonly property color uiAccent: bt.accentColor
     readonly property color uiAccentFg: bt.fgOnAccent
@@ -88,18 +103,17 @@ Item {
         return /^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$/.test(str.trim());
     }
 
+    function batteryPct(dev) {
+        if (!dev || !dev.connected || !dev.batteryAvailable || dev.battery < 0) return -1;
+        return dev.battery <= 1.0 ? Math.round(dev.battery * 100) : Math.round(dev.battery);
+    }
+
     function statusText(dev) {
         if (!dev) return "";
         if (dev.pairing) return "Pairing…";
         if (dev.state === BluetoothDeviceState.Connecting) return "Connecting…";
         if (dev.state === BluetoothDeviceState.Disconnecting) return "Disconnecting…";
-        if (dev.connected) {
-            if (dev.batteryAvailable && dev.battery >= 0) {
-                var pct = dev.battery <= 1.0 ? Math.round(dev.battery * 100) : Math.round(dev.battery);
-                return "Connected · " + pct + "%";
-            }
-            return "Connected";
-        }
+        if (dev.connected) return "Connected";
         if (dev.paired) return "Saved";
         return "Tap to pair";
     }
@@ -233,34 +247,45 @@ Item {
                     onClicked: bt.close()
                 }
 
-                Rectangle {
+                ClippingRectangle {
                     id: panel
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    anchors.topMargin: bt.topMargin
-                    anchors.rightMargin: 12
-                    width: 348
-                    height: Math.min(480, contentCol.implicitHeight + 32)
-                    radius: bt.themeId === "sumi-ink" ? 4 : Math.min(bt.panelRadius + 4, 18)
-                    color: bt.panelBg
+                    property bool entered: false
+
+                    anchors.top: bt.isSideRail ? undefined : parent.top
+                    anchors.right: bt.isSideRail ? undefined : parent.right
+                    anchors.bottom: bt.isSideRail ? parent.bottom : undefined
+                    anchors.left: bt.isSideRail ? parent.left : undefined
+                    anchors.topMargin: bt.isSideRail ? 0 : bt.topMargin
+                    anchors.rightMargin: bt.isSideRail ? 0 : 16
+                    anchors.leftMargin: bt.isSideRail ? 66 : 0
+                    anchors.bottomMargin: bt.isSideRail ? 28 : 0
+
+                    width: 326
+                    height: Math.min(484, Math.ceil(contentCol.implicitHeight) + 32)
+                    radius: bt.cardRadius
+                    color: bt.surfaceBase
                     border.width: 1
-                    border.color: bt.borderColor
-                    opacity: 0
-                    transform: Translate { id: panelSlide; y: -8 }
+                    border.color: "#1AFFFFFF"
+                    opacity: entered ? 1.0 : 0.0
+                    scale: entered ? 1.0 : 0.96
+                    transformOrigin: bt.isSideRail ? Item.BottomLeft : Item.Top
 
-                    Component.onCompleted: opacity = 1
+                    Component.onCompleted: entered = true
 
-                    Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                    Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: 165; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
+                    Behavior on height { NumberAnimation { duration: 210; easing.type: Easing.OutExpo } }
 
-                    NumberAnimation {
-                        target: panelSlide
-                        property: "y"
-                        from: -8
-                        to: 0
-                        duration: 170
-                        easing.type: Easing.OutExpo
-                        running: true
+                    // 1px top catchlight
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: bt.cardRadius
+                        anchors.rightMargin: bt.cardRadius
+                        height: 1
+                        color: "#18FFFFFF"
+                        z: 20
                     }
 
                     MouseArea { anchors.fill: parent }
@@ -273,39 +298,62 @@ Item {
                         anchors.margins: 16
                         spacing: 12
 
-                        // Header
+                        // Header: Concentric Icon Squircle + Title + Scan + M3 Pill Toggle
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
 
-                            Text {
-                                text: btWin.powered ? "󰂯" : "󰂲"
-                                color: btWin.powered ? bt.uiAccent : "#62626a"
-                                font.family: bt.iconFont
-                                font.pixelSize: 16
+                            Rectangle {
+                                Layout.preferredWidth: 38
+                                Layout.preferredHeight: 38
+                                radius: bt.isSumi ? 4 : 13
+                                color: btWin.powered ? bt.accentSoft : bt.tonalBg
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: btWin.powered ? "󰂯" : "󰂲"
+                                    color: btWin.powered ? bt.accentColor : bt.fgMuted
+                                    font.family: bt.iconFont
+                                    font.pixelSize: 16
+                                }
                             }
 
-                            Text {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                text: "Bluetooth"
-                                color: "#f5f5f7"
-                                font.family: bt.uiFont
-                                font.pixelSize: 14
-                                font.weight: Font.DemiBold
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Bluetooth"
+                                    color: bt.fgPrimary
+                                    font.family: bt.uiFont
+                                    font.pixelSize: 14
+                                    font.weight: Font.DemiBold
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: !bt.adapter ? "No adapter" : (!btWin.powered ? "Off" : (btWin.scanning ? "Scanning…" : (btWin.sortedDevices.length + " devices")))
+                                    color: bt.fgMuted
+                                    font.family: bt.uiFont
+                                    font.pixelSize: 11
+                                }
                             }
 
                             // Scan chip
                             Rectangle {
                                 visible: btWin.powered
-                                Layout.preferredWidth: 30
-                                Layout.preferredHeight: 30
-                                radius: 15
-                                color: btWin.scanning ? "#22FFFFFF" : (scanMa.containsMouse ? "#14FFFFFF" : "transparent")
+                                Layout.preferredWidth: 32
+                                Layout.preferredHeight: 32
+                                radius: bt.innerRadius
+                                color: btWin.scanning ? bt.accentSoft : (scanMa.containsMouse ? bt.tonalHover : bt.tonalBg)
+                                Behavior on color { ColorAnimation { duration: 130 } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰑓"
-                                    color: btWin.scanning ? "#f5f5f7" : (scanMa.containsMouse ? "#e4e4e7" : "#71717a")
+                                    color: btWin.scanning ? bt.accentColor : (scanMa.containsMouse ? bt.fgPrimary : bt.fgMuted)
                                     font.family: bt.iconFont
                                     font.pixelSize: 14
 
@@ -327,27 +375,30 @@ Item {
                                 }
                             }
 
-                            // Clean pill power switch
+                            // M3-style tactile pill switch (matches BarHoverCard & WifiPanel)
                             Rectangle {
-                                Layout.preferredWidth: 40
-                                Layout.preferredHeight: 22
-                                radius: 11
-                                color: btWin.powered ? bt.uiAccent : "#24FFFFFF"
-
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Layout.preferredWidth: 44
+                                Layout.preferredHeight: 24
+                                radius: bt.isSumi ? 4 : 12
+                                color: btWin.powered ? bt.accentColor : bt.tonalBg
+                                border.width: btWin.powered ? 0 : 1
+                                border.color: "#18FFFFFF"
+                                Behavior on color { ColorAnimation { duration: 160 } }
 
                                 Rectangle {
-                                    width: 16
-                                    height: 16
-                                    radius: 8
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: btWin.powered ? 21 : 3
-                                    color: btWin.powered ? bt.uiAccentFg : "#d4d4d8"
-
-                                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                    y: 3
+                                    width: btPowMa.pressed ? 21 : 18
+                                    height: 18
+                                    radius: bt.isSumi ? 3 : 9
+                                    x: btWin.powered ? (parent.width - width - 3) : 3
+                                    color: btWin.powered ? bt.fgOnAccent : bt.fgMuted
+                                    Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
+                                    Behavior on width { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                                    Behavior on color { ColorAnimation { duration: 150 } }
                                 }
 
                                 MouseArea {
+                                    id: btPowMa
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: bt.togglePower()
@@ -355,19 +406,42 @@ Item {
                             }
                         }
 
-                        // Subtle divider
-                        Rectangle {
+                        // Subtle divider + live scanning hairline pulse
+                        Item {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 1
-                            color: "#12FFFFFF"
+                            Layout.preferredHeight: 2
+
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width
+                                height: 1
+                                color: "#12FFFFFF"
+                            }
+
+                            Rectangle {
+                                id: scanBar
+                                visible: btWin.scanning
+                                height: 2
+                                width: 84
+                                radius: 1
+                                color: bt.accentColor
+                                opacity: 0.85
+
+                                SequentialAnimation on x {
+                                    running: btWin.scanning
+                                    loops: Animation.Infinite
+                                    NumberAnimation { from: 0; to: Math.max(0, panel.width - 116); duration: 1100; easing.type: Easing.InOutSine }
+                                    NumberAnimation { from: Math.max(0, panel.width - 116); to: 0; duration: 1100; easing.type: Easing.InOutSine }
+                                }
+                            }
                         }
 
                         // Empty / Off state
                         ColumnLayout {
                             visible: !btWin.powered || btWin.sortedDevices.length === 0
                             Layout.fillWidth: true
-                            Layout.topMargin: 22
-                            Layout.bottomMargin: 22
+                            Layout.topMargin: 20
+                            Layout.bottomMargin: 20
                             spacing: 8
 
                             Text {
@@ -381,18 +455,18 @@ Item {
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: !bt.adapter ? "No adapter" : (!btWin.powered ? "Bluetooth is off" : (btWin.scanning ? "Searching nearby…" : "No devices"))
-                                color: "#71717a"
+                                color: bt.fgMuted
                                 font.family: bt.uiFont
                                 font.pixelSize: 12
                             }
                         }
 
-                        // Device list
+                        // Device list inside tonal tray
                         ListView {
                             id: devList
                             visible: btWin.powered && btWin.sortedDevices.length > 0
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Math.min(370, contentHeight)
+                            Layout.preferredHeight: Math.min(368, contentHeight)
                             model: btWin.sortedDevices
                             spacing: 6
                             clip: true
@@ -400,18 +474,20 @@ Item {
 
                             delegate: Rectangle {
                                 id: devRow
+                                required property var modelData
+                                required property int index
                                 width: devList.width
                                 height: 56
-                                radius: 13
+                                radius: bt.trayRadius
 
                                 readonly property var dev: modelData
                                 readonly property bool isConn: dev ? dev.connected : false
-                                readonly property bool isBusy: dev ? (dev.pairing || dev.state === BluetoothDeviceState.Connecting || dev.state === BluetoothDeviceState.Disconnecting) : false
+                                readonly property int batVal: bt.batteryPct(dev)
                                 readonly property bool isSel: index === bt.selectedIdx || rowMa.containsMouse
 
-                                color: isConn ? "#18FFFFFF" : (isSel ? "#12FFFFFF" : "#08FFFFFF")
+                                color: isConn ? bt.accentSoft : (isSel ? bt.tonalHover : bt.tonalBg)
                                 border.width: 1
-                                border.color: isConn ? "#2CFFFFFF" : (isSel ? "#1CFFFFFF" : "transparent")
+                                border.color: isConn ? Qt.rgba(bt.accentColor.r, bt.accentColor.g, bt.accentColor.b, 0.45) : "transparent"
 
                                 Behavior on color { ColorAnimation { duration: 120 } }
                                 Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -421,31 +497,30 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onEntered: bt.selectedIdx = index
+                                    onEntered: bt.selectedIdx = devRow.index
                                     onClicked: bt.activateDevice(devRow.dev)
                                 }
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 11
-                                    anchors.rightMargin: 11
-                                    spacing: 11
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 10
 
-                                    // Circular icon badge
+                                    // Concentric icon squircle
                                     Rectangle {
                                         Layout.preferredWidth: 36
                                         Layout.preferredHeight: 36
-                                        radius: 18
-                                        color: devRow.isConn ? bt.uiAccent : "#14FFFFFF"
-
+                                        radius: bt.innerRadius
+                                        color: devRow.isConn ? bt.accentColor : bt.surfaceBase
                                         Behavior on color { ColorAnimation { duration: 130 } }
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: bt.deviceIcon(devRow.dev)
-                                            color: devRow.isConn ? bt.uiAccentFg : "#d4d4d8"
+                                            color: devRow.isConn ? bt.fgOnAccent : bt.fgPrimary
                                             font.family: bt.iconFont
-                                            font.pixelSize: 16
+                                            font.pixelSize: 15
                                         }
                                     }
 
@@ -457,7 +532,7 @@ Item {
                                         Text {
                                             Layout.fillWidth: true
                                             text: bt.deviceLabel(devRow.dev)
-                                            color: devRow.isConn || devRow.isSel ? "#f5f5f7" : "#d4d4d8"
+                                            color: bt.fgPrimary
                                             font.family: bt.uiFont
                                             font.pixelSize: 13
                                             font.weight: devRow.isConn ? Font.DemiBold : Font.Medium
@@ -467,28 +542,38 @@ Item {
                                         Text {
                                             Layout.fillWidth: true
                                             text: bt.statusText(devRow.dev)
-                                            color: devRow.isConn ? "#d4d4d8" : "#71717a"
+                                            color: devRow.isConn ? bt.accentColor : bt.fgMuted
                                             font.family: bt.uiFont
                                             font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
                                     }
 
-                                    // Forget button (always mounted for paired devices so hover never flickers)
+                                    // Live peripheral battery readout (when exposed by BlueZ)
+                                    Text {
+                                        visible: devRow.batVal >= 0
+                                        text: devRow.batVal + "%"
+                                        color: devRow.batVal <= 20 ? bt.dangerColor : bt.fgPrimary
+                                        font.family: bt.uiFont
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                        font.features: ({ "tnum": 1 })
+                                    }
+
+                                    // Forget button
                                     Rectangle {
                                         visible: devRow.dev && devRow.dev.paired
                                         opacity: (rowMa.containsMouse || forgetMa.containsMouse) ? 1.0 : 0.25
                                         Layout.preferredWidth: 28
                                         Layout.preferredHeight: 28
-                                        radius: 14
-                                        color: forgetMa.containsMouse ? "#28ef4444" : "transparent"
-
+                                        radius: bt.innerRadius
+                                        color: forgetMa.containsMouse ? "#28E56B64" : "transparent"
                                         Behavior on opacity { NumberAnimation { duration: 110 } }
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: "󰆴"
-                                            color: forgetMa.containsMouse ? "#f87171" : "#71717a"
+                                            color: forgetMa.containsMouse ? bt.dangerColor : bt.fgMuted
                                             font.family: bt.iconFont
                                             font.pixelSize: 13
                                         }
