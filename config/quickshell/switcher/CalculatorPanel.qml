@@ -512,6 +512,24 @@ Item {
     }
 
     Process { id: focusProc; running: false }
+    Process { id: warpProc; running: false }
+
+    Timer {
+        id: warpTimer
+        interval: 90
+        repeat: false
+        onTriggered: calc.warpCursorToCalc()
+    }
+
+    function warpCursorToCalc() {
+        warpProc.running = false;
+        warpProc.command = [
+            "sh", "-c",
+            "pos=$(hyprctl clients -j 2>/dev/null | jq -r '.[] | select(.title == \"Calculator\") | \"\\(.at[0] + (.size[0]/2 | floor)) \\(.at[1] + (.size[1]/2 | floor))\"' | head -n1); " +
+            "[ -n \"$pos\" ] && hyprctl dispatch movecursor $pos"
+        ];
+        warpProc.running = true;
+    }
 
     function normAddr(a) {
         if (!a || a === "") return "";
@@ -586,11 +604,12 @@ Item {
         if (!calc.open) {
             captureActiveApp();
             calc.open = true;
+            warpTimer.restart();
             return;
         }
         // Smart keyboard focus ping-pong:
         // If Calculator currently has focus -> jump straight back to last app (keep Calculator open).
-        // Otherwise -> save current app and jump focus straight into Calculator.
+        // Otherwise -> save current app and jump focus + cursor straight into Calculator.
         var cur = Hyprland.activeToplevel;
         var isCalcFocused = calc.winFocused || (cur && cur.title === "Calculator");
         if (isCalcFocused) {
@@ -601,6 +620,7 @@ Item {
             captureActiveApp();
             var cAddr = findCalcAddr();
             focusWindowSelector(cAddr !== "" ? ("address:" + cAddr) : "title:^Calculator$");
+            warpCursorToCalc();
         }
     }
 
