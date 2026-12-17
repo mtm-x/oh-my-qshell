@@ -29,8 +29,6 @@ Item {
     property bool open: false
     property string mode: "basic" // "basic" | "prog"
     property bool copiedFlash: false
-    property int posTop: 56
-    property int posRight: 16
 
     // ── BASIC MODE STATE ──
     property string basicExpr: ""
@@ -510,8 +508,24 @@ Item {
         }
     }
 
+    Process { id: focusProc; running: false }
+
     function toggle() {
-        calc.open = !calc.open;
+        if (!calc.open) {
+            calc.open = true;
+            return;
+        }
+        // Smart keyboard focus ping-pong:
+        // If Calculator is focused -> return focus to previous app (keep Calculator open).
+        // If another app is focused -> jump focus straight into Calculator.
+        focusProc.running = false;
+        focusProc.command = [
+            "sh", "-c",
+            "t=$(hyprctl activewindow -j 2>/dev/null | jq -r '.title // \"\"'); " +
+            "if [ \"$t\" = 'Calculator' ]; then hyprctl dispatch focuscurrentorlast; " +
+            "else hyprctl dispatch focuswindow 'title:^Calculator$'; fi"
+        ];
+        focusProc.running = true;
     }
 
     function close() {
@@ -519,58 +533,34 @@ Item {
     }
 
     // =====================================================================
-    // FLOATING NON-MODAL PITCH-BLACK CALCULATOR (0 KB IDLE RAM)
+    // NATIVE FLOATING XDG TOPLEVEL CALCULATOR (0 KB IDLE RAM)
     // =====================================================================
     LazyLoader {
         active: calc.open
 
-        PanelWindow {
+        FloatingWindow {
             id: calcWin
+            title: "Calculator"
+            readonly property int targetW: calc.mode === "prog" ? 376 : 316
+            readonly property int targetH: Math.max(360, Math.ceil(cardCol.implicitHeight) + 28)
+            implicitWidth: targetW
+            implicitHeight: targetH
+            minimumSize: Qt.size(targetW, targetH)
+            maximumSize: Qt.size(targetW, targetH)
+            color: "#FF040406"
+            visible: true
 
-            property bool _focusReleased: false
-            WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.namespace: "quickshell-calc"
-            WlrLayershell.keyboardFocus: calcWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: calcWin._focusReleased = true
-            }
-
-            anchors {
-                top: true
-                right: true
-            }
-
-            margins {
-                top: calc.posTop
-                right: calc.posRight
-            }
-
-            // Fixed Wayland surface ceiling + exact card input mask (zero buffer reallocation, full click-through outside)
-            implicitWidth: 380
-            implicitHeight: 640
-
-            mask: Region {
-                item: calcCard
+            onVisibleChanged: {
+                if (!visible && calc.open)
+                    calc.open = false;
             }
 
             Item {
                 id: calcStage
                 anchors.fill: parent
                 focus: true
-                opacity: 0
 
-                Component.onCompleted: {
-                    opacity = 1;
-                    calcCard.scale = 1.0;
-                    calcStage.forceActiveFocus();
-                }
-
-                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Component.onCompleted: calcStage.forceActiveFocus()
 
                 Keys.onEscapePressed: calc.close()
                 Keys.onTabPressed: function(ev) {
@@ -640,37 +630,25 @@ Item {
                     }
                 }
 
-                // Pitch-black floating calculator surface (non-modal, click-through outside)
+                // Pitch-black floating calculator surface (native Hyprland window)
                 Rectangle {
                     id: calcCard
-                    anchors.top: parent.top
-                    anchors.right: parent.right
-                    width: calc.mode === "prog" ? 376 : 316
-                    height: cardCol.implicitHeight + 28
-                    radius: calc.cardRadius
-                    color: calc.pitchBg
+                    anchors.fill: parent
+                    color: "#FF040406"
                     border.width: 1
-                    border.color: "#22FFFFFF"
-                    scale: 0.96
-                    transformOrigin: Item.TopRight
-
-                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
-                    Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
-                    Behavior on height { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
+                    border.color: "#1EFFFFFF"
 
                     // 1px top catchlight
                     Rectangle {
                         anchors.top: parent.top
                         anchors.left: parent.left
                         anchors.right: parent.right
-                        anchors.leftMargin: calc.cardRadius
-                        anchors.rightMargin: calc.cardRadius
                         height: 1
                         color: "#18FFFFFF"
                         z: 2
                     }
 
-                    // Re-focus keyboard input when clicking back into the floating calculator
+                    // Ensure keyboard focus inside scene when clicking anywhere
                     MouseArea {
                         anchors.fill: parent
                         onPressed: function(ev) {
@@ -735,28 +713,17 @@ Item {
                                 }
                             }
 
-                            // Drag spacer — drag header empty space to move floating calculator
+                            // Native compositor drag handle (zero jitter via xdg_toplevel.move)
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
 
                                 MouseArea {
-                                    id: dragHandle
                                     anchors.fill: parent
-                                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                                    property real startX: 0
-                                    property real startY: 0
-                                    onPressed: function(ev) {
+                                    cursorShape: Qt.OpenHandCursor
+                                    onPressed: {
                                         calcStage.forceActiveFocus();
-                                        startX = ev.x;
-                                        startY = ev.y;
-                                    }
-                                    onPositionChanged: function(ev) {
-                                        if (!pressed) return;
-                                        var dx = ev.x - startX;
-                                        var dy = ev.y - startY;
-                                        calc.posRight = Math.max(8, calc.posRight - Math.round(dx));
-                                        calc.posTop = Math.max(44, calc.posTop + Math.round(dy));
+                                        calcWin.startSystemMove();
                                     }
                                 }
                             }

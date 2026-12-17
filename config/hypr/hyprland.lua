@@ -526,14 +526,6 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
-    name         = "quickshell-calc",
-    match        = { namespace = "^quickshell-calc$" },
-    blur         = true,
-    ignore_alpha = 0.05,
-    no_anim      = true,
-})
-
-hl.layer_rule({
     name         = "quickshell-keybinds",
     match        = { namespace = "^quickshell-keybinds$" },
     blur         = true,
@@ -720,6 +712,15 @@ hl.window_rule({
     float  = true,
     size   = "(monitor_w*0.4) (monitor_h*0.35)",
     center = true,
+})
+
+hl.window_rule({
+    name    = "quickshell-calculator",
+    match   = { title = "^(Calculator)$" },
+    float   = true,
+    pin     = true,
+    move    = "(monitor_w-400) 56",
+    no_anim = true,
 })
 
 hl.window_rule({
