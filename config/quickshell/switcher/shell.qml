@@ -1628,6 +1628,29 @@ ShellRoot {
         fgMuted: root.themeFgMuted
     }
 
+    IpcHandler {
+        target: "calc"
+
+        function toggle(): void {
+            calcPanel.toggle();
+        }
+
+        function close(): void {
+            calcPanel.close();
+        }
+    }
+
+    CalculatorPanel {
+        id: calcPanel
+        themeId: root.activeThemeId
+        accentColor: root.themeAccent
+        fgOnAccent: root.themeFgOnAccent
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
+    }
+
     // Theme-Pigmented Tactile Volume / Brightness / Mic OSD (LazyLoaded = 0 KB idle RAM)
     OsdOverlay {
         id: osdOverlay
