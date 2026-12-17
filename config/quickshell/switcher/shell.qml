@@ -1747,17 +1747,17 @@ ShellRoot {
                     NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                 }
 
-                // Theme-pigmented OLED live window switcher deck (matches StyleDeckPicker)
+                // Pitch-black live window switcher deck with surgical theme accent
                 Rectangle {
                     id: deck
                     readonly property bool isSumi: root.activeThemeId === "sumi-ink"
-                    readonly property int deckR: isSumi ? 8 : 22
-                    readonly property int cardR: isSumi ? 6 : 14
-                    readonly property int innerR: isSumi ? 4 : 10
+                    readonly property int deckR: isSumi ? 4 : 10
+                    readonly property int cardR: isSumi ? 3 : 8
+                    readonly property int innerR: isSumi ? 2 : 6
 
                     anchors.fill: parent
                     radius: deckR
-                    color: Qt.rgba(root.themeSurfaceBg.r, root.themeSurfaceBg.g, root.themeSurfaceBg.b, 0.95)
+                    color: "#F0040406"
                     border.width: 1
                     border.color: "#1AFFFFFF"
 
@@ -1819,23 +1819,12 @@ ShellRoot {
                                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                                     }
 
-                                    // Soft theme-synced outer aura for the selected card
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        anchors.margins: -3
-                                        radius: deck.cardR + 3
-                                        color: "transparent"
-                                        border.width: cardSlot.selected ? 3 : 0
-                                        border.color: root.themeAccentAura
-                                        visible: cardSlot.selected
-                                    }
-
                                     Rectangle {
                                         anchors.fill: parent
                                         radius: deck.cardR
-                                        color: cardSlot.selected ? Qt.lighter(root.themeTonalBg, 1.18) : Qt.rgba(root.themeTonalBg.r, root.themeTonalBg.g, root.themeTonalBg.b, 0.72)
+                                        color: cardSlot.selected ? "#FF0A0A0E" : "#CC060608"
                                         border.width: cardSlot.selected ? 2 : 1
-                                        border.color: cardSlot.selected ? root.themeAccent : "#14FFFFFF"
+                                        border.color: cardSlot.selected ? root.themeAccent : "#16FFFFFF"
 
                                         Behavior on border.color {
                                             ColorAnimation { duration: 140 }
