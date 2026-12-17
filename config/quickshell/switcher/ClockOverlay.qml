@@ -17,9 +17,10 @@ Item {
     property color borderColor: "#1AFFFFFF"
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 22
-    readonly property int trayRadius: isSumi ? 4 : 14
-    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
+    readonly property int cardRadius: isSumi ? 4 : 10
+    readonly property int trayRadius: isSumi ? 3 : 8
+    readonly property color surfaceBase: "#F2040406"
+    readonly property color tileBg: "#FF08080B"
 
     readonly property string uiFont: "Inter"
     readonly property string numFont: "JetBrainsMono Nerd Font"
@@ -444,7 +445,7 @@ Item {
                                     width: 210
                                     height: 162
                                     radius: clk.trayRadius
-                                    color: clk.tonalBg
+                                    color: clk.tileBg
                                     border.width: 1
                                     border.color: "#1EFFFFFF"
 
@@ -463,7 +464,7 @@ Item {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         height: 3
-                                        color: clk.surfaceBg
+                                        color: "#FF040406"
                                     }
 
                                     Text {
@@ -484,7 +485,7 @@ Item {
                                     width: 210
                                     height: 162
                                     radius: clk.trayRadius
-                                    color: clk.tonalBg
+                                    color: clk.tileBg
                                     border.width: 1
                                     border.color: "#1EFFFFFF"
 
@@ -502,7 +503,7 @@ Item {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         height: 3
-                                        color: clk.surfaceBg
+                                        color: "#FF040406"
                                     }
 
                                     Text {
@@ -556,7 +557,7 @@ Item {
                                 width: 256
                                 height: 256
                                 radius: 128
-                                color: clk.tonalBg
+                                color: clk.tileBg
                                 border.width: 1
                                 border.color: "#1EFFFFFF"
 

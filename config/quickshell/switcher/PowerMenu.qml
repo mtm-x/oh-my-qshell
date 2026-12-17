@@ -22,14 +22,13 @@ Item {
     property int panelRadius: 14
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 22
-    readonly property int trayRadius: isSumi ? 4 : 14
-    readonly property int innerRadius: isSumi ? 3 : 10
-    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
-    readonly property color tonalHover: Qt.lighter(tonalBg, 1.18)
-    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property int cardRadius: isSumi ? 4 : 10
+    readonly property int trayRadius: isSumi ? 3 : 8
+    readonly property int innerRadius: isSumi ? 2 : 6
+    readonly property color surfaceBase: "#F2040406"
+    readonly property color tileIdle: "#FF070709"
+    readonly property color tileActive: "#FF0E0E13"
     readonly property color dangerColor: "#e56b64"
-    readonly property color dangerSoft: "#26E56B64"
 
     property bool open: false
     property int focusedIdx: 0
@@ -297,17 +296,16 @@ Item {
                             delegate: Rectangle {
                                 id: pill
                                 readonly property bool active: index === pm.focusedIdx
-                                readonly property color fillCol: modelData.danger ? Qt.rgba(0.86, 0.15, 0.15, 0.24) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.20)
-                                readonly property color edgeCol: modelData.danger ? Qt.rgba(0.94, 0.27, 0.27, 0.72) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.65)
+                                readonly property color edgeCol: modelData.danger ? pm.dangerColor : pm.accentColor
                                 readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
                                 readonly property color txtCol: "#f4f1ea"
 
                                 width: active ? 148 : 58
                                 height: 58
                                 radius: pm.isSumi ? 4 : 29
-                                color: active ? fillCol : pm.tonalBg
+                                color: active ? pm.tileActive : pm.tileIdle
                                 border.width: 1
-                                border.color: active ? edgeCol : "transparent"
+                                border.color: active ? edgeCol : "#16FFFFFF"
                                 clip: true
 
                                 Behavior on width { NumberAnimation { duration: 210; easing.type: Easing.OutExpo } }
@@ -386,17 +384,16 @@ Item {
                             delegate: Rectangle {
                                 id: bTile
                                 readonly property bool active: index === pm.focusedIdx
-                                readonly property color fillCol: modelData.danger ? Qt.rgba(0.86, 0.15, 0.15, 0.24) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.20)
-                                readonly property color edgeCol: modelData.danger ? Qt.rgba(0.94, 0.27, 0.27, 0.72) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.65)
+                                readonly property color edgeCol: modelData.danger ? pm.dangerColor : pm.accentColor
                                 readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
                                 readonly property color txtCol: "#f4f1ea"
 
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 radius: pm.trayRadius
-                                color: active ? fillCol : pm.tonalBg
+                                color: active ? pm.tileActive : pm.tileIdle
                                 border.width: 1
-                                border.color: active ? edgeCol : "transparent"
+                                border.color: active ? edgeCol : "#16FFFFFF"
                                 scale: active ? 1.02 : 1.0
 
                                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
@@ -481,17 +478,16 @@ Item {
                             delegate: Rectangle {
                                 id: rRow
                                 readonly property bool active: index === pm.focusedIdx
-                                readonly property color fillCol: modelData.danger ? Qt.rgba(0.86, 0.15, 0.15, 0.24) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.20)
-                                readonly property color edgeCol: modelData.danger ? Qt.rgba(0.94, 0.27, 0.27, 0.72) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.65)
+                                readonly property color edgeCol: modelData.danger ? pm.dangerColor : pm.accentColor
                                 readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
                                 readonly property color txtCol: "#f4f1ea"
 
                                 width: parent.width
                                 height: 50
                                 radius: pm.trayRadius
-                                color: active ? fillCol : pm.tonalBg
+                                color: active ? pm.tileActive : pm.tileIdle
                                 border.width: 1
-                                border.color: active ? edgeCol : "transparent"
+                                border.color: active ? edgeCol : "#16FFFFFF"
 
                                 Behavior on color { ColorAnimation { duration: 140 } }
 
@@ -742,17 +738,16 @@ Item {
                                 delegate: Rectangle {
                                     id: spRow
                                     readonly property bool active: index === pm.focusedIdx
-                                    readonly property color fillCol: modelData.danger ? Qt.rgba(0.86, 0.15, 0.15, 0.24) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.20)
-                                    readonly property color edgeCol: modelData.danger ? Qt.rgba(0.94, 0.27, 0.27, 0.72) : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.65)
+                                    readonly property color edgeCol: modelData.danger ? pm.dangerColor : pm.accentColor
                                     readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
                                     readonly property color txtCol: "#f4f1ea"
 
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     radius: pm.innerRadius
-                                    color: active ? fillCol : pm.tonalBg
+                                    color: active ? pm.tileActive : pm.tileIdle
                                     border.width: 1
-                                    border.color: active ? edgeCol : "transparent"
+                                    border.color: active ? edgeCol : "#16FFFFFF"
                                     Behavior on color { ColorAnimation { duration: 130 } }
 
                                     RowLayout {
@@ -987,45 +982,41 @@ Item {
                                 required property var modelData
                                 required property int index
                                 readonly property bool active: index === pm.focusedIdx
-                                readonly property color fillCol: modelData.danger
-                                    ? Qt.rgba(0.86, 0.15, 0.15, 0.22)
-                                    : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.16)
-                                readonly property color edgeCol: modelData.danger
-                                    ? Qt.rgba(0.94, 0.27, 0.27, 0.65)
-                                    : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.52)
+                                readonly property color edgeCol: modelData.danger ? pm.dangerColor : pm.accentColor
                                 readonly property color icoCol: modelData.danger ? "#f87171" : pm.accentColor
 
                                 width: palCol.width
-                                height: 48
-                                radius: Math.max(pm.panelRadius - 4, 10)
-                                color: active ? fillCol : "transparent"
-                                border.width: 1
-                                border.color: active ? edgeCol : "transparent"
+                                height: 46
+                                radius: pm.innerRadius
+                                color: active ? "#12FFFFFF" : "transparent"
+                                Behavior on color { ColorAnimation { duration: 110 } }
 
-                                Behavior on color { ColorAnimation { duration: 130 } }
+                                // 2px surgical vertical accent mark
+                                Rectangle {
+                                    visible: palRow.active
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    anchors.topMargin: 8
+                                    anchors.bottomMargin: 8
+                                    width: 2
+                                    radius: 1
+                                    color: palRow.edgeCol
+                                }
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 12
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 10
                                     spacing: 12
 
-                                    // Icon squircle
-                                    Rectangle {
-                                        Layout.preferredWidth: 32
-                                        Layout.preferredHeight: 32
-                                        radius: 8
-                                        color: palRow.active
-                                            ? (palRow.modelData.danger ? "#2Eef4444" : Qt.rgba(pm.accentColor.r, pm.accentColor.g, pm.accentColor.b, 0.22))
-                                            : "#12FFFFFF"
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: palRow.modelData.icon
-                                            color: palRow.active ? palRow.icoCol : (palRow.modelData.danger ? "#ef4444" : "#d8d3ca")
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 16
-                                        }
+                                    Text {
+                                        Layout.preferredWidth: 22
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: palRow.modelData.icon
+                                        color: palRow.active ? palRow.icoCol : (palRow.modelData.danger ? "#ef4444" : "#8a857d")
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 17
                                     }
 
                                     Column {
@@ -1037,33 +1028,23 @@ Item {
                                             color: palRow.active ? "#f5f2eb" : "#dcd8cf"
                                             font.family: "Inter"
                                             font.pixelSize: 13
-                                            font.weight: palRow.active ? Font.DemiBold : Font.Medium
+                                            font.weight: palRow.active ? Font.DemiBold : Font.Normal
                                         }
 
                                         Text {
                                             text: palRow.modelData.hint
-                                            color: palRow.active ? "#b4afa6" : "#76726b"
+                                            color: palRow.active ? "#a8a39a" : "#6a6660"
                                             font.family: "Inter"
                                             font.pixelSize: 11
                                         }
                                     }
 
-                                    Rectangle {
-                                        Layout.preferredWidth: 24
-                                        Layout.preferredHeight: 24
-                                        radius: 6
-                                        color: palRow.active ? "#26000000" : "#12FFFFFF"
-                                        border.width: 1
-                                        border.color: palRow.active ? palRow.edgeCol : "#16FFFFFF"
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: palRow.modelData.keyLabel
-                                            color: palRow.active ? palRow.icoCol : "#8a857d"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
-                                            font.bold: true
-                                        }
+                                    Text {
+                                        text: palRow.modelData.keyLabel
+                                        color: palRow.active ? palRow.icoCol : "#6a6660"
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 11
+                                        font.bold: true
                                     }
                                 }
 

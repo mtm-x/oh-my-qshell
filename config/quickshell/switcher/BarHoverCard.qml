@@ -59,9 +59,9 @@ Item {
     readonly property int padX: 8
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 22
-    readonly property int trayRadius: isSumi ? 4 : 14
-    readonly property int innerRadius: isSumi ? 3 : 10
+    readonly property int cardRadius: isSumi ? 4 : 10
+    readonly property int trayRadius: isSumi ? 3 : 8
+    readonly property int innerRadius: isSumi ? 2 : 6
 
     readonly property bool isCluster: mode === "audio" || mode === "wifi" || mode === "battery"
     readonly property int cardWidth: mode === "clock" ? 292 : 316
@@ -76,39 +76,10 @@ Item {
         return 3;
     }
 
-    // Theme-pigmented tonal ladder (no washed-out neutral grey boxes)
-    readonly property color surfaceBase: {
-        if (themeId === "sumi-ink") return "#F209090C";
-        if (themeId === "kintsugi") return "#F20C0C12";
-        if (themeId === "nordic") return "#F20E141E";
-        if (themeId === "matcha") return "#F30A0E0B";
-        if (themeId === "terracotta") return "#F30C0908";
-        if (themeId === "yozakura") return "#F2100B12";
-        if (themeId === "saffron") return "#F30B0A07";
-        return "#F20B0B0F";
-    }
-
-    readonly property color tonalBg: {
-        if (themeId === "sumi-ink") return "#131318";
-        if (themeId === "kintsugi") return "#161621";
-        if (themeId === "nordic") return "#17202E";
-        if (themeId === "matcha") return "#131B15";
-        if (themeId === "terracotta") return "#1A1411";
-        if (themeId === "yozakura") return "#1B131E";
-        if (themeId === "saffron") return "#17150F";
-        return "#15151C";
-    }
-
-    readonly property color tonalHover: {
-        if (themeId === "sumi-ink") return "#1B1B22";
-        if (themeId === "kintsugi") return "#1F1F2D";
-        if (themeId === "nordic") return "#202C3E";
-        if (themeId === "matcha") return "#1C271F";
-        if (themeId === "terracotta") return "#251D19";
-        if (themeId === "yozakura") return "#261B2B";
-        if (themeId === "saffron") return "#221E15";
-        return "#1E1E28";
-    }
+    // Pitch-black surfaces with crisp theme accents
+    readonly property color surfaceBase: "#F2040406"
+    readonly property color tonalBg: "#FF08080B"
+    readonly property color tonalHover: "#FF111116"
 
     readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
     readonly property color accentSoftHover: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.24)
@@ -982,34 +953,28 @@ Item {
                         anchors.margins: 16
                         spacing: 14
 
-                        // Header: Mute Squircle + Output Label + Clean %
+                        // Header: Bare Mute Glyph + Output Label + Clean %
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 10
 
-                            Rectangle {
-                                Layout.preferredWidth: 38
-                                Layout.preferredHeight: 38
-                                radius: hc.isSumi ? 4 : 13
-                                color: hc.volMuted
-                                    ? (muteMa.containsMouse ? "#38E56B64" : "#24E56B64")
-                                    : (muteMa.containsMouse ? hc.accentSoftHover : hc.accentSoft)
-                                scale: muteMa.pressed ? 0.93 : 1.0
-                                Behavior on color { ColorAnimation { duration: 130 } }
-                                Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                            Item {
+                                Layout.preferredWidth: 26
+                                Layout.preferredHeight: 26
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: hc.volIcon(hc.volMuted, hc.volPct)
-                                    color: hc.volMuted ? "#e56b64" : hc.accentColor
+                                    color: hc.volMuted ? "#e56b64" : (muteMa.containsMouse ? hc.textPrimary : hc.accentColor)
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 16
-                                    Behavior on color { ColorAnimation { duration: 130 } }
+                                    font.pixelSize: 17
+                                    Behavior on color { ColorAnimation { duration: 120 } }
                                 }
 
                                 MouseArea {
                                     id: muteMa
                                     anchors.fill: parent
+                                    anchors.margins: -4
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: hc.toggleMute()
@@ -1040,57 +1005,50 @@ Item {
                             }
 
                             Text {
-                                text: hc.volMuted ? "Muted" : (hc.volPct + "%")
-                                color: hc.volMuted ? hc.textMuted : hc.textPrimary
-                                font.family: "Inter"
-                                font.pixelSize: 16
-                                font.weight: Font.Bold
-                                font.features: ({ "tnum": 1 })
+                                text: hc.volMuted ? "MUTED" : (hc.volPct + "%")
+                                color: hc.volMuted ? "#e56b64" : hc.textPrimary
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: hc.volMuted ? 11 : 15
+                                font.bold: true
                             }
                         }
 
-                        // Lush Tactile Capsule Volume Slider (Exact 0–100%, Zero Extra Bars)
-                        ClippingRectangle {
+                        // Razor Precision Volume Rail (matches AudioPanel & OsdOverlay)
+                        Item {
                             id: volTrack
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 36
-                            radius: hc.isSumi ? 4 : 18
-                            color: hc.tonalBg
+                            Layout.preferredHeight: 22
 
                             readonly property real frac: Math.max(0.0, Math.min(1.0, hc.volPct / 100.0))
 
                             Rectangle {
-                                id: volFill
                                 anchors.left: parent.left
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                width: volTrack.frac <= 0.005 ? 0 : Math.max(parent.height, Math.round(volTrack.width * volTrack.frac))
-                                radius: volTrack.radius
-                                color: hc.volMuted ? "#4AFFFFFF" : hc.accentColor
-                                opacity: hc.volMuted ? 0.35 : 1.0
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: 4
+                                radius: 2
+                                color: "#1BFFFFFF"
 
-                                Behavior on width {
-                                    NumberAnimation {
-                                        duration: hc.dragging ? 35 : 180
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                                Behavior on opacity { NumberAnimation { duration: 150 } }
-
-                                // Subtle tactile vertical handle pill nestled inside active edge
                                 Rectangle {
-                                    visible: volFill.width >= 34
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 3
-                                    height: volDragMa.pressed ? 16 : 12
-                                    radius: 1.5
-                                    color: hc.fgOnAccent
-                                    opacity: hc.volMuted ? 0.5 : 0.72
-                                    Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    width: Math.max(0, Math.round(parent.width * volTrack.frac))
+                                    radius: 2
+                                    color: hc.volMuted ? "#80E56B64" : hc.accentColor
+                                    Behavior on width { NumberAnimation { duration: hc.dragging ? 35 : 140; easing.type: Easing.OutExpo } }
+                                    Behavior on color { ColorAnimation { duration: 130 } }
                                 }
+                            }
+
+                            Rectangle {
+                                width: volDragMa.pressed ? 3 : 2
+                                height: volDragMa.pressed ? 16 : 14
+                                radius: 1
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: Math.max(0, Math.min(volTrack.width - width, Math.round(volTrack.width * volTrack.frac) - width / 2))
+                                color: hc.volMuted ? "#e56b64" : "#f4f1ea"
+                                Behavior on x { NumberAnimation { duration: hc.dragging ? 35 : 140; easing.type: Easing.OutExpo } }
                             }
 
                             MouseArea {
@@ -1211,28 +1169,21 @@ Item {
                         anchors.margins: 16
                         spacing: 12
 
-                        // Header: Icon Squircle + SSID + Tactile Pill Toggle
+                        // Header: Bare Glyph + SSID + Minimal ON/OFF Toggle
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 10
 
-                            Rectangle {
-                                Layout.preferredWidth: 38
-                                Layout.preferredHeight: 38
-                                radius: hc.isSumi ? 4 : 13
-                                color: hc.liveNet.connected ? hc.accentSoft : hc.tonalBg
+                            Text {
+                                Layout.preferredWidth: 22
+                                horizontalAlignment: Text.AlignHCenter
+                                text: hc.liveNet.kind === "wired"
+                                    ? "󰈀"
+                                    : (hc.liveNet.connected ? hc.netSignalIcon(hc.liveNet.signal) : "󰤭")
+                                color: hc.liveNet.connected ? hc.accentColor : hc.textMuted
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 17
                                 Behavior on color { ColorAnimation { duration: 150 } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: hc.liveNet.kind === "wired"
-                                        ? "󰈀"
-                                        : (hc.liveNet.connected ? hc.netSignalIcon(hc.liveNet.signal) : "󰤭")
-                                    color: hc.liveNet.connected ? hc.accentColor : hc.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 16
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                }
                             }
 
                             ColumnLayout {
@@ -1266,29 +1217,30 @@ Item {
                                 }
                             }
 
-                            // Smooth M3-style tactile toggle switch
+                            // Crisp editorial ON / OFF toggle (no M3 sliding switch)
                             Rectangle {
-                                Layout.preferredWidth: 44
-                                Layout.preferredHeight: 24
-                                radius: 12
-                                color: Networking.wifiEnabled ? hc.accentColor : hc.tonalHover
-                                Behavior on color { ColorAnimation { duration: 160 } }
+                                Layout.preferredWidth: 42
+                                Layout.preferredHeight: 26
+                                radius: hc.innerRadius
+                                color: wifiToggleMa.containsMouse ? hc.tonalHover : hc.tonalBg
+                                border.width: 1
+                                border.color: Networking.wifiEnabled ? hc.accentColor : "#1AFFFFFF"
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: 120 } }
 
-                                Rectangle {
-                                    y: 3
-                                    width: wifiToggleMa.pressed ? 21 : 18
-                                    height: 18
-                                    radius: 9
-                                    x: Networking.wifiEnabled ? (parent.width - width - 3) : 3
-                                    color: Networking.wifiEnabled ? hc.fgOnAccent : hc.textSub
-                                    Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
-                                    Behavior on width { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: Networking.wifiEnabled ? "ON" : "OFF"
+                                    color: Networking.wifiEnabled ? hc.accentColor : hc.textMuted
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 10
+                                    font.bold: true
                                 }
 
                                 MouseArea {
                                     id: wifiToggleMa
                                     anchors.fill: parent
+                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
                                 }
@@ -1686,53 +1638,73 @@ Item {
                                     Behavior on color { ColorAnimation { duration: 140 } }
                                 }
 
-                                // M3 tactile pill switch
+                                // Crisp editorial ON / OFF toggle (no M3 sliding switch)
                                 Rectangle {
                                     Layout.preferredWidth: 40
-                                    Layout.preferredHeight: 22
-                                    radius: hc.isSumi ? 4 : 11
-                                    color: hc.nightLightOn ? "#e5b567" : hc.tonalHover
-                                    Behavior on color { ColorAnimation { duration: 160 } }
+                                    Layout.preferredHeight: 24
+                                    radius: hc.innerRadius
+                                    color: nightMa.containsMouse ? hc.tonalHover : hc.tonalBg
+                                    border.width: 1
+                                    border.color: hc.nightLightOn ? "#e5b567" : "#1AFFFFFF"
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on border.color { ColorAnimation { duration: 120 } }
 
-                                    Rectangle {
-                                        y: 3
-                                        width: nightMa.pressed ? 19 : 16
-                                        height: 16
-                                        radius: hc.isSumi ? 3 : 8
-                                        x: hc.nightLightOn ? (parent.width - width - 3) : 3
-                                        color: hc.nightLightOn ? "#0b0a07" : hc.textSub
-                                        Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
-                                        Behavior on width { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: hc.nightLightOn ? "ON" : "OFF"
+                                        color: hc.nightLightOn ? "#e5b567" : hc.textMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 10
+                                        font.bold: true
                                     }
 
                                     MouseArea {
                                         id: nightMa
                                         anchors.fill: parent
+                                        hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: hc.applyNightLight(!hc.nightLightOn, hc.nightTemp)
                                     }
                                 }
                             }
 
-                            // Warm-Kelvin Capsule Slider (only rendered while Night Light is ON)
-                            ClippingRectangle {
+                            // Razor 3px Precision Kelvin Rail (only rendered while Night Light is ON)
+                            Item {
                                 id: nightTrack
                                 visible: hc.nightLightOn
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 22
-                                radius: hc.isSumi ? 4 : 11
-                                color: hc.tonalBg
+                                Layout.preferredHeight: 18
 
                                 readonly property real warmth: Math.max(0.0, Math.min(1.0, (6000 - hc.nightTemp) / 3200.0))
 
                                 Rectangle {
                                     anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    width: Math.max(parent.height, Math.round(nightTrack.width * nightTrack.warmth))
-                                    radius: nightTrack.radius
-                                    color: "#e5b567"
-                                    Behavior on width { NumberAnimation { duration: nightDrag.pressed ? 35 : 160; easing.type: Easing.OutExpo } }
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: 3
+                                    radius: 1
+                                    color: "#1BFFFFFF"
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        width: Math.max(0, Math.round(parent.width * nightTrack.warmth))
+                                        radius: 1
+                                        color: "#e5b567"
+                                        Behavior on width { NumberAnimation { duration: nightDrag.pressed ? 35 : 140; easing.type: Easing.OutExpo } }
+                                    }
+                                }
+
+                                // 2x10 vertical hardware notch
+                                Rectangle {
+                                    width: nightDrag.pressed ? 3 : 2
+                                    height: nightDrag.pressed ? 12 : 10
+                                    radius: 1
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: Math.max(0, Math.min(nightTrack.width - width, Math.round(nightTrack.width * nightTrack.warmth) - width / 2))
+                                    color: "#f4f1ea"
+                                    Behavior on x { NumberAnimation { duration: nightDrag.pressed ? 35 : 140; easing.type: Easing.OutExpo } }
                                 }
 
                                 MouseArea {
