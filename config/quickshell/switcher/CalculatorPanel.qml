@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
@@ -29,6 +30,8 @@ Item {
     property bool open: false
     property string mode: "basic" // "basic" | "prog"
     property bool copiedFlash: false
+    property bool winFocused: false
+    property string lastAppAddr: ""
 
     // ── BASIC MODE STATE ──
     property string basicExpr: ""
@@ -510,26 +513,106 @@ Item {
 
     Process { id: focusProc; running: false }
 
-    function toggle() {
-        if (!calc.open) {
-            calc.open = true;
-            return;
+    function normAddr(a) {
+        if (!a || a === "") return "";
+        return a.startsWith("0x") ? a : ("0x" + a);
+    }
+
+    function captureActiveApp() {
+        Hyprland.refreshToplevels();
+        var cur = Hyprland.activeToplevel;
+        if (cur && cur.address && cur.title !== "Calculator") {
+            calc.lastAppAddr = normAddr(cur.address);
         }
-        // Smart keyboard focus ping-pong:
-        // If Calculator is focused -> return focus to previous app (keep Calculator open).
-        // If another app is focused -> jump focus straight into Calculator.
+    }
+
+    Connections {
+        target: Hyprland
+        function onActiveToplevelChanged() {
+            var cur = Hyprland.activeToplevel;
+            if (cur && cur.address && cur.title !== "Calculator") {
+                calc.lastAppAddr = calc.normAddr(cur.address);
+            }
+        }
+    }
+
+    function findFallbackAppAddr() {
+        Hyprland.refreshToplevels();
+        var list = Hyprland.toplevels ? Hyprland.toplevels.values : [];
+        var curWs = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1;
+        var best = null;
+        var bestHist = 999999;
+        var bestSameWs = false;
+
+        for (var i = 0; i < list.length; i++) {
+            var t = list[i];
+            if (!t || !t.address || t.title === "Calculator") continue;
+            var addr = normAddr(t.address);
+            if (addr === calc.lastAppAddr) return addr;
+            var sameWs = (t.workspace && t.workspace.id === curWs);
+            var ipc = t.lastIpcObject || {};
+            var hist = (ipc.focusHistoryID !== undefined) ? ipc.focusHistoryID : 999;
+            if ((sameWs && !bestSameWs) || (sameWs === bestSameWs && hist < bestHist)) {
+                best = addr;
+                bestHist = hist;
+                bestSameWs = sameWs;
+            }
+        }
+        return best || "";
+    }
+
+    function findCalcAddr() {
+        Hyprland.refreshToplevels();
+        var list = Hyprland.toplevels ? Hyprland.toplevels.values : [];
+        for (var i = 0; i < list.length; i++) {
+            var t = list[i];
+            if (t && t.address && t.title === "Calculator")
+                return normAddr(t.address);
+        }
+        return "";
+    }
+
+    function focusWindowSelector(selector) {
+        if (!selector || selector === "") return;
         focusProc.running = false;
         focusProc.command = [
-            "sh", "-c",
-            "t=$(hyprctl activewindow -j 2>/dev/null | jq -r '.title // \"\"'); " +
-            "if [ \"$t\" = 'Calculator' ]; then hyprctl dispatch focuscurrentorlast; " +
-            "else hyprctl dispatch focuswindow 'title:^Calculator$'; fi"
+            "hyprctl", "eval",
+            "hl.dispatch(hl.dsp.focus({ window = '" + selector + "' }))"
         ];
         focusProc.running = true;
     }
 
+    function toggle() {
+        if (!calc.open) {
+            captureActiveApp();
+            calc.open = true;
+            return;
+        }
+        // Smart keyboard focus ping-pong:
+        // If Calculator currently has focus -> jump straight back to last app (keep Calculator open).
+        // Otherwise -> save current app and jump focus straight into Calculator.
+        var cur = Hyprland.activeToplevel;
+        var isCalcFocused = calc.winFocused || (cur && cur.title === "Calculator");
+        if (isCalcFocused) {
+            var backAddr = findFallbackAppAddr();
+            if (backAddr !== "")
+                focusWindowSelector("address:" + backAddr);
+        } else {
+            captureActiveApp();
+            var cAddr = findCalcAddr();
+            focusWindowSelector(cAddr !== "" ? ("address:" + cAddr) : "title:^Calculator$");
+        }
+    }
+
     function close() {
+        var wasFocused = calc.winFocused;
+        calc.winFocused = false;
         calc.open = false;
+        if (wasFocused) {
+            var backAddr = findFallbackAppAddr();
+            if (backAddr !== "")
+                focusWindowSelector("address:" + backAddr);
+        }
     }
 
     // =====================================================================
@@ -551,8 +634,10 @@ Item {
             visible: true
 
             onVisibleChanged: {
-                if (!visible && calc.open)
+                if (!visible && calc.open) {
+                    calc.winFocused = false;
                     calc.open = false;
+                }
             }
 
             Item {
@@ -561,6 +646,7 @@ Item {
                 focus: true
 
                 Component.onCompleted: calcStage.forceActiveFocus()
+                onActiveFocusChanged: calc.winFocused = activeFocus
 
                 Keys.onEscapePressed: calc.close()
                 Keys.onTabPressed: function(ev) {
