@@ -29,6 +29,8 @@ Item {
     property bool open: false
     property string mode: "basic" // "basic" | "prog"
     property bool copiedFlash: false
+    property int posTop: 56
+    property int posRight: 16
 
     // ── BASIC MODE STATE ──
     property string basicExpr: ""
@@ -517,7 +519,7 @@ Item {
     }
 
     // =====================================================================
-    // LAZY-LOADED PITCH-BLACK CALCULATOR WINDOW (0 KB IDLE RAM)
+    // FLOATING NON-MODAL PITCH-BLACK CALCULATOR (0 KB IDLE RAM)
     // =====================================================================
     LazyLoader {
         active: calc.open
@@ -525,17 +527,35 @@ Item {
         PanelWindow {
             id: calcWin
 
-            WlrLayershell.layer: WlrLayer.Overlay
+            property bool _focusReleased: false
+            WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "quickshell-calc"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: calcWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
+            Timer {
+                interval: 60
+                running: true
+                onTriggered: calcWin._focusReleased = true
+            }
+
             anchors {
                 top: true
-                bottom: true
-                left: true
                 right: true
+            }
+
+            margins {
+                top: calc.posTop
+                right: calc.posRight
+            }
+
+            // Fixed Wayland surface ceiling + exact card input mask (zero buffer reallocation, full click-through outside)
+            implicitWidth: 380
+            implicitHeight: 640
+
+            mask: Region {
+                item: calcCard
             }
 
             Item {
@@ -620,28 +640,19 @@ Item {
                     }
                 }
 
-                // Dismiss scrim
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#4A000000"
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: calc.close()
-                    }
-                }
-
-                // Pitch-black calculator surface
+                // Pitch-black floating calculator surface (non-modal, click-through outside)
                 Rectangle {
                     id: calcCard
-                    anchors.centerIn: parent
+                    anchors.top: parent.top
+                    anchors.right: parent.right
                     width: calc.mode === "prog" ? 376 : 316
                     height: cardCol.implicitHeight + 28
                     radius: calc.cardRadius
                     color: calc.pitchBg
                     border.width: 1
-                    border.color: "#1EFFFFFF"
+                    border.color: "#22FFFFFF"
                     scale: 0.96
+                    transformOrigin: Item.TopRight
 
                     Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
                     Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
@@ -659,8 +670,14 @@ Item {
                         z: 2
                     }
 
-                    // Absorb clicks inside panel
-                    MouseArea { anchors.fill: parent }
+                    // Re-focus keyboard input when clicking back into the floating calculator
+                    MouseArea {
+                        anchors.fill: parent
+                        onPressed: function(ev) {
+                            calcStage.forceActiveFocus();
+                            ev.accepted = false;
+                        }
+                    }
 
                     ColumnLayout {
                         id: cardCol
@@ -718,7 +735,31 @@ Item {
                                 }
                             }
 
-                            Item { Layout.fillWidth: true }
+                            // Drag spacer — drag header empty space to move floating calculator
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+
+                                MouseArea {
+                                    id: dragHandle
+                                    anchors.fill: parent
+                                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                    property real startX: 0
+                                    property real startY: 0
+                                    onPressed: function(ev) {
+                                        calcStage.forceActiveFocus();
+                                        startX = ev.x;
+                                        startY = ev.y;
+                                    }
+                                    onPositionChanged: function(ev) {
+                                        if (!pressed) return;
+                                        var dx = ev.x - startX;
+                                        var dy = ev.y - startY;
+                                        calc.posRight = Math.max(8, calc.posRight - Math.round(dx));
+                                        calc.posTop = Math.max(44, calc.posTop + Math.round(dy));
+                                    }
+                                }
+                            }
 
                             // Bit-width selector (only in Prog mode)
                             Row {
@@ -782,6 +823,30 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: calc.copyActiveResult()
+                                }
+                            }
+
+                            // Close button
+                            Rectangle {
+                                Layout.preferredWidth: 22
+                                Layout.preferredHeight: 22
+                                radius: calc.keyRadius
+                                color: closeMa.containsMouse ? "#18FFFFFF" : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "×"
+                                    color: closeMa.containsMouse ? calc.fgPrimary : calc.fgMuted
+                                    font.family: calc.monoFont
+                                    font.pixelSize: 13
+                                }
+
+                                MouseArea {
+                                    id: closeMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: calc.close()
                                 }
                             }
                         }
