@@ -20,12 +20,12 @@ Item {
     property int panelRadius: 14
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 22
-    readonly property int trayRadius: isSumi ? 4 : 14
-    readonly property int innerRadius: isSumi ? 3 : 10
-    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
-    readonly property color tonalHover: Qt.lighter(tonalBg, 1.18)
-    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property int cardRadius: isSumi ? 4 : 10
+    readonly property int trayRadius: isSumi ? 3 : 8
+    readonly property int innerRadius: isSumi ? 2 : 6
+    readonly property color surfaceBase: "#F4040406"
+    readonly property color cardBg: "#FF070709"
+    readonly property color cardHover: "#FF0D0D11"
     readonly property color dangerColor: "#e56b64"
 
     readonly property string uiFont: "Inter"
@@ -300,24 +300,24 @@ Item {
                         anchors.margins: 16
                         spacing: 12
 
-                        // ── TOP BAR: SEARCH + SEGMENTED FILTERS + CLEAR ──
+                        // ── TOP BAR: SEARCH + UNDERLINE FILTERS + CLEAR ──
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 10
+                            spacing: 12
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 40
-                                radius: cb.trayRadius
-                                color: cb.tonalBg
+                                Layout.preferredHeight: 36
+                                radius: cb.innerRadius
+                                color: cb.cardBg
                                 border.width: 1
-                                border.color: searchInput.activeFocus ? Qt.rgba(cb.accentColor.r, cb.accentColor.g, cb.accentColor.b, 0.65) : "transparent"
+                                border.color: searchInput.activeFocus ? cb.accentColor : "#18FFFFFF"
                                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 13
-                                    anchors.rightMargin: 13
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 12
                                     spacing: 10
 
                                     Text {
@@ -393,27 +393,31 @@ Item {
                                 }
                             }
 
-                            // Segmented Filter Tray with Spring-Sliding Accent Pill
-                            Rectangle {
+                            // Minimal Underline Filter Tabs
+                            Item {
                                 id: segTray
-                                Layout.preferredWidth: 198
-                                Layout.preferredHeight: 40
-                                radius: cb.trayRadius
-                                color: cb.tonalBg
+                                Layout.preferredWidth: 186
+                                Layout.preferredHeight: 36
 
                                 Rectangle {
-                                    x: 4 + cb.activeFilterIndex * ((segTray.width - 8) / 3)
-                                    y: 4
-                                    width: Math.round((segTray.width - 8) / 3)
-                                    height: segTray.height - 8
-                                    radius: cb.innerRadius
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    height: 1
+                                    color: "#16FFFFFF"
+                                }
+
+                                Rectangle {
+                                    x: cb.activeFilterIndex * (segTray.width / 3)
+                                    anchors.bottom: parent.bottom
+                                    width: Math.round(segTray.width / 3)
+                                    height: 2
                                     color: cb.accentColor
-                                    Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+                                    Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
                                 }
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.margins: 4
                                     spacing: 0
 
                                     Repeater {
@@ -428,10 +432,10 @@ Item {
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: modelData.label
-                                                color: parent.isAct ? cb.fgOnAccent : (fMa.containsMouse ? cb.fgPrimary : cb.fgMuted)
+                                                color: parent.isAct ? cb.fgPrimary : (fMa.containsMouse ? cb.fgPrimary : cb.fgMuted)
                                                 font.family: cb.uiFont
-                                                font.pixelSize: 11
-                                                font.weight: parent.isAct ? Font.DemiBold : Font.Medium
+                                                font.pixelSize: 12
+                                                font.weight: parent.isAct ? Font.DemiBold : Font.Normal
                                                 Behavior on color { ColorAnimation { duration: 120 } }
                                             }
 
@@ -453,10 +457,12 @@ Item {
                             // Clear unpinned
                             Rectangle {
                                 visible: cb.allItems.length > 0
-                                Layout.preferredWidth: clearLbl.implicitWidth + 22
-                                Layout.preferredHeight: 40
-                                radius: cb.trayRadius
-                                color: clearMa.containsMouse ? cb.tonalHover : cb.tonalBg
+                                Layout.preferredWidth: clearLbl.implicitWidth + 18
+                                Layout.preferredHeight: 34
+                                radius: cb.innerRadius
+                                color: clearMa.containsMouse ? cb.cardHover : "transparent"
+                                border.width: 1
+                                border.color: clearMa.containsMouse ? "#28FFFFFF" : "#16FFFFFF"
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
@@ -465,7 +471,7 @@ Item {
                                     text: "Clear"
                                     color: clearMa.containsMouse ? cb.fgPrimary : cb.fgMuted
                                     font.family: cb.uiFont
-                                    font.pixelSize: 12
+                                    font.pixelSize: 11
                                     font.weight: Font.Medium
                                 }
 
@@ -531,18 +537,27 @@ Item {
                                     required property var modelData
                                     required property int index
                                     width: clipList.width - (clipList.contentHeight > clipList.height + 1 ? 10 : 0)
-                                    height: modelData.isImage ? 68 : 56
-                                    radius: cb.trayRadius
+                                    height: modelData.isImage ? 64 : 52
+                                    radius: cb.innerRadius
 
                                     readonly property bool isSel: index === cb.selectedIdx
                                     readonly property bool isHov: rowHover.containsMouse
 
-                                    color: isSel ? cb.accentSoft : (isHov ? cb.tonalHover : cb.tonalBg)
-                                    border.width: 1
-                                    border.color: isSel ? Qt.rgba(cb.accentColor.r, cb.accentColor.g, cb.accentColor.b, 0.50) : "transparent"
+                                    color: isSel ? "#12FFFFFF" : (isHov ? "#08FFFFFF" : "transparent")
+                                    Behavior on color { ColorAnimation { duration: 100 } }
 
-                                    Behavior on color { ColorAnimation { duration: 110 } }
-                                    Behavior on border.color { ColorAnimation { duration: 110 } }
+                                    // 2px surgical theme accent indicator for selected item
+                                    Rectangle {
+                                        visible: clipRow.isSel
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.topMargin: 8
+                                        anchors.bottomMargin: 8
+                                        width: 2
+                                        radius: 1
+                                        color: cb.accentColor
+                                    }
 
                                     MouseArea {
                                         id: rowHover
@@ -555,17 +570,17 @@ Item {
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 8
                                         spacing: 11
 
                                         // Image thumbnail
                                         ClippingRectangle {
                                             visible: clipRow.modelData.isImage
-                                            Layout.preferredWidth: 68
-                                            Layout.preferredHeight: 48
+                                            Layout.preferredWidth: 64
+                                            Layout.preferredHeight: 46
                                             radius: cb.innerRadius
-                                            color: cb.surfaceBase
+                                            color: "#FF040406"
 
                                             Image {
                                                 anchors.fill: parent
@@ -574,31 +589,31 @@ Item {
                                                 asynchronous: true
                                                 cache: false
                                                 smooth: true
-                                                sourceSize.width: 136
-                                                sourceSize.height: 96
+                                                sourceSize.width: 128
+                                                sourceSize.height: 92
                                             }
                                         }
 
-                                        // Color swatch or text/pin squircle
+                                        // Color swatch square (only when item is a color)
                                         Rectangle {
-                                            visible: !clipRow.modelData.isImage
-                                            Layout.preferredWidth: 34
-                                            Layout.preferredHeight: 34
-                                            radius: cb.innerRadius
-                                            color: clipRow.modelData.colorHex !== ""
-                                                ? clipRow.modelData.colorHex
-                                                : (clipRow.modelData.pinned ? cb.accentColor : cb.surfaceBase)
-                                            border.width: clipRow.modelData.colorHex !== "" ? 1 : 0
+                                            visible: !clipRow.modelData.isImage && clipRow.modelData.colorHex !== ""
+                                            Layout.preferredWidth: 26
+                                            Layout.preferredHeight: 26
+                                            radius: cb.isSumi ? 2 : 4
+                                            color: clipRow.modelData.colorHex !== "" ? clipRow.modelData.colorHex : "transparent"
+                                            border.width: 1
                                             border.color: "#38FFFFFF"
+                                        }
 
-                                            Text {
-                                                visible: clipRow.modelData.colorHex === ""
-                                                anchors.centerIn: parent
-                                                text: clipRow.modelData.pinned ? "󰐃" : "󰅍"
-                                                color: clipRow.modelData.pinned ? cb.fgOnAccent : cb.fgMuted
-                                                font.family: cb.iconFont
-                                                font.pixelSize: 13
-                                            }
+                                        // Bare glyph for text/pinned items (no squircle box)
+                                        Text {
+                                            visible: !clipRow.modelData.isImage && clipRow.modelData.colorHex === ""
+                                            Layout.preferredWidth: 20
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: clipRow.modelData.pinned ? "󰐃" : "󰅍"
+                                            color: clipRow.modelData.pinned ? cb.accentColor : (clipRow.isSel ? cb.fgPrimary : cb.fgMuted)
+                                            font.family: cb.iconFont
+                                            font.pixelSize: 13
                                         }
 
                                         // Preview line + metadata
@@ -630,11 +645,11 @@ Item {
 
                                         // Pin toggle
                                         Rectangle {
-                                            Layout.preferredWidth: 28
-                                            Layout.preferredHeight: 28
+                                            Layout.preferredWidth: 26
+                                            Layout.preferredHeight: 26
                                             radius: cb.innerRadius
                                             opacity: (clipRow.isSel || clipRow.isHov || pinMa.containsMouse || clipRow.modelData.pinned) ? 1.0 : 0.25
-                                            color: pinMa.containsMouse ? cb.tonalHover : "transparent"
+                                            color: pinMa.containsMouse ? "#14FFFFFF" : "transparent"
                                             Behavior on opacity { NumberAnimation { duration: 110 } }
 
                                             Text {
@@ -697,7 +712,9 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 radius: cb.trayRadius
-                                color: cb.tonalBg
+                                color: cb.cardBg
+                                border.width: 1
+                                border.color: "#14FFFFFF"
 
                                 ColumnLayout {
                                     anchors.fill: parent
@@ -711,7 +728,7 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
                                         radius: cb.innerRadius
-                                        color: cb.surfaceBase
+                                        color: "#FF040406"
 
                                         Image {
                                             anchors.fill: parent
@@ -803,10 +820,12 @@ Item {
                                         }
 
                                         Rectangle {
-                                            Layout.preferredWidth: copyCta.implicitWidth + 20
+                                            Layout.preferredWidth: copyCta.implicitWidth + 22
                                             Layout.preferredHeight: 28
                                             radius: cb.innerRadius
-                                            color: copyBtnMa.containsMouse ? cb.accentColor : cb.accentSoft
+                                            color: copyBtnMa.containsMouse ? cb.accentColor : "#FF040406"
+                                            border.width: 1
+                                            border.color: cb.accentColor
                                             Behavior on color { ColorAnimation { duration: 120 } }
 
                                             Text {

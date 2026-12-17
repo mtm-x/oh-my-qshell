@@ -22,12 +22,12 @@ Item {
     property int topMargin: 52
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 22
-    readonly property int trayRadius: isSumi ? 4 : 14
-    readonly property int innerRadius: isSumi ? 3 : 10
-    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
-    readonly property color tonalHover: Qt.lighter(tonalBg, 1.18)
-    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property int cardRadius: isSumi ? 4 : 10
+    readonly property int trayRadius: isSumi ? 3 : 8
+    readonly property int innerRadius: isSumi ? 2 : 6
+    readonly property color surfaceBase: "#F2040406"
+    readonly property color cardBg: "#FF070709"
+    readonly property color cardHover: "#FF0D0D11"
     readonly property color dangerColor: "#e56b64"
 
     property bool drawerOpen: false
@@ -624,7 +624,7 @@ Item {
                                     Layout.preferredHeight: 36
                                     Layout.alignment: Qt.AlignTop
                                     radius: nc.innerRadius
-                                    color: nc.tonalBg
+                                    color: nc.cardBg
 
                                     Image {
                                         anchors.fill: parent
@@ -718,7 +718,9 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 28
                                     radius: nc.innerRadius
-                                    color: otpMa.containsMouse ? nc.accentColor : nc.accentSoft
+                                    color: otpMa.containsMouse ? nc.accentColor : nc.cardBg
+                                    border.width: 1
+                                    border.color: nc.accentColor
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Text {
@@ -749,7 +751,9 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 28
                                         radius: nc.innerRadius
-                                        color: actArea.containsMouse ? nc.accentColor : nc.tonalBg
+                                        color: actArea.containsMouse ? nc.accentColor : nc.cardBg
+                                        border.width: 1
+                                        border.color: actArea.containsMouse ? nc.accentColor : "#1AFFFFFF"
                                         Behavior on color { ColorAnimation { duration: 120 } }
 
                                         Text {
@@ -941,15 +945,14 @@ Item {
 
                                     // No Popups toggle (stacks in center without floating toast)
                                     Rectangle {
-                                        height: 30
+                                        height: 28
                                         width: noPopRow.implicitWidth + 16
-                                        radius: nc.isSumi ? 4 : 15
-                                        color: nc.noPopups
-                                               ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, noPopMa.containsMouse ? 0.24 : 0.16)
-                                               : (noPopMa.containsMouse ? nc.tonalHover : nc.tonalBg)
+                                        radius: nc.innerRadius
+                                        color: noPopMa.containsMouse ? nc.cardHover : nc.cardBg
                                         border.width: 1
-                                        border.color: nc.noPopups ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.50) : "transparent"
+                                        border.color: nc.noPopups ? nc.accentColor : "#1AFFFFFF"
                                         Behavior on color { ColorAnimation { duration: 120 } }
+                                        Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                         Row {
                                             id: noPopRow
@@ -985,13 +988,14 @@ Item {
 
                                     // Silent (DND) toggle — synced 1:1 with status bar bell
                                     Rectangle {
-                                        height: 30
+                                        height: 28
                                         width: dndRow.implicitWidth + 16
-                                        radius: nc.isSumi ? 4 : 15
-                                        color: nc.dnd ? nc.accentSoft : (dndHover.containsMouse ? nc.tonalHover : nc.tonalBg)
+                                        radius: nc.innerRadius
+                                        color: dndHover.containsMouse ? nc.cardHover : nc.cardBg
                                         border.width: 1
-                                        border.color: nc.dnd ? nc.accentColor : "transparent"
+                                        border.color: nc.dnd ? nc.accentColor : "#1AFFFFFF"
                                         Behavior on color { ColorAnimation { duration: 120 } }
+                                        Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                         Row {
                                             id: dndRow
@@ -1057,17 +1061,17 @@ Item {
                                             anchors.centerIn: parent
                                             width: 24
                                             height: 24
-                                            radius: 12
+                                            radius: nc.isSumi ? 3 : 12
                                             visible: modelData.today
-                                            color: Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.22)
+                                            color: "transparent"
                                             border.width: 1
-                                            border.color: Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.65)
+                                            border.color: nc.accentColor
                                         }
 
                                         Text {
                                             anchors.centerIn: parent
                                             text: modelData.day
-                                            color: modelData.today ? "#f4f1ea" : (modelData.current ? "#b6b2aa" : "#3a3835")
+                                            color: modelData.today ? nc.accentColor : (modelData.current ? "#b6b2aa" : "#3a3835")
                                             font.family: "JetBrainsMono Nerd Font"
                                             font.pixelSize: 11
                                             font.bold: modelData.today
@@ -1095,7 +1099,21 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: nc.trayRadius
-                                color: nc.tonalBg
+                                color: nc.cardBg
+                                border.width: 1
+                                border.color: "#16FFFFFF"
+
+                                Rectangle {
+                                    visible: !!(mediaWrap.player && mediaWrap.player.isPlaying)
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    anchors.topMargin: 10
+                                    anchors.bottomMargin: 10
+                                    width: 2
+                                    radius: 1
+                                    color: nc.accentColor
+                                }
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -1106,7 +1124,7 @@ Item {
                                         Layout.preferredWidth: 52
                                         Layout.preferredHeight: 52
                                         radius: nc.innerRadius
-                                        color: nc.tonalHover
+                                        color: "#FF040406"
 
                                         Image {
                                             anchors.fill: parent
@@ -1346,9 +1364,9 @@ Item {
                                         width: parent.width
                                         implicitHeight: cardInner.implicitHeight + 22
                                         radius: nc.trayRadius
-                                        color: cardHover.containsMouse ? nc.tonalHover : nc.tonalBg
-                                        border.width: feedRow.modelData.critical ? 1 : 0
-                                        border.color: "#66E56B64"
+                                        color: cardHover.containsMouse ? nc.cardHover : nc.cardBg
+                                        border.width: 1
+                                        border.color: feedRow.modelData.critical ? "#66E56B64" : "#14FFFFFF"
 
                                         Behavior on color {
                                             ColorAnimation { duration: 120 }
@@ -1493,7 +1511,9 @@ Item {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: 26
                                                     radius: nc.innerRadius
-                                                    color: dOtpMa.containsMouse ? nc.accentColor : nc.accentSoft
+                                                    color: dOtpMa.containsMouse ? nc.accentColor : "#FF040406"
+                                                    border.width: 1
+                                                    border.color: nc.accentColor
                                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                                     Text {
@@ -1521,7 +1541,9 @@ Item {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: 26
                                                         radius: nc.innerRadius
-                                                        color: dActMa.containsMouse ? nc.accentColor : nc.surfaceBase
+                                                        color: dActMa.containsMouse ? nc.accentColor : "#FF040406"
+                                                        border.width: 1
+                                                        border.color: dActMa.containsMouse ? nc.accentColor : "#1AFFFFFF"
                                                         Behavior on color { ColorAnimation { duration: 120 } }
 
                                                         Text {
