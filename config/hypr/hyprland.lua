@@ -516,6 +516,14 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
+    name         = "quickshell-capture",
+    match        = { namespace = "^quickshell-capture$" },
+    blur         = true,
+    ignore_alpha = 0.05,
+    no_anim      = true,
+})
+
+hl.layer_rule({
     name         = "quickshell-keybinds",
     match        = { namespace = "^quickshell-keybinds$" },
     blur         = true,
