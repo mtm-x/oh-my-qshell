@@ -565,11 +565,13 @@ Item {
                     if (calc.mode === "prog") calc.progCommit();
                     else calc.basicCommit();
                 }
-                Keys.onBackspacePressed: {
-                    if (calc.mode === "prog") calc.progBackspace();
-                    else calc.basicBackspace();
-                }
                 Keys.onPressed: function(ev) {
+                    if (ev.key === Qt.Key_Backspace) {
+                        if (calc.mode === "prog") calc.progBackspace();
+                        else calc.basicBackspace();
+                        ev.accepted = true;
+                        return;
+                    }
                     if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_C) {
                         calc.copyActiveResult();
                         ev.accepted = true;
