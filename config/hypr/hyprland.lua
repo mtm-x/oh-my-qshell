@@ -340,6 +340,8 @@ hl.bind(MOD .. " + O",         hl.dsp.exec_cmd("qs -c switcher ipc call notes to
 hl.bind(MOD .. " + R",         hl.dsp.exec_cmd("qs -c switcher ipc call session toggle"),             { description = "Session restore & profiles" })
 hl.bind(MOD .. " + SHIFT + R", hl.dsp.exec_cmd("python3 " .. home .. "/.config/personal_scripts/session-manager.py save --kind manual --notify"), { description = "Quick-save session snapshot" })
 hl.bind(MOD .. " + SHIFT + W", hl.dsp.exec_cmd("qs -c switcher ipc call wallpaper toggle"),           { description = "Wallpaper coverflow picker" })
+hl.bind(MOD .. " + equal",     hl.dsp.exec_cmd("qs -c switcher ipc call calc toggle"),                { description = "Calculator (Basic & Programmer)" })
+hl.bind("XF86Calculator",      hl.dsp.exec_cmd("qs -c switcher ipc call calc toggle"),                { description = "Calculator (Basic & Programmer)" })
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("kitty --single-instance -e sh -c 'command -v btop >/dev/null && exec btop || exec htop'"), { description = "System monitor" })
 
 -- Personal scripts & compositor profiles
@@ -518,6 +520,14 @@ hl.layer_rule({
 hl.layer_rule({
     name         = "quickshell-capture",
     match        = { namespace = "^quickshell-capture$" },
+    blur         = true,
+    ignore_alpha = 0.05,
+    no_anim      = true,
+})
+
+hl.layer_rule({
+    name         = "quickshell-calc",
+    match        = { namespace = "^quickshell-calc$" },
     blur         = true,
     ignore_alpha = 0.05,
     no_anim      = true,
