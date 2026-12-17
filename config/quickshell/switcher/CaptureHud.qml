@@ -38,6 +38,7 @@ Item {
             return;
         }
         cap.focusedIdx = 0;
+        cap.pendingAction = "";
         cap.open = true;
     }
 
@@ -46,6 +47,7 @@ Item {
     }
 
     function triggerAction(actionId) {
+        if (!cap.open || !actionId || actionId === "") return;
         cap.pendingAction = actionId;
         cap.open = false;
         launchDelay.restart();
@@ -53,31 +55,37 @@ Item {
 
     Timer {
         id: launchDelay
-        interval: 120
+        interval: 160
         repeat: false
         onTriggered: {
             var act = cap.pendingAction;
             cap.pendingAction = "";
             if (act === "") return;
 
+            var cleanup = "pkill -x slurp 2>/dev/null; pkill -x hyprpicker 2>/dev/null; ";
             var sinkCmd = cap.annotate
-                ? "satty --filename -"
-                : "wl-copy --type image/png";
+                ? "satty --filename - --initial-tool pointer --copy-command wl-copy"
+                : "wl-copy --type image/png && notify-send -a Capture 'Screenshot Copied' 'Saved to clipboard'";
 
             var shellCmd = "";
             if (act === "region") {
-                shellCmd = "g=$(slurp) && [ -n \"$g\" ] && grim -g \"$g\" - | " + sinkCmd;
+                shellCmd = cleanup + "g=$(slurp) && [ -n \"$g\" ] && grim -g \"$g\" - | " + sinkCmd;
             } else if (act === "window") {
-                shellCmd = "g=$(hyprctl activewindow -j | jq -r '\"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])\"') && [ -n \"$g\" ] && grim -g \"$g\" - | " + sinkCmd;
+                shellCmd = cleanup
+                    + "g=$(hyprctl activewindow -j | jq -er 'select(.at and .size and .size[0] > 0) | \"\\(.at[0]),\\(.at[1]) \\(.size[0])x\\(.size[1])\"' 2>/dev/null) "
+                    + "&& [ -n \"$g\" ] && grim -g \"$g\" - | " + sinkCmd
+                    + " || notify-send -a Capture 'Capture' 'No active window focused'";
             } else if (act === "monitor") {
-                shellCmd = "m=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name' | head -n1) && [ -n \"$m\" ] && grim -o \"$m\" - | " + sinkCmd;
+                shellCmd = cleanup
+                    + "m=$(hyprctl monitors -j | jq -er '.[] | select(.focused) | .name' 2>/dev/null | head -n1) "
+                    + "&& [ -n \"$m\" ] && grim -o \"$m\" - | " + sinkCmd;
             } else if (act === "color") {
-                shellCmd = "hyprpicker -an";
+                shellCmd = cleanup + "c=$(hyprpicker -a) && [ -n \"$c\" ] && notify-send -a Capture 'Color Copied' \"$c\"";
             }
 
             if (shellCmd !== "") {
                 capProc.running = false;
-                capProc.command = ["sh", "-c", shellCmd];
+                capProc.command = ["setsid", "-f", "sh", "-c", shellCmd];
                 capProc.running = true;
             }
         }
@@ -94,18 +102,11 @@ Item {
         PanelWindow {
             id: capWin
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-capture"
-            WlrLayershell.keyboardFocus: capWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: capWin._focusReleased = true
-            }
 
             anchors {
                 top: true
@@ -123,17 +124,25 @@ Item {
                 Component.onCompleted: {
                     opacity = 1;
                     capDeck.scale = 1.0;
+                    capStage.forceActiveFocus();
                 }
 
-                Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                 Keys.onEscapePressed: cap.close()
                 Keys.onLeftPressed: cap.focusedIdx = (cap.focusedIdx + cap.actions.length - 1) % cap.actions.length
                 Keys.onRightPressed: cap.focusedIdx = (cap.focusedIdx + 1) % cap.actions.length
-                Keys.onTabPressed: { cap.annotate = !cap.annotate; }
+                Keys.onTabPressed: function(ev) {
+                    cap.annotate = !cap.annotate;
+                    ev.accepted = true;
+                }
                 Keys.onReturnPressed: cap.triggerAction(cap.actions[cap.focusedIdx].id)
                 Keys.onEnterPressed: cap.triggerAction(cap.actions[cap.focusedIdx].id)
                 Keys.onPressed: function(ev) {
+                    if (ev.isAutoRepeat) {
+                        ev.accepted = true;
+                        return;
+                    }
                     if (ev.key === Qt.Key_Space) {
                         cap.triggerAction(cap.actions[cap.focusedIdx].id);
                         ev.accepted = true;
@@ -158,9 +167,10 @@ Item {
                     }
                 }
 
+                // Click-outside dismiss scrim
                 Rectangle {
                     anchors.fill: parent
-                    color: "#52000000"
+                    color: "#44000000"
 
                     MouseArea {
                         anchors.fill: parent
@@ -174,24 +184,121 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 60
-                    width: deckCol.implicitWidth + 24
-                    height: deckCol.implicitHeight + 22
+                    width: 448
+                    height: 128
                     radius: cap.cardRadius
                     color: cap.pitchBg
                     border.width: 1
                     border.color: "#22FFFFFF"
-                    scale: 0.95
+                    scale: 0.96
 
-                    Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
+                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
 
-                    MouseArea { anchors.fill: parent }
+                    // Swallow clicks inside deck so they don't dismiss the scrim
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: false
+                    }
 
                     ColumnLayout {
-                        id: deckCol
-                        anchors.centerIn: parent
+                        anchors.fill: parent
+                        anchors.margins: 12
                         spacing: 10
 
-                        Row {
+                        // Top header: title + full-hitbox Annotate / Copy toggle
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 24
+                            spacing: 12
+
+                            Text {
+                                text: "CAPTURE"
+                                color: cap.fgMuted
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 10
+                                font.bold: true
+                                font.letterSpacing: 1
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                Layout.preferredWidth: annTxt.implicitWidth + 16
+                                Layout.preferredHeight: 24
+                                radius: cap.tileRadius
+                                color: annMa.containsMouse ? "#10FFFFFF" : "transparent"
+
+                                Text {
+                                    id: annTxt
+                                    anchors.centerIn: parent
+                                    text: "Annotate"
+                                    color: cap.annotate ? cap.fgPrimary : (annMa.containsMouse ? cap.fgPrimary : cap.fgMuted)
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    font.weight: cap.annotate ? Font.DemiBold : Font.Normal
+                                }
+
+                                Rectangle {
+                                    visible: cap.annotate
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    anchors.bottom: parent.bottom
+                                    height: 2
+                                    color: cap.accentColor
+                                }
+
+                                MouseArea {
+                                    id: annMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: cap.annotate = true
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: cpyTxt.implicitWidth + 16
+                                Layout.preferredHeight: 24
+                                radius: cap.tileRadius
+                                color: cpyMa.containsMouse ? "#10FFFFFF" : "transparent"
+
+                                Text {
+                                    id: cpyTxt
+                                    anchors.centerIn: parent
+                                    text: "Copy"
+                                    color: !cap.annotate ? cap.fgPrimary : (cpyMa.containsMouse ? cap.fgPrimary : cap.fgMuted)
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    font.weight: !cap.annotate ? Font.DemiBold : Font.Normal
+                                }
+
+                                Rectangle {
+                                    visible: !cap.annotate
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    anchors.bottom: parent.bottom
+                                    height: 2
+                                    color: cap.accentColor
+                                }
+
+                                MouseArea {
+                                    id: cpyMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: cap.annotate = false
+                                }
+                            }
+                        }
+
+                        // 4 Capture Action Tiles
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
                             spacing: 6
 
                             Repeater {
@@ -203,20 +310,20 @@ Item {
                                     required property int index
                                     readonly property bool active: index === cap.focusedIdx
 
-                                    width: 100
-                                    height: 70
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
                                     radius: cap.tileRadius
-                                    color: active ? "#0CFFFFFF" : (tileMa.containsMouse ? "#07FFFFFF" : "#FF070709")
+                                    color: active ? "#12FFFFFF" : (tileMa.containsMouse ? "#09FFFFFF" : "#FF070709")
                                     border.width: 1
                                     border.color: active ? cap.accentColor : "#16FFFFFF"
 
-                                    Behavior on color { ColorAnimation { duration: 110 } }
-                                    Behavior on border.color { ColorAnimation { duration: 110 } }
+                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on border.color { ColorAnimation { duration: 100 } }
 
                                     Text {
                                         anchors.top: parent.top
                                         anchors.right: parent.right
-                                        anchors.topMargin: 7
+                                        anchors.topMargin: 6
                                         anchors.rightMargin: 8
                                         text: cTile.modelData.keyLabel
                                         color: cTile.active ? cap.accentColor : cap.fgMuted
@@ -228,7 +335,7 @@ Item {
 
                                     Column {
                                         anchors.centerIn: parent
-                                        spacing: 5
+                                        spacing: 4
 
                                         Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
@@ -256,70 +363,6 @@ Item {
                                         onEntered: cap.focusedIdx = cTile.index
                                         onClicked: cap.triggerAction(cTile.modelData.id)
                                     }
-                                }
-                            }
-                        }
-
-                        // Minimal underline mode strip (zero M3 pills)
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 14
-
-                            Text {
-                                text: "OUTPUT"
-                                color: cap.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 10
-                                font.letterSpacing: 1
-                            }
-
-                            Item { Layout.fillWidth: true }
-
-                            Item {
-                                implicitWidth: annTxt.implicitWidth
-                                implicitHeight: 20
-                                Text {
-                                    id: annTxt
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "Annotate"
-                                    color: cap.annotate ? cap.fgPrimary : cap.fgMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 11
-                                    font.weight: cap.annotate ? Font.DemiBold : Font.Normal
-                                }
-                                Rectangle {
-                                    visible: cap.annotate
-                                    anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-                                    height: 2; color: cap.accentColor
-                                }
-                                MouseArea {
-                                    anchors.fill: parent; anchors.margins: -4
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: cap.annotate = true
-                                }
-                            }
-
-                            Item {
-                                implicitWidth: cpyTxt.implicitWidth
-                                implicitHeight: 20
-                                Text {
-                                    id: cpyTxt
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "Copy"
-                                    color: !cap.annotate ? cap.fgPrimary : cap.fgMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 11
-                                    font.weight: !cap.annotate ? Font.DemiBold : Font.Normal
-                                }
-                                Rectangle {
-                                    visible: !cap.annotate
-                                    anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-                                    height: 2; color: cap.accentColor
-                                }
-                                MouseArea {
-                                    anchors.fill: parent; anchors.margins: -4
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: cap.annotate = false
                                 }
                             }
                         }
