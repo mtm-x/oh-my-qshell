@@ -24,12 +24,11 @@ Item {
     property int topMargin: 44
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 22
-    readonly property int trayRadius: isSumi ? 4 : 14
-    readonly property int innerRadius: isSumi ? 3 : 10
-    readonly property color surfaceBase: Qt.rgba(surfaceBg.r, surfaceBg.g, surfaceBg.b, 0.95)
-    readonly property color tonalHover: Qt.lighter(tonalBg, 1.18)
-    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
+    readonly property int cardRadius: isSumi ? 4 : 10
+    readonly property int trayRadius: isSumi ? 3 : 8
+    readonly property int innerRadius: isSumi ? 2 : 6
+    readonly property color surfaceBase: "#F2040406"
+    readonly property color cardBg: "#FF070709"
     readonly property color dangerColor: "#e56b64"
 
     readonly property color uiAccent: bt.accentColor
@@ -298,25 +297,18 @@ Item {
                         anchors.margins: 16
                         spacing: 12
 
-                        // Header: Concentric Icon Squircle + Title + Scan + M3 Pill Toggle
+                        // Header: Bare Glyph + Title + Scan + Minimal ON/OFF Toggle
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
 
-                            Rectangle {
-                                Layout.preferredWidth: 38
-                                Layout.preferredHeight: 38
-                                radius: bt.isSumi ? 4 : 13
-                                color: btWin.powered ? bt.accentSoft : bt.tonalBg
-                                Behavior on color { ColorAnimation { duration: 150 } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: btWin.powered ? "󰂯" : "󰂲"
-                                    color: btWin.powered ? bt.accentColor : bt.fgMuted
-                                    font.family: bt.iconFont
-                                    font.pixelSize: 16
-                                }
+                            Text {
+                                Layout.preferredWidth: 22
+                                horizontalAlignment: Text.AlignHCenter
+                                text: btWin.powered ? "󰂯" : "󰂲"
+                                color: btWin.powered ? bt.accentColor : bt.fgMuted
+                                font.family: bt.iconFont
+                                font.pixelSize: 17
                             }
 
                             ColumnLayout {
@@ -341,21 +333,24 @@ Item {
                                 }
                             }
 
-                            // Scan chip
+                            // Scan hairline button
                             Rectangle {
                                 visible: btWin.powered
-                                Layout.preferredWidth: 32
-                                Layout.preferredHeight: 32
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
                                 radius: bt.innerRadius
-                                color: btWin.scanning ? bt.accentSoft : (scanMa.containsMouse ? bt.tonalHover : bt.tonalBg)
-                                Behavior on color { ColorAnimation { duration: 130 } }
+                                color: scanMa.containsMouse ? "#12FFFFFF" : bt.cardBg
+                                border.width: 1
+                                border.color: btWin.scanning ? bt.accentColor : "#1AFFFFFF"
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰑓"
                                     color: btWin.scanning ? bt.accentColor : (scanMa.containsMouse ? bt.fgPrimary : bt.fgMuted)
                                     font.family: bt.iconFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 13
 
                                     RotationAnimator on rotation {
                                         from: 0
@@ -375,31 +370,30 @@ Item {
                                 }
                             }
 
-                            // M3-style tactile pill switch (matches BarHoverCard & WifiPanel)
+                            // Crisp editorial ON / OFF toggle (no M3 sliding switch)
                             Rectangle {
-                                Layout.preferredWidth: 44
-                                Layout.preferredHeight: 24
-                                radius: bt.isSumi ? 4 : 12
-                                color: btWin.powered ? bt.accentColor : bt.tonalBg
-                                border.width: btWin.powered ? 0 : 1
-                                border.color: "#18FFFFFF"
-                                Behavior on color { ColorAnimation { duration: 160 } }
+                                Layout.preferredWidth: 42
+                                Layout.preferredHeight: 28
+                                radius: bt.innerRadius
+                                color: btPowMa.containsMouse ? "#12FFFFFF" : bt.cardBg
+                                border.width: 1
+                                border.color: btWin.powered ? bt.accentColor : "#1AFFFFFF"
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color { ColorAnimation { duration: 120 } }
 
-                                Rectangle {
-                                    y: 3
-                                    width: btPowMa.pressed ? 21 : 18
-                                    height: 18
-                                    radius: bt.isSumi ? 3 : 9
-                                    x: btWin.powered ? (parent.width - width - 3) : 3
-                                    color: btWin.powered ? bt.fgOnAccent : bt.fgMuted
-                                    Behavior on x { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
-                                    Behavior on width { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: btWin.powered ? "ON" : "OFF"
+                                    color: btWin.powered ? bt.accentColor : bt.fgMuted
+                                    font.family: bt.iconFont
+                                    font.pixelSize: 11
+                                    font.bold: true
                                 }
 
                                 MouseArea {
                                     id: btPowMa
                                     anchors.fill: parent
+                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: bt.togglePower()
                                 }
@@ -461,14 +455,14 @@ Item {
                             }
                         }
 
-                        // Device list inside tonal tray
+                        // Flat borderless device list
                         ListView {
                             id: devList
                             visible: btWin.powered && btWin.sortedDevices.length > 0
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.min(368, contentHeight)
                             model: btWin.sortedDevices
-                            spacing: 6
+                            spacing: 2
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
 
@@ -477,20 +471,29 @@ Item {
                                 required property var modelData
                                 required property int index
                                 width: devList.width
-                                height: 56
-                                radius: bt.trayRadius
+                                height: 48
+                                radius: bt.innerRadius
 
                                 readonly property var dev: modelData
                                 readonly property bool isConn: dev ? dev.connected : false
                                 readonly property int batVal: bt.batteryPct(dev)
                                 readonly property bool isSel: index === bt.selectedIdx || rowMa.containsMouse
 
-                                color: isConn ? bt.accentSoft : (isSel ? bt.tonalHover : bt.tonalBg)
-                                border.width: 1
-                                border.color: isConn ? Qt.rgba(bt.accentColor.r, bt.accentColor.g, bt.accentColor.b, 0.45) : "transparent"
+                                color: isConn ? "#10FFFFFF" : (isSel ? "#08FFFFFF" : "transparent")
+                                Behavior on color { ColorAnimation { duration: 100 } }
 
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                // 2px surgical theme accent mark when connected
+                                Rectangle {
+                                    visible: devRow.isConn
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    anchors.topMargin: 8
+                                    anchors.bottomMargin: 8
+                                    width: 2
+                                    radius: 1
+                                    color: bt.accentColor
+                                }
 
                                 MouseArea {
                                     id: rowMa
@@ -503,31 +506,24 @@ Item {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 8
                                     spacing: 10
 
-                                    // Concentric icon squircle
-                                    Rectangle {
-                                        Layout.preferredWidth: 36
-                                        Layout.preferredHeight: 36
-                                        radius: bt.innerRadius
-                                        color: devRow.isConn ? bt.accentColor : bt.surfaceBase
-                                        Behavior on color { ColorAnimation { duration: 130 } }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: bt.deviceIcon(devRow.dev)
-                                            color: devRow.isConn ? bt.fgOnAccent : bt.fgPrimary
-                                            font.family: bt.iconFont
-                                            font.pixelSize: 15
-                                        }
+                                    // Bare device glyph (no squircle)
+                                    Text {
+                                        Layout.preferredWidth: 20
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: bt.deviceIcon(devRow.dev)
+                                        color: devRow.isConn ? bt.accentColor : (devRow.isSel ? bt.fgPrimary : bt.fgMuted)
+                                        font.family: bt.iconFont
+                                        font.pixelSize: 15
                                     }
 
                                     // Name & status
                                     ColumnLayout {
                                         Layout.fillWidth: true
-                                        spacing: 2
+                                        spacing: 1
 
                                         Text {
                                             Layout.fillWidth: true
@@ -535,7 +531,7 @@ Item {
                                             color: bt.fgPrimary
                                             font.family: bt.uiFont
                                             font.pixelSize: 13
-                                            font.weight: devRow.isConn ? Font.DemiBold : Font.Medium
+                                            font.weight: devRow.isConn ? Font.DemiBold : Font.Normal
                                             elide: Text.ElideRight
                                         }
 
@@ -544,7 +540,7 @@ Item {
                                             text: bt.statusText(devRow.dev)
                                             color: devRow.isConn ? bt.accentColor : bt.fgMuted
                                             font.family: bt.uiFont
-                                            font.pixelSize: 11
+                                            font.pixelSize: 10
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -554,18 +550,17 @@ Item {
                                         visible: devRow.batVal >= 0
                                         text: devRow.batVal + "%"
                                         color: devRow.batVal <= 20 ? bt.dangerColor : bt.fgPrimary
-                                        font.family: bt.uiFont
-                                        font.pixelSize: 12
-                                        font.weight: Font.DemiBold
-                                        font.features: ({ "tnum": 1 })
+                                        font.family: bt.iconFont
+                                        font.pixelSize: 11
+                                        font.bold: true
                                     }
 
                                     // Forget button
                                     Rectangle {
                                         visible: devRow.dev && devRow.dev.paired
                                         opacity: (rowMa.containsMouse || forgetMa.containsMouse) ? 1.0 : 0.25
-                                        Layout.preferredWidth: 28
-                                        Layout.preferredHeight: 28
+                                        Layout.preferredWidth: 26
+                                        Layout.preferredHeight: 26
                                         radius: bt.innerRadius
                                         color: forgetMa.containsMouse ? "#28E56B64" : "transparent"
                                         Behavior on opacity { NumberAnimation { duration: 110 } }
