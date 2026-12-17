@@ -31,6 +31,7 @@ Item {
     property string mode: "basic" // "basic" | "prog"
     property bool copiedFlash: false
     property bool winFocused: false
+    property bool pendingOpenWarp: false
     property string lastAppAddr: ""
 
     // ── BASIC MODE STATE ──
@@ -516,17 +517,25 @@ Item {
 
     Timer {
         id: warpTimer
-        interval: 90
+        interval: 120
         repeat: false
-        onTriggered: calc.warpCursorToCalc()
+        onTriggered: {
+            if (calc.winFocused) calc.pendingOpenWarp = false;
+            calc.warpCursorToCalc();
+        }
     }
 
     function warpCursorToCalc() {
         warpProc.running = false;
         warpProc.command = [
-            "sh", "-c",
-            "pos=$(hyprctl clients -j 2>/dev/null | jq -r '.[] | select(.title == \"Calculator\") | \"\\(.at[0] + (.size[0]/2 | floor)) \\(.at[1] + (.size[1]/2 | floor))\"' | head -n1); " +
-            "[ -n \"$pos\" ] && hyprctl dispatch movecursor $pos"
+            "hyprctl", "eval",
+            "for _, w in ipairs(hl.get_windows()) do " +
+            "if w.title == 'Calculator' and w.at and w.size then " +
+            "local ax = w.at.x or w.at[1]; local ay = w.at.y or w.at[2]; " +
+            "local sw = w.size.x or w.size[1]; local sh = w.size.y or w.size[2]; " +
+            "if ax and ay and sw and sh and sw > 0 and sh > 0 then " +
+            "hl.dispatch(hl.dsp.cursor.move({ x = math.floor(ax + sw / 2), y = math.floor(ay + sh / 2) })); " +
+            "break end end end"
         ];
         warpProc.running = true;
     }
@@ -548,7 +557,12 @@ Item {
         target: Hyprland
         function onActiveToplevelChanged() {
             var cur = Hyprland.activeToplevel;
-            if (cur && cur.address && cur.title !== "Calculator") {
+            if (cur && cur.address && cur.title === "Calculator") {
+                if (calc.pendingOpenWarp) {
+                    warpTimer.interval = 35;
+                    warpTimer.restart();
+                }
+            } else if (cur && cur.address && cur.title !== "Calculator") {
                 calc.lastAppAddr = calc.normAddr(cur.address);
             }
         }
@@ -603,7 +617,9 @@ Item {
     function toggle() {
         if (!calc.open) {
             captureActiveApp();
+            calc.pendingOpenWarp = true;
             calc.open = true;
+            warpTimer.interval = 120;
             warpTimer.restart();
             return;
         }
@@ -626,6 +642,8 @@ Item {
 
     function close() {
         var wasFocused = calc.winFocused;
+        calc.pendingOpenWarp = false;
+        warpTimer.stop();
         calc.winFocused = false;
         calc.open = false;
         if (wasFocused) {
@@ -655,6 +673,8 @@ Item {
 
             onVisibleChanged: {
                 if (!visible && calc.open) {
+                    calc.pendingOpenWarp = false;
+                    warpTimer.stop();
                     calc.winFocused = false;
                     calc.open = false;
                 }
@@ -666,7 +686,13 @@ Item {
                 focus: true
 
                 Component.onCompleted: calcStage.forceActiveFocus()
-                onActiveFocusChanged: calc.winFocused = activeFocus
+                onActiveFocusChanged: {
+                    calc.winFocused = activeFocus;
+                    if (activeFocus && calc.pendingOpenWarp) {
+                        warpTimer.interval = 35;
+                        warpTimer.restart();
+                    }
+                }
 
                 Keys.onEscapePressed: calc.close()
                 Keys.onTabPressed: function(ev) {
