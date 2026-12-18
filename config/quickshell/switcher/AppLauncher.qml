@@ -37,8 +37,15 @@ Item {
     property string query: ""
     property int selectedIdx: 0
     signal keyboardMoved()
+    signal opened()
+
+    property bool _warmed: false
+    property bool _appsDirty: true
+    property int _lastRawAppCount: -1
+    property var _iconCache: ({})
 
     property var allApps: []
+    property var defaultApps: []
     property var allWindows: []
     property var freqMap: ({})
     property var runHistory: []
@@ -100,17 +107,14 @@ Item {
         var q = lp.effectiveQuery.toLowerCase();
 
         if (m === "windows") {
+            if (q === "") return lp.allWindows;
             var wOut = [];
             for (var wi = 0; wi < lp.allWindows.length; wi++) {
                 var w = lp.allWindows[wi];
-                if (q === "") {
-                    wOut.push(w);
-                } else {
-                    var ws = lp.scoreText(w.title, q) + lp.scoreText(w.appClass, q) * 0.8;
-                    if (ws > 0) wOut.push(Object.assign({ _s: ws }, w));
-                }
+                var ws = lp.scoreLower(w.titleLower, q) + lp.scoreLower(w.classLower, q) * 0.8;
+                if (ws > 0) wOut.push(Object.assign({ _s: ws }, w));
             }
-            if (q !== "") wOut.sort(function(a, b) { return b._s - a._s; });
+            wOut.sort(function(a, b) { return b._s - a._s; });
             return wOut;
         }
 
@@ -143,53 +147,43 @@ Item {
             return rOut;
         }
 
+        // Fast O(1) path for default launcher open (zero loop, zero allocation, zero sort)
+        if (q === "") return lp.defaultApps;
+
         var out = [];
-        for (var i = 0; i < lp.allApps.length; i++) {
-            var a = lp.allApps[i];
-            var freq = lp.freqMap[a.id] || 0;
-            if (q === "") {
+        var apps = lp.allApps;
+        for (var i = 0; i < apps.length; i++) {
+            var a = apps[i];
+            var sName = lp.scoreLower(a.nameLower, q);
+            var sSub = lp.scoreLower(a.subLower, q) * 0.45;
+            var sId = lp.scoreLower(a.searchBlob, q) * 0.35;
+            var best = Math.max(sName, sSub, sId);
+            if (best > 0) {
+                var freq = lp.freqMap[a.id] || 0;
                 out.push({
                     kind: "app",
                     id: a.id,
                     name: a.name,
+                    nameLower: a.nameLower,
                     subtitle: a.subtitle,
                     iconUrl: a.iconUrl,
                     initial: a.initial,
                     runInTerminal: a.runInTerminal,
                     entry: a.entry,
-                    _s: freq * 100
+                    _s: best + Math.min(240, freq * 18)
                 });
-            } else {
-                var sName = lp.scoreText(a.name, q);
-                var sSub = lp.scoreText(a.subtitle, q) * 0.45;
-                var sId = lp.scoreText(a.searchBlob, q) * 0.35;
-                var best = Math.max(sName, sSub, sId);
-                if (best > 0) {
-                    out.push({
-                        kind: "app",
-                        id: a.id,
-                        name: a.name,
-                        subtitle: a.subtitle,
-                        iconUrl: a.iconUrl,
-                        initial: a.initial,
-                        runInTerminal: a.runInTerminal,
-                        entry: a.entry,
-                        _s: best + Math.min(240, freq * 18)
-                    });
-                }
             }
         }
 
         out.sort(function(a, b) {
             if (b._s !== a._s) return b._s - a._s;
-            return a.name.localeCompare(b.name);
+            return a.nameLower < b.nameLower ? -1 : (a.nameLower > b.nameLower ? 1 : 0);
         });
         return out;
     }
 
-    function scoreText(haystack, needle) {
-        if (!haystack || !needle) return 0;
-        var h = haystack.toLowerCase();
+    function scoreLower(h, needle) {
+        if (!h || !needle) return 0;
         if (h === needle) return 1200;
         if (h.startsWith(needle)) return 900 - Math.min(80, h.length - needle.length);
         var idx = h.indexOf(needle);
@@ -221,21 +215,53 @@ Item {
     }
 
     function resolveAppIcon(iconName, appId, appName) {
+        var key = (iconName || "") + "|" + (appId || "") + "|" + (appName || "");
+        var cached = lp._iconCache[key];
+        if (cached !== undefined) return cached;
+
         var candidates = [iconName, appId, appName];
+        var resolved = "";
         for (var i = 0; i < candidates.length; i++) {
             var c = candidates[i];
             if (!c || c === "") continue;
-            if (c.startsWith("/")) return lp.toFileUrl(c);
-            if (c.startsWith("file://")) return c;
+            if (c.startsWith("/")) { resolved = lp.toFileUrl(c); break; }
+            if (c.startsWith("file://")) { resolved = c; break; }
             var p = Quickshell.iconPath(c, true);
-            if (p && p !== "") return p;
+            if (p && p !== "") { resolved = p; break; }
             var low = c.toLowerCase();
             if (low !== c) {
                 var p2 = Quickshell.iconPath(low, true);
-                if (p2 && p2 !== "") return p2;
+                if (p2 && p2 !== "") { resolved = p2; break; }
             }
         }
-        return "";
+        lp._iconCache[key] = resolved;
+        return resolved;
+    }
+
+    function rebuildDefaultApps() {
+        var apps = lp.allApps;
+        var out = new Array(apps.length);
+        for (var i = 0; i < apps.length; i++) {
+            var a = apps[i];
+            var freq = lp.freqMap[a.id] || 0;
+            out[i] = {
+                kind: "app",
+                id: a.id,
+                name: a.name,
+                nameLower: a.nameLower,
+                subtitle: a.subtitle,
+                iconUrl: a.iconUrl,
+                initial: a.initial,
+                runInTerminal: a.runInTerminal,
+                entry: a.entry,
+                _s: freq * 100
+            };
+        }
+        out.sort(function(a, b) {
+            if (b._s !== a._s) return b._s - a._s;
+            return a.nameLower < b.nameLower ? -1 : (a.nameLower > b.nameLower ? 1 : 0);
+        });
+        lp.defaultApps = out;
     }
 
     function rebuildApps() {
@@ -260,7 +286,9 @@ Item {
             list.push({
                 id: id,
                 name: e.name,
+                nameLower: e.name.toLowerCase(),
                 subtitle: sub,
+                subLower: sub.toLowerCase(),
                 iconUrl: lp.resolveAppIcon(e.icon, e.id, e.name),
                 initial: e.name.trim().charAt(0).toUpperCase() || "A",
                 runInTerminal: !!e.runInTerminal,
@@ -268,7 +296,10 @@ Item {
                 entry: e
             });
         }
+        lp._lastRawAppCount = raw.length;
+        lp._appsDirty = false;
         lp.allApps = list;
+        lp.rebuildDefaultApps();
     }
 
     function rebuildWindows() {
@@ -281,18 +312,25 @@ Item {
             var ipc = t.lastIpcObject || {};
             var appClass = ipc.class || ipc.initialClass || (t.wayland ? (t.wayland.appId || "") : "");
             var iconClass = /^(kitty-ws-.+|kitty-session.*|floating-kitty|cliamp-scratchpad|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
-            var entry = iconClass ? DesktopEntries.heuristicLookup(iconClass) : null;
-            var iconUrl = "";
-            if (entry && entry.icon) iconUrl = Quickshell.iconPath(entry.icon, true);
-            if (!iconUrl && iconClass) iconUrl = Quickshell.iconPath(iconClass.toLowerCase(), true);
+            var winKey = "win|" + iconClass;
+            var iconUrl = lp._iconCache[winKey];
+            if (iconUrl === undefined) {
+                iconUrl = "";
+                var entry = iconClass ? DesktopEntries.heuristicLookup(iconClass) : null;
+                if (entry && entry.icon) iconUrl = Quickshell.iconPath(entry.icon, true);
+                if (!iconUrl && iconClass) iconUrl = Quickshell.iconPath(iconClass.toLowerCase(), true);
+                lp._iconCache[winKey] = iconUrl;
+            }
             var title = t.title || appClass || "Window";
             list.push({
                 kind: "window",
                 id: t.address,
                 address: t.address,
                 name: title,
+                titleLower: title.toLowerCase(),
                 subtitle: (appClass || "Window") + " · WS " + (t.workspace.name || t.workspace.id),
                 appClass: appClass,
+                classLower: (appClass || "").toLowerCase(),
                 wsName: (t.workspace.id < 10 ? "0" : "") + (t.workspace.name || String(t.workspace.id)),
                 iconUrl: iconUrl,
                 initial: (appClass || title).trim().charAt(0).toUpperCase() || "W",
@@ -302,7 +340,7 @@ Item {
         list.sort(function(a, b) {
             if (a.focusHistoryID !== b.focusHistoryID)
                 return a.focusHistoryID - b.focusHistoryID;
-            return a.wsName.localeCompare(b.wsName);
+            return a.wsName < b.wsName ? -1 : (a.wsName > b.wsName ? 1 : 0);
         });
         lp.allWindows = list;
     }
@@ -335,6 +373,7 @@ Item {
         var next = Object.assign({}, lp.freqMap);
         next[appId] = (next[appId] || 0) + 1;
         lp.freqMap = next;
+        lp.rebuildDefaultApps();
         lp.saveFreq();
     }
 
@@ -358,13 +397,22 @@ Item {
             lp.close();
             return;
         }
-        lp.mode = (initialMode && initialMode !== "") ? initialMode : "apps";
+        var nextMode = (initialMode && initialMode !== "") ? initialMode : "apps";
+        lp.mode = nextMode;
         lp.query = "";
         lp.selectedIdx = 0;
-        lp.rebuildApps();
-        lp.rebuildWindows();
-        lp.syncWall();
+
+        var rawCount = DesktopEntries.applications ? DesktopEntries.applications.values.length : 0;
+        if (lp.allApps.length === 0 || lp._appsDirty || rawCount !== lp._lastRawAppCount)
+            lp.rebuildApps();
+        if (nextMode === "windows")
+            lp.rebuildWindows();
+        if (lp.wallSource === "")
+            lp.syncWall();
+
+        lp._warmed = true;
         lp.open = true;
+        lp.opened();
     }
 
     function close() {
@@ -486,6 +534,28 @@ Item {
             lp.selectedIdx = Math.max(0, lp.filteredItems.length - 1);
     }
 
+    onEffectiveModeChanged: {
+        if (lp.open && lp.effectiveMode === "windows")
+            lp.rebuildWindows();
+    }
+
+    Connections {
+        target: DesktopEntries.applications
+        ignoreUnknownSignals: true
+        function onValuesChanged() { lp._appsDirty = true; }
+    }
+
+    Timer {
+        id: warmTimer
+        interval: 220
+        running: true
+        repeat: false
+        onTriggered: {
+            if (lp.allApps.length === 0 || lp._appsDirty) lp.rebuildApps();
+            lp._warmed = true;
+        }
+    }
+
     Component.onCompleted: {
         lp.loadFreq();
         lp.syncWall();
@@ -552,6 +622,7 @@ Item {
                 var obj = JSON.parse(lp._freqBuf);
                 if (obj && obj.freq) lp.freqMap = obj.freq;
                 if (obj && Array.isArray(obj.run)) lp.runHistory = obj.run;
+                if (lp.allApps.length > 0) lp.rebuildDefaultApps();
             } catch (e) {}
         }
     }
@@ -560,25 +631,50 @@ Item {
     Process { id: execProc; running: false }
 
     // =====================================================================
-    // 7 DEAD-CENTER THEME LAUNCHERS (LazyLoaded = 0 KB idle RAM)
+    // 8 THEME LAUNCHERS (Pre-warmed persistent PanelWindow for <10ms open)
     // =====================================================================
     LazyLoader {
-        active: lp.open
+        id: winLoader
+        active: lp._warmed || lp.open
 
         PanelWindow {
             id: launchWin
+            visible: lp.open
 
             property bool _focusReleased: false
             WlrLayershell.namespace: "quickshell-launcher"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: launchWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: !lp.open
+                ? WlrKeyboardFocus.None
+                : (launchWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
             Timer {
+                id: focusReleaseTimer
                 interval: 60
-                running: true
+                repeat: false
                 onTriggered: launchWin._focusReleased = true
+            }
+
+            Connections {
+                target: lp
+                function onOpenChanged() {
+                    if (lp.open) {
+                        launchWin._focusReleased = false;
+                        focusReleaseTimer.restart();
+                    } else {
+                        focusReleaseTimer.stop();
+                        launchWin._focusReleased = false;
+                    }
+                }
+            }
+
+            Component.onCompleted: {
+                if (lp.open) {
+                    launchWin._focusReleased = false;
+                    focusReleaseTimer.restart();
+                }
             }
 
             anchors {
@@ -592,10 +688,11 @@ Item {
                 id: scrim
                 anchors.fill: parent
                 color: "#52000000"
-                opacity: 0
-
-                Component.onCompleted: opacity = 1
-                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                opacity: lp.open ? 1.0 : 0.0
+                Behavior on opacity {
+                    enabled: lp.open
+                    NumberAnimation { duration: 70; easing.type: Easing.OutCubic }
+                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -615,7 +712,7 @@ Item {
                         mipmap: true
                         sourceSize: Qt.size(960, 540)
                         opacity: status === Image.Ready ? 1.0 : 0.0
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        Behavior on opacity { NumberAnimation { duration: 80 } }
                     }
                 }
 
@@ -635,7 +732,7 @@ Item {
                 }
 
                 // =========================================================
-                // 01. SUMI-INK — Centered Left-Poster Editorial Split
+                // 01. SUMI-INK — Pitch-Black Architectural Index Split
                 // =========================================================
                 Component {
                     id: sumiView
@@ -646,166 +743,166 @@ Item {
                         Rectangle {
                             id: sumiCard
                             anchors.centerIn: parent
-                            width: Math.min(parent.width - 80, 810)
-                            height: Math.min(parent.height - 100, 480)
-                            radius: 5
-                            color: lp.bgTint(0.957)
+                            width: Math.min(parent.width - 80, 788)
+                            height: Math.min(parent.height - 100, 468)
+                            radius: 4
+                            color: "#F4040406"
                             border.width: 1
-                            border.color: "#22FFFFFF"
+                            border.color: "#1AFFFFFF"
                             clip: true
-                            scale: 0.97
-                            opacity: 0
+                            scale: lp.open ? 1.0 : 0.985
+                            opacity: lp.open ? 1.0 : 0.0
 
                             Component.onCompleted: {
-                                scale = 1.0;
-                                opacity = 1.0;
-                                sumiInput.forceActiveFocus();
+                                if (lp.open) sumiInput.forceActiveFocus();
                             }
-                            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 110 } }
+                            Connections {
+                                target: lp
+                                function onOpened() {
+                                    sumiList.positionViewAtBeginning();
+                                    sumiInput.forceActiveFocus();
+                                    Qt.callLater(function() { if (lp.open) sumiInput.forceActiveFocus(); });
+                                }
+                            }
+                            Behavior on scale { enabled: lp.open; NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 65; easing.type: Easing.OutCubic } }
 
                             MouseArea { anchors.fill: parent }
 
-                            RowLayout {
+                            // Surgical top-left accent rule
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                width: 88
+                                height: 2
+                                color: lp.accentColor
+                                z: 2
+                            }
+
+                            ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 0
 
-                                // Left vertical live-wallpaper artwork column
-                                Item {
-                                    Layout.preferredWidth: 296
-                                    Layout.fillHeight: true
-                                    clip: true
+                                // Top razor command bar + underline mode tabs
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 52
+                                    color: "#08080B"
 
-                                    Rectangle { anchors.fill: parent; color: lp.tonalBg }
-                                    Loader { anchors.fill: parent; sourceComponent: wallArtComp }
-
-                                    Rectangle {
+                                    RowLayout {
                                         anchors.fill: parent
-                                        gradient: Gradient {
-                                            orientation: Gradient.Vertical
-                                            GradientStop { position: 0.0; color: lp.bgTint(0.094) }
-                                            GradientStop { position: 0.65; color: lp.bgTint(0.282) }
-                                            GradientStop { position: 1.0; color: lp.bgTint(0.902) }
+                                        anchors.leftMargin: 18
+                                        anchors.rightMargin: 18
+                                        spacing: 12
+
+                                        Text {
+                                            text: lp.themeMark
+                                            color: lp.accentColor
+                                            font.family: "Noto Sans CJK JP"
+                                            font.pixelSize: 15
+                                            font.weight: Font.Bold
                                         }
-                                    }
 
-                                    // Clean mode tabs along bottom of poster
-                                    Row {
-                                        anchors.left: parent.left
-                                        anchors.bottom: parent.bottom
-                                        anchors.margins: 18
-                                        spacing: 16
+                                        TextInput {
+                                            id: sumiInput
+                                            Layout.fillWidth: true
+                                            color: lp.fgPrimary
+                                            selectionColor: lp.accentColor
+                                            selectedTextColor: lp.fgOnAccent
+                                            font.family: lp.uiFont
+                                            font.pixelSize: 14
+                                            clip: true
+                                            selectByMouse: true
+                                            Component.onCompleted: text = lp.query
+                                            Connections {
+                                                target: lp
+                                                function onQueryChanged() { if (sumiInput.text !== lp.query) sumiInput.text = lp.query; }
+                                            }
+                                            onTextChanged: if (lp.query !== text) { lp.query = text; lp.selectedIdx = 0; }
+                                            Keys.onPressed: function(ev) { lp.handleKey(ev, sumiInput, 1); }
 
-                                        Repeater {
-                                            model: [
-                                                { id: "apps", label: "APPS" },
-                                                { id: "windows", label: "WIN" },
-                                                { id: "run", label: "RUN" }
-                                            ]
-                                            delegate: Text {
-                                                readonly property bool act: lp.effectiveMode === modelData.id
-                                                text: modelData.label
-                                                color: act ? "#ffffff" : lp.fgMuted
-                                                font.family: lp.monoFont
-                                                font.pixelSize: 10
-                                                font.weight: act ? Font.DemiBold : Font.Normal
-                                                font.letterSpacing: 1.4
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: sumiInput.text === ""
+                                                text: lp.effectiveMode === "windows" ? "Jump to window..." : (lp.effectiveMode === "run" ? "Run shell command..." : "Search apps, @win, >run...")
+                                                color: lp.fgDim
+                                                font.family: lp.uiFont
+                                                font.pixelSize: 14
+                                            }
+                                        }
 
-                                                Rectangle {
-                                                    visible: parent.act
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.bottom: parent.bottom
-                                                    anchors.bottomMargin: -4
-                                                    height: 2
-                                                    color: lp.accentColor
-                                                }
+                                        Text {
+                                            visible: lp.calcResult !== ""
+                                            text: "= " + lp.calcResult
+                                            color: lp.accentColor
+                                            font.family: lp.monoFont
+                                            font.pixelSize: 12
+                                            font.weight: Font.DemiBold
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lp.copyCalc() }
+                                        }
 
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    anchors.margins: -5
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: { lp.setMode(modelData.id); sumiInput.forceActiveFocus(); }
+                                        Row {
+                                            spacing: 14
+
+                                            Repeater {
+                                                model: [
+                                                    { id: "apps", label: "APPS" },
+                                                    { id: "windows", label: "WIN" },
+                                                    { id: "run", label: "RUN" }
+                                                ]
+                                                delegate: Item {
+                                                    required property var modelData
+                                                    required property int index
+                                                    readonly property bool act: lp.effectiveMode === modelData.id
+                                                    width: sTabTxt.implicitWidth
+                                                    height: 52
+
+                                                    Text {
+                                                        id: sTabTxt
+                                                        anchors.centerIn: parent
+                                                        text: modelData.label
+                                                        color: parent.act ? lp.fgPrimary : lp.fgDim
+                                                        font.family: lp.monoFont
+                                                        font.pixelSize: 10
+                                                        font.weight: parent.act ? Font.DemiBold : Font.Normal
+                                                        font.letterSpacing: 1.2
+                                                    }
+
+                                                    Rectangle {
+                                                        visible: parent.act
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        anchors.bottom: parent.bottom
+                                                        height: 2
+                                                        color: lp.accentColor
+                                                    }
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: -4
+                                                        anchors.rightMargin: -4
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: { lp.setMode(modelData.id); sumiInput.forceActiveFocus(); }
+                                                    }
                                                 }
                                             }
                                         }
                                     }
 
                                     Rectangle {
-                                        anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.right: parent.right
-                                        width: 1; color: "#1EFFFFFF"
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        height: 1
+                                        color: "#16FFFFFF"
                                     }
                                 }
 
-                                // Right pane: razor search + numbered list
-                                ColumnLayout {
+                                // Split body: left precision list + right framed wallpaper & spec rail
+                                RowLayout {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     spacing: 0
-
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 54
-                                        color: lp.tonalBg
-
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 20
-                                            anchors.rightMargin: 20
-                                            spacing: 12
-
-                                            Text {
-                                                text: lp.themeMark
-                                                color: lp.accentColor
-                                                font.family: "Noto Sans CJK JP"
-                                                font.pixelSize: 15
-                                                font.weight: Font.Bold
-                                            }
-
-                                            TextInput {
-                                                id: sumiInput
-                                                Layout.fillWidth: true
-                                                color: lp.fgPrimary
-                                                selectionColor: lp.accentColor
-                                                selectedTextColor: "#ffffff"
-                                                font.family: lp.uiFont
-                                                font.pixelSize: 14
-                                                clip: true
-                                                selectByMouse: true
-                                                Component.onCompleted: text = lp.query
-                                                Connections {
-                                                    target: lp
-                                                    function onQueryChanged() { if (sumiInput.text !== lp.query) sumiInput.text = lp.query; }
-                                                }
-                                                onTextChanged: if (lp.query !== text) { lp.query = text; lp.selectedIdx = 0; }
-                                                Keys.onPressed: function(ev) { lp.handleKey(ev, sumiInput, 1); }
-
-                                                Text {
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    visible: sumiInput.text === ""
-                                                    text: "Search..."
-                                                    color: lp.fgDim
-                                                    font.family: lp.uiFont
-                                                    font.pixelSize: 14
-                                                }
-                                            }
-
-                                            Text {
-                                                visible: lp.calcResult !== ""
-                                                text: "= " + lp.calcResult
-                                                color: lp.accentColor
-                                                font.family: lp.monoFont
-                                                font.pixelSize: 13
-                                                font.weight: Font.DemiBold
-                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lp.copyCalc() }
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-                                            height: 2; color: lp.accentColor
-                                        }
-                                    }
 
                                     ListView {
                                         id: sumiList
@@ -814,8 +911,8 @@ Item {
                                         model: lp.filteredItems
                                         currentIndex: lp.selectedIdx
                                         clip: true
-                                        topMargin: 8
-                                        bottomMargin: 8
+                                        topMargin: 6
+                                        bottomMargin: 6
                                         boundsBehavior: Flickable.StopAtBounds
 
                                         Connections {
@@ -827,68 +924,83 @@ Item {
                                         SlimScrollBar { target: sumiList }
 
                                         delegate: Rectangle {
+                                            id: sumiRow
+                                            required property var modelData
+                                            required property int index
                                             readonly property bool isSel: index === lp.selectedIdx
                                             width: sumiList.width
-                                            height: 44
-                                            color: isSel ? lp.aTint(0.102) : (sMa.containsMouse ? "#0BFFFFFF" : "transparent")
+                                            height: 42
+                                            color: isSel ? "#11FFFFFF" : (sMa.containsMouse ? "#08FFFFFF" : "transparent")
 
                                             Rectangle {
-                                                visible: isSel
-                                                anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
-                                                width: 3; color: lp.accentColor
+                                                visible: sumiRow.isSel
+                                                anchors.left: parent.left
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                width: 2
+                                                color: lp.accentColor
                                             }
 
                                             RowLayout {
                                                 anchors.fill: parent
-                                                anchors.leftMargin: 20
-                                                anchors.rightMargin: 20
-                                                spacing: 12
+                                                anchors.leftMargin: 16
+                                                anchors.rightMargin: 16
+                                                spacing: 11
 
                                                 Text {
-                                                    text: (index < 9 ? "0" : "") + (index + 1)
-                                                    color: isSel ? lp.accentColor : lp.fgDim
+                                                    text: (sumiRow.index < 9 ? "0" : "") + (sumiRow.index + 1)
+                                                    color: sumiRow.isSel ? lp.accentColor : lp.fgDim
                                                     font.family: lp.monoFont
                                                     font.pixelSize: 10
                                                     Layout.preferredWidth: 18
                                                 }
 
                                                 Item {
-                                                    Layout.preferredWidth: 24; Layout.preferredHeight: 24
+                                                    Layout.preferredWidth: 22
+                                                    Layout.preferredHeight: 22
                                                     IconImage {
                                                         anchors.centerIn: parent
-                                                        visible: modelData.iconUrl !== ""
-                                                        source: modelData.iconUrl
-                                                        implicitSize: 22
+                                                        visible: sumiRow.modelData.iconUrl !== ""
+                                                        source: sumiRow.modelData.iconUrl
+                                                        implicitSize: 20
                                                         mipmap: true
                                                     }
                                                     Text {
                                                         anchors.centerIn: parent
-                                                        visible: modelData.iconUrl === ""
-                                                        text: modelData.glyph || modelData.initial || "A"
-                                                        color: isSel ? lp.fgPrimary : lp.fgMuted
-                                                        font.family: modelData.glyph ? lp.iconFont : lp.uiFont
-                                                        font.pixelSize: 13
+                                                        visible: sumiRow.modelData.iconUrl === ""
+                                                        text: sumiRow.modelData.glyph || sumiRow.modelData.initial || "A"
+                                                        color: sumiRow.isSel ? lp.accentColor : lp.fgMuted
+                                                        font.family: sumiRow.modelData.glyph ? lp.iconFont : lp.uiFont
+                                                        font.pixelSize: 12
                                                         font.weight: Font.DemiBold
                                                     }
                                                 }
 
                                                 Text {
                                                     Layout.fillWidth: true
-                                                    text: modelData.name || ""
-                                                    color: isSel ? "#ffffff" : lp.fgPrimary
+                                                    text: sumiRow.modelData.name || ""
+                                                    color: sumiRow.isSel ? "#ffffff" : lp.fgPrimary
                                                     font.family: lp.uiFont
                                                     font.pixelSize: 13
-                                                    font.weight: isSel ? Font.DemiBold : Font.Normal
+                                                    font.weight: sumiRow.isSel ? Font.DemiBold : Font.Normal
                                                     elide: Text.ElideRight
                                                 }
 
                                                 Text {
-                                                    visible: modelData.kind === "window" && !!(modelData.wsName)
-                                                    text: modelData.wsName || ""
-                                                    color: isSel ? lp.accentColor : lp.fgDim
+                                                    visible: sumiRow.modelData.kind === "window" && !!(sumiRow.modelData.wsName)
+                                                    text: "WS " + (sumiRow.modelData.wsName || "")
+                                                    color: sumiRow.isSel ? lp.accentColor : lp.fgDim
                                                     font.family: lp.monoFont
                                                     font.pixelSize: 10
                                                     font.weight: Font.DemiBold
+                                                }
+
+                                                Text {
+                                                    visible: sumiRow.isSel && sumiRow.modelData.kind !== "window"
+                                                    text: "↵"
+                                                    color: lp.accentColor
+                                                    font.family: lp.monoFont
+                                                    font.pixelSize: 12
                                                 }
                                             }
 
@@ -897,8 +1009,139 @@ Item {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onEntered: lp.selectedIdx = index
-                                                onClicked: function(ev) { lp.activateItem(modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
+                                                onEntered: lp.selectedIdx = sumiRow.index
+                                                onClicked: function(ev) { lp.activateItem(sumiRow.modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 1
+                                        Layout.fillHeight: true
+                                        color: "#16FFFFFF"
+                                    }
+
+                                    // Right inspector rail: crisp framed wallpaper + selected spec sheet
+                                    Rectangle {
+                                        Layout.preferredWidth: 274
+                                        Layout.fillHeight: true
+                                        color: "#070709"
+
+                                        ColumnLayout {
+                                            anchors.fill: parent
+                                            anchors.margins: 14
+                                            spacing: 12
+
+                                            Rectangle {
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 162
+                                                radius: 2
+                                                color: "#0B0B0F"
+                                                border.width: 1
+                                                border.color: "#1AFFFFFF"
+                                                clip: true
+
+                                                Loader { anchors.fill: parent; sourceComponent: wallArtComp }
+
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    gradient: Gradient {
+                                                        orientation: Gradient.Vertical
+                                                        GradientStop { position: 0.0; color: "#12040406" }
+                                                        GradientStop { position: 0.7; color: "#28040406" }
+                                                        GradientStop { position: 1.0; color: "#C8040406" }
+                                                    }
+                                                }
+
+                                                Text {
+                                                    anchors.left: parent.left
+                                                    anchors.bottom: parent.bottom
+                                                    anchors.margins: 10
+                                                    text: String(lp.filteredItems.length) + " " + lp.effectiveMode.toUpperCase()
+                                                    color: lp.fgMuted
+                                                    font.family: lp.monoFont
+                                                    font.pixelSize: 10
+                                                    font.letterSpacing: 1.1
+                                                }
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                Layout.fillHeight: true
+                                                spacing: 8
+                                                visible: lp.selectedItem !== null
+
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 10
+
+                                                    Item {
+                                                        Layout.preferredWidth: 28
+                                                        Layout.preferredHeight: 28
+                                                        IconImage {
+                                                            anchors.centerIn: parent
+                                                            visible: !!(lp.selectedItem && lp.selectedItem.iconUrl !== "")
+                                                            source: lp.selectedItem ? lp.selectedItem.iconUrl : ""
+                                                            implicitSize: 26
+                                                            mipmap: true
+                                                        }
+                                                        Text {
+                                                            anchors.centerIn: parent
+                                                            visible: !!(lp.selectedItem && lp.selectedItem.iconUrl === "")
+                                                            text: lp.selectedItem ? (lp.selectedItem.glyph || lp.selectedItem.initial || "A") : ""
+                                                            color: lp.accentColor
+                                                            font.family: (lp.selectedItem && lp.selectedItem.glyph) ? lp.iconFont : lp.uiFont
+                                                            font.pixelSize: 16
+                                                            font.weight: Font.DemiBold
+                                                        }
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: lp.selectedItem ? lp.selectedItem.name : ""
+                                                        color: "#ffffff"
+                                                        font.family: lp.uiFont
+                                                        font.pixelSize: 14
+                                                        font.weight: Font.DemiBold
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: (lp.selectedItem && lp.selectedItem.subtitle) ? lp.selectedItem.subtitle : "Desktop application"
+                                                    color: lp.fgMuted
+                                                    font.family: lp.uiFont
+                                                    font.pixelSize: 12
+                                                    wrapMode: Text.WordWrap
+                                                    maximumLineCount: 4
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Item { Layout.fillHeight: true }
+                                            }
+
+                                            Rectangle {
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 1
+                                                color: "#14FFFFFF"
+                                            }
+
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                Text {
+                                                    text: "TAB mode"
+                                                    color: lp.fgDim
+                                                    font.family: lp.monoFont
+                                                    font.pixelSize: 10
+                                                }
+                                                Item { Layout.fillWidth: true }
+                                                Text {
+                                                    text: "⇧↵ term · ↵ open"
+                                                    color: lp.fgDim
+                                                    font.family: lp.monoFont
+                                                    font.pixelSize: 10
+                                                }
                                             }
                                         }
                                     }
@@ -909,7 +1152,7 @@ Item {
                 }
 
                 // =========================================================
-                // 02. MONOLITH — Centered Detached Spotlight Pill + Glass Sheet
+                // 02. MONOLITH — Pitch-Black Detached Command Blade + Sheet
                 // =========================================================
                 Component {
                     id: monolithView
@@ -920,41 +1163,47 @@ Item {
                         Column {
                             id: monoStack
                             anchors.centerIn: parent
-                            width: Math.min(parent.width - 80, 660)
-                            spacing: 10
-                            scale: 0.97
-                            opacity: 0
+                            width: Math.min(parent.width - 80, 624)
+                            spacing: 8
+                            scale: lp.open ? 1.0 : 0.985
+                            opacity: lp.open ? 1.0 : 0.0
 
                             Component.onCompleted: {
-                                scale = 1.0;
-                                opacity = 1.0;
-                                monoInput.forceActiveFocus();
+                                if (lp.open) monoInput.forceActiveFocus();
                             }
-                            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 110 } }
+                            Connections {
+                                target: lp
+                                function onOpened() {
+                                    monoList.positionViewAtBeginning();
+                                    monoInput.forceActiveFocus();
+                                    Qt.callLater(function() { if (lp.open) monoInput.forceActiveFocus(); });
+                                }
+                            }
+                            Behavior on scale { enabled: lp.open; NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 65; easing.type: Easing.OutCubic } }
 
-                            // Island 1: Floating Search Pill
+                            // Blade 1: Architectural Command Bar
                             Rectangle {
                                 width: parent.width
-                                height: 52
-                                radius: 26
-                                color: lp.bgTint(0.941)
+                                height: 50
+                                radius: 8
+                                color: "#F4040406"
                                 border.width: 1
-                                border.color: "#2CFFFFFF"
+                                border.color: monoInput.activeFocus ? lp.accentColor : "#1EFFFFFF"
 
                                 MouseArea { anchors.fill: parent }
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 22
-                                    anchors.rightMargin: 18
+                                    anchors.leftMargin: 16
+                                    anchors.rightMargin: 16
                                     spacing: 12
 
                                     Text {
                                         text: "󰍉"
                                         color: lp.accentColor
                                         font.family: lp.iconFont
-                                        font.pixelSize: 16
+                                        font.pixelSize: 15
                                     }
 
                                     TextInput {
@@ -973,54 +1222,68 @@ Item {
                                             function onQueryChanged() { if (monoInput.text !== lp.query) monoInput.text = lp.query; }
                                         }
                                         onTextChanged: if (lp.query !== text) { lp.query = text; lp.selectedIdx = 0; }
-                                        Keys.onPressed: function(ev) { lp.handleKey(ev, monoInput, 2); }
+                                        Keys.onPressed: function(ev) { lp.handleKey(ev, monoInput, 1); }
 
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: monoInput.text === ""
-                                            text: "Search..."
+                                            text: lp.effectiveMode === "windows" ? "Switch window..." : (lp.effectiveMode === "run" ? "Execute command..." : "Search apps...")
                                             color: lp.fgDim
                                             font.family: lp.uiFont
                                             font.pixelSize: 15
                                         }
                                     }
 
-                                    Rectangle {
+                                    Text {
                                         visible: lp.calcResult !== ""
-                                        Layout.preferredHeight: 26
-                                        Layout.preferredWidth: mCalcTxt.implicitWidth + 16
-                                        radius: 13
-                                        color: lp.aTint(0.18)
-                                        border.width: 1
-                                        border.color: lp.aTint(0.56)
-                                        Text {
-                                            id: mCalcTxt
-                                            anchors.centerIn: parent
-                                            text: "= " + lp.calcResult
-                                            color: lp.fgPrimary
-                                            font.family: lp.monoFont
-                                            font.pixelSize: 12
-                                            font.weight: Font.DemiBold
-                                        }
+                                        text: "= " + lp.calcResult
+                                        color: lp.accentColor
+                                        font.family: lp.monoFont
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
                                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lp.copyCalc() }
                                     }
 
                                     Row {
-                                        spacing: 4
+                                        spacing: 12
                                         Repeater {
-                                            model: ["apps", "windows", "run"]
-                                            delegate: Rectangle {
-                                                readonly property bool act: lp.effectiveMode === modelData
-                                                width: act ? 18 : 6
-                                                height: 6
-                                                radius: 3
-                                                color: act ? lp.accentColor : "#3AFFFFFF"
-                                                Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                            model: [
+                                                { id: "apps", label: "Apps" },
+                                                { id: "windows", label: "Win" },
+                                                { id: "run", label: "Run" }
+                                            ]
+                                            delegate: Item {
+                                                required property var modelData
+                                                required property int index
+                                                readonly property bool act: lp.effectiveMode === modelData.id
+                                                width: mTabTxt.implicitWidth
+                                                height: 50
+
+                                                Text {
+                                                    id: mTabTxt
+                                                    anchors.centerIn: parent
+                                                    text: modelData.label
+                                                    color: parent.act ? lp.fgPrimary : lp.fgDim
+                                                    font.family: lp.uiFont
+                                                    font.pixelSize: 12
+                                                    font.weight: parent.act ? Font.DemiBold : Font.Normal
+                                                }
+
+                                                Rectangle {
+                                                    visible: parent.act
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.bottom: parent.bottom
+                                                    height: 2
+                                                    color: lp.accentColor
+                                                }
+
                                                 MouseArea {
                                                     anchors.fill: parent
-                                                    anchors.margins: -4
+                                                    anchors.leftMargin: -4
+                                                    anchors.rightMargin: -4
                                                     cursorShape: Qt.PointingHandCursor
-                                                    onClicked: { lp.setMode(modelData); monoInput.forceActiveFocus(); }
+                                                    onClicked: { lp.setMode(modelData.id); monoInput.forceActiveFocus(); }
                                                 }
                                             }
                                         }
@@ -1028,100 +1291,126 @@ Item {
                                 }
                             }
 
-                            // Island 2: Detached Glass Sheet with Ambient Wallpaper Bleed
+                            // Blade 2: Pitch-Black Precision Results Sheet
                             Rectangle {
                                 width: parent.width
-                                height: Math.min(launchWin.screen.height - 180, 424)
-                                radius: 20
-                                color: lp.bgTint(0.925)
+                                height: Math.min(launchWin.screen.height - 180, 396)
+                                radius: 8
+                                color: "#F2040406"
                                 border.width: 1
-                                border.color: "#1FFFFFFF"
+                                border.color: "#1AFFFFFF"
                                 clip: true
 
                                 MouseArea { anchors.fill: parent }
 
-                                Item {
+                                ColumnLayout {
                                     anchors.fill: parent
-                                    opacity: 0.16
-                                    Loader { anchors.fill: parent; sourceComponent: wallArtComp }
-                                }
+                                    spacing: 0
 
-                                Rectangle {
-                                    anchors.fill: parent
-                                    gradient: Gradient {
-                                        orientation: Gradient.Vertical
-                                        GradientStop { position: 0.0; color: lp.bgTint(0.471) }
-                                        GradientStop { position: 1.0; color: lp.bgTint(0.91) }
-                                    }
-                                }
+                                    ListView {
+                                        id: monoList
+                                        Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        model: lp.filteredItems
+                                        currentIndex: lp.selectedIdx
+                                        clip: true
+                                        topMargin: 6
+                                        bottomMargin: 6
+                                        boundsBehavior: Flickable.StopAtBounds
 
-                                GridView {
-                                    id: monoGrid
-                                    anchors.fill: parent
-                                    anchors.margins: 12
-                                    model: lp.filteredItems
-                                    currentIndex: lp.selectedIdx
-                                    clip: true
-                                    boundsBehavior: Flickable.StopAtBounds
-                                    cellWidth: Math.max(160, Math.floor((width - 10) / 2))
-                                    cellHeight: 54
-
-                                    Connections {
-                                        target: lp
-                                        function onKeyboardMoved() {
-                                            if (lp.selectedIdx >= 0) monoGrid.positionViewAtIndex(lp.selectedIdx, GridView.Contain);
+                                        Connections {
+                                            target: lp
+                                            function onKeyboardMoved() {
+                                                if (lp.selectedIdx >= 0) monoList.positionViewAtIndex(lp.selectedIdx, ListView.Contain);
+                                            }
                                         }
-                                    }
-                                    SlimScrollBar { target: monoGrid }
+                                        SlimScrollBar { target: monoList }
 
-                                    delegate: Item {
-                                        width: monoGrid.cellWidth
-                                        height: monoGrid.cellHeight
-                                        readonly property bool isSel: index === lp.selectedIdx
+                                        delegate: Rectangle {
+                                            id: monoRow
+                                            required property var modelData
+                                            required property int index
+                                            readonly property bool isSel: index === lp.selectedIdx
+                                            width: monoList.width
+                                            height: 46
+                                            color: isSel ? "#11FFFFFF" : (mgMa.containsMouse ? "#08FFFFFF" : "transparent")
 
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            anchors.margins: 4
-                                            radius: 13
-                                            color: isSel ? lp.aTint(0.20) : (mgMa.containsMouse ? "#14FFFFFF" : "transparent")
-                                            border.width: isSel ? 1 : 0
-                                            border.color: lp.aTint(0.58)
-                                            Behavior on color { ColorAnimation { duration: 90 } }
+                                            Rectangle {
+                                                visible: monoRow.isSel
+                                                anchors.left: parent.left
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                width: 2
+                                                color: lp.accentColor
+                                            }
 
                                             RowLayout {
                                                 anchors.fill: parent
-                                                anchors.leftMargin: 12
-                                                anchors.rightMargin: 12
-                                                spacing: 11
+                                                anchors.leftMargin: 16
+                                                anchors.rightMargin: 16
+                                                spacing: 12
 
                                                 Item {
-                                                    Layout.preferredWidth: 26; Layout.preferredHeight: 26
+                                                    Layout.preferredWidth: 26
+                                                    Layout.preferredHeight: 26
                                                     IconImage {
                                                         anchors.centerIn: parent
-                                                        visible: modelData.iconUrl !== ""
-                                                        source: modelData.iconUrl
+                                                        visible: monoRow.modelData.iconUrl !== ""
+                                                        source: monoRow.modelData.iconUrl
                                                         implicitSize: 24
                                                         mipmap: true
                                                     }
                                                     Text {
                                                         anchors.centerIn: parent
-                                                        visible: modelData.iconUrl === ""
-                                                        text: modelData.glyph || modelData.initial || "A"
-                                                        color: isSel ? lp.accentColor : lp.fgMuted
-                                                        font.family: modelData.glyph ? lp.iconFont : lp.uiFont
+                                                        visible: monoRow.modelData.iconUrl === ""
+                                                        text: monoRow.modelData.glyph || monoRow.modelData.initial || "A"
+                                                        color: monoRow.isSel ? lp.accentColor : lp.fgMuted
+                                                        font.family: monoRow.modelData.glyph ? lp.iconFont : lp.uiFont
                                                         font.pixelSize: 13
                                                         font.weight: Font.DemiBold
                                                     }
                                                 }
 
-                                                Text {
+                                                ColumnLayout {
                                                     Layout.fillWidth: true
-                                                    text: modelData.name || ""
-                                                    color: lp.fgPrimary
-                                                    font.family: lp.uiFont
-                                                    font.pixelSize: 13
-                                                    font.weight: isSel ? Font.DemiBold : Font.Normal
-                                                    elide: Text.ElideRight
+                                                    spacing: 1
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: monoRow.modelData.name || ""
+                                                        color: monoRow.isSel ? "#ffffff" : lp.fgPrimary
+                                                        font.family: lp.uiFont
+                                                        font.pixelSize: 13
+                                                        font.weight: monoRow.isSel ? Font.DemiBold : Font.Normal
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        visible: (monoRow.modelData.subtitle || "") !== ""
+                                                        text: monoRow.modelData.subtitle || ""
+                                                        color: lp.fgDim
+                                                        font.family: lp.uiFont
+                                                        font.pixelSize: 11
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+
+                                                Text {
+                                                    visible: monoRow.modelData.kind === "window" && !!(monoRow.modelData.wsName)
+                                                    text: "WS " + (monoRow.modelData.wsName || "")
+                                                    color: monoRow.isSel ? lp.accentColor : lp.fgDim
+                                                    font.family: lp.monoFont
+                                                    font.pixelSize: 10
+                                                    font.weight: Font.DemiBold
+                                                }
+
+                                                Text {
+                                                    visible: monoRow.isSel && monoRow.modelData.kind !== "window"
+                                                    text: "↵"
+                                                    color: lp.accentColor
+                                                    font.family: lp.monoFont
+                                                    font.pixelSize: 12
                                                 }
                                             }
 
@@ -1130,8 +1419,43 @@ Item {
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
-                                                onEntered: lp.selectedIdx = index
-                                                onClicked: function(ev) { lp.activateItem(modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
+                                                onEntered: lp.selectedIdx = monoRow.index
+                                                onClicked: function(ev) { lp.activateItem(monoRow.modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 1
+                                        color: "#14FFFFFF"
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 28
+                                        color: "#070709"
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 16
+                                            anchors.rightMargin: 16
+
+                                            Text {
+                                                text: String(lp.filteredItems.length) + " " + lp.effectiveMode.toUpperCase()
+                                                color: lp.fgDim
+                                                font.family: lp.monoFont
+                                                font.pixelSize: 10
+                                                font.letterSpacing: 0.8
+                                            }
+
+                                            Item { Layout.fillWidth: true }
+
+                                            Text {
+                                                text: "TAB mode  ·  ⇧↵ term  ·  ESC close"
+                                                color: lp.fgDim
+                                                font.family: lp.monoFont
+                                                font.pixelSize: 10
                                             }
                                         }
                                     }
@@ -1160,16 +1484,22 @@ Item {
                             border.width: 1
                             border.color: lp.aTint(0.157)
                             clip: true
-                            scale: 0.97
-                            opacity: 0
+                            scale: lp.open ? 1.0 : 0.985
+                            opacity: lp.open ? 1.0 : 0.0
 
                             Component.onCompleted: {
-                                scale = 1.0;
-                                opacity = 1.0;
-                                kinInput.forceActiveFocus();
+                                if (lp.open) kinInput.forceActiveFocus();
                             }
-                            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 110 } }
+                            Connections {
+                                target: lp
+                                function onOpened() {
+                                    kinGrid.positionViewAtBeginning();
+                                    kinInput.forceActiveFocus();
+                                    Qt.callLater(function() { if (lp.open) kinInput.forceActiveFocus(); });
+                                }
+                            }
+                            Behavior on scale { enabled: lp.open; NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 65; easing.type: Easing.OutCubic } }
 
                             MouseArea { anchors.fill: parent }
 
@@ -1423,16 +1753,22 @@ Item {
                             border.width: 1
                             border.color: lp.aTint(0.188)
                             clip: true
-                            scale: 0.97
-                            opacity: 0
+                            scale: lp.open ? 1.0 : 0.985
+                            opacity: lp.open ? 1.0 : 0.0
 
                             Component.onCompleted: {
-                                scale = 1.0;
-                                opacity = 1.0;
-                                nordInput.forceActiveFocus();
+                                if (lp.open) nordInput.forceActiveFocus();
                             }
-                            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 110 } }
+                            Connections {
+                                target: lp
+                                function onOpened() {
+                                    nordList.positionViewAtBeginning();
+                                    nordInput.forceActiveFocus();
+                                    Qt.callLater(function() { if (lp.open) nordInput.forceActiveFocus(); });
+                                }
+                            }
+                            Behavior on scale { enabled: lp.open; NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 65; easing.type: Easing.OutCubic } }
 
                             MouseArea { anchors.fill: parent }
 
@@ -1619,16 +1955,22 @@ Item {
                             id: bentoRow
                             anchors.centerIn: parent
                             spacing: 10
-                            scale: 0.97
-                            opacity: 0
+                            scale: lp.open ? 1.0 : 0.985
+                            opacity: lp.open ? 1.0 : 0.0
 
                             Component.onCompleted: {
-                                scale = 1.0;
-                                opacity = 1.0;
-                                matchaInput.forceActiveFocus();
+                                if (lp.open) matchaInput.forceActiveFocus();
                             }
-                            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 110 } }
+                            Connections {
+                                target: lp
+                                function onOpened() {
+                                    matchaList.positionViewAtBeginning();
+                                    matchaInput.forceActiveFocus();
+                                    Qt.callLater(function() { if (lp.open) matchaInput.forceActiveFocus(); });
+                                }
+                            }
+                            Behavior on scale { enabled: lp.open; NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 65; easing.type: Easing.OutCubic } }
 
                             // Left Bento Card: Sumi-Pine Obsidian Search + Bamboo-Accent List
                             Rectangle {
@@ -1941,7 +2283,7 @@ Item {
                 }
 
                 // =========================================================
-                // 06. TERRACOTTA — Volcanic Obsidian Left-Rail Gallery Folio
+                // 06. TERRACOTTA — Left-Docked Pitch-Black Studio Drawer
                 // =========================================================
                 Component {
                     id: terracottaView
@@ -1951,311 +2293,169 @@ Item {
 
                         Rectangle {
                             id: terraCard
-                            anchors.centerIn: parent
-                            width: Math.min(parent.width - 80, 840)
-                            height: Math.min(parent.height - 100, 512)
-                            radius: 10
-                            color: lp.bgTint(0.965)
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: lp.open ? 60 : 48
+                            width: Math.min(parent.width - 96, 436)
+                            height: Math.min(parent.height - 96, 620)
+                            radius: 8
+                            color: "#F4040406"
                             border.width: 1
-                            border.color: lp.fgTint(0.122)
+                            border.color: "#1AFFFFFF"
                             clip: true
-                            scale: 0.97
-                            opacity: 0
+                            opacity: lp.open ? 1.0 : 0.0
 
                             Component.onCompleted: {
-                                scale = 1.0;
-                                opacity = 1.0;
-                                terraInput.forceActiveFocus();
+                                if (lp.open) terraInput.forceActiveFocus();
                             }
-                            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 110 } }
+                            Connections {
+                                target: lp
+                                function onOpened() {
+                                    terraList.positionViewAtBeginning();
+                                    terraInput.forceActiveFocus();
+                                    Qt.callLater(function() { if (lp.open) terraInput.forceActiveFocus(); });
+                                }
+                            }
+                            Behavior on anchors.leftMargin { enabled: lp.open; NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 65; easing.type: Easing.OutCubic } }
 
                             MouseArea { anchors.fill: parent }
 
-                            RowLayout {
+                            // Crisp 2px left architectural spine
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: 2
+                                color: lp.accentColor
+                                z: 2
+                            }
+
+                            ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 0
 
-                                // ── FAR-LEFT VERTICAL ARCHITECTURAL SPINE (Mirrors Left Rail) ──
-                                Rectangle {
-                                    Layout.preferredWidth: 44
-                                    Layout.fillHeight: true
-                                    color: lp.surfaceBg
+                                // Compact wallpaper header with integrated underline mode tabs
+                                Item {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 102
+                                    clip: true
 
-                                    // Molten Kiln Seal Top
+                                    Rectangle { anchors.fill: parent; color: "#09090D" }
+                                    Loader { anchors.fill: parent; sourceComponent: wallArtComp }
+
                                     Rectangle {
-                                        anchors.top: parent.top
-                                        anchors.topMargin: 12
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        width: 28
-                                        height: 28
-                                        radius: 6
-                                        color: lp.aTint(0.18)
-                                        border.width: 1
-                                        border.color: lp.aTint(0.56)
+                                        anchors.fill: parent
+                                        gradient: Gradient {
+                                            orientation: Gradient.Vertical
+                                            GradientStop { position: 0.0; color: "#1A040406" }
+                                            GradientStop { position: 0.55; color: "#78040406" }
+                                            GradientStop { position: 1.0; color: "#EE040406" }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        anchors.leftMargin: 18
+                                        anchors.rightMargin: 18
+                                        anchors.bottomMargin: 10
+                                        spacing: 12
 
                                         Text {
-                                            anchors.centerIn: parent
                                             text: lp.themeMark
                                             color: lp.accentColor
                                             font.family: "Noto Sans CJK JP"
-                                            font.pixelSize: 13
-                                            font.bold: true
-                                        }
-                                    }
-
-                                    // Vertical Molten Accent Pillar
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: 2
-                                        height: 110
-                                        radius: 1
-                                        gradient: Gradient {
-                                            orientation: Gradient.Vertical
-                                            GradientStop { position: 0.0; color: lp.aTint(0.0) }
-                                            GradientStop { position: 0.5; color: lp.aTint(0.8) }
-                                            GradientStop { position: 1.0; color: lp.hiTint(0.0) }
-                                        }
-                                    }
-
-                                    // Bottom Vertical Index Counter
-                                    Column {
-                                        anchors.bottom: parent.bottom
-                                        anchors.bottomMargin: 14
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        spacing: 2
-
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: ((lp.selectedIdx + 1) < 10 ? "0" : "") + (lp.selectedIdx + 1)
-                                            color: lp.accentHi
-                                            font.family: lp.monoFont
-                                            font.pixelSize: 11
-                                            font.bold: true
+                                            font.pixelSize: 16
+                                            font.weight: Font.Bold
                                         }
 
-                                        Rectangle {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            width: 12
-                                            height: 1
-                                            color: lp.aTint(0.267)
-                                        }
+                                        Item { Layout.fillWidth: true }
 
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: String(lp.filteredItems ? lp.filteredItems.length : 0)
-                                            color: lp.fgDim
-                                            font.family: lp.monoFont
-                                            font.pixelSize: 9
-                                        }
-                                    }
-                                }
+                                        Row {
+                                            spacing: 14
 
-                                Rectangle {
-                                    Layout.preferredWidth: 1
-                                    Layout.fillHeight: true
-                                    color: lp.fgTint(0.094)
-                                }
+                                            Repeater {
+                                                model: [
+                                                    { id: "apps", label: "APPS" },
+                                                    { id: "windows", label: "WIN" },
+                                                    { id: "run", label: "RUN" }
+                                                ]
+                                                delegate: Item {
+                                                    required property var modelData
+                                                    required property int index
+                                                    readonly property bool act: lp.effectiveMode === modelData.id
+                                                    width: tTabTxt.implicitWidth
+                                                    height: 24
 
-                                // ── LEFT GALLERY PLATE: Framed Print + Molten Rule + Serif Colophon ──
-                                Rectangle {
-                                    Layout.preferredWidth: 256
-                                    Layout.fillHeight: true
-                                    color: lp.tonalBg
-
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        anchors.margins: 16
-                                        spacing: 14
-
-                                        // Framed Live Wallpaper Plate
-                                        Rectangle {
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 256
-                                            radius: 7
-                                            color: lp.tonalBg
-                                            border.width: 1
-                                            border.color: lp.fgTint(0.122)
-                                            clip: true
-
-                                            Loader { anchors.fill: parent; sourceComponent: wallArtComp }
-
-                                            Rectangle {
-                                                anchors.fill: parent
-                                                gradient: Gradient {
-                                                    orientation: Gradient.Vertical
-                                                    GradientStop { position: 0.0; color: lp.bgTint(0.0) }
-                                                    GradientStop { position: 0.72; color: lp.bgTint(0.078) }
-                                                    GradientStop { position: 1.0; color: lp.bgTint(0.627) }
-                                                }
-                                            }
-                                        }
-
-                                        // Crisp 2px Molten Terracotta Rule
-                                        Rectangle {
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 2
-                                            color: lp.accentColor
-                                        }
-
-                                        // Selected Application Editorial Colophon
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            spacing: 10
-                                            visible: lp.selectedItem !== null
-
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 12
-
-                                                Rectangle {
-                                                    Layout.preferredWidth: 46
-                                                    Layout.preferredHeight: 46
-                                                    radius: 8
-                                                    color: lp.tonalBg
-                                                    border.width: 1
-                                                    border.color: lp.aTint(0.22)
-
-                                                    IconImage {
+                                                    Text {
+                                                        id: tTabTxt
                                                         anchors.centerIn: parent
-                                                        visible: !!(lp.selectedItem && lp.selectedItem.iconUrl !== "")
-                                                        source: lp.selectedItem ? lp.selectedItem.iconUrl : ""
-                                                        implicitSize: 30
-                                                        mipmap: true
-                                                    }
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        visible: !!(lp.selectedItem && lp.selectedItem.iconUrl === "")
-                                                        text: lp.selectedItem ? (lp.selectedItem.glyph || lp.selectedItem.initial || "A") : ""
-                                                        color: lp.accentHi
-                                                        font.family: (lp.selectedItem && lp.selectedItem.glyph) ? lp.iconFont : "Georgia"
-                                                        font.pixelSize: 18
-                                                        font.bold: true
-                                                    }
-                                                }
-
-                                                ColumnLayout {
-                                                    Layout.fillWidth: true
-                                                    spacing: 2
-
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        text: lp.selectedItem ? lp.selectedItem.name : ""
-                                                        color: lp.fgPrimary
-                                                        font.family: "Georgia"
-                                                        font.pixelSize: 16
-                                                        font.bold: true
-                                                        elide: Text.ElideRight
-                                                    }
-
-                                                    Text {
-                                                        text: "KILN STUDIO"
-                                                        color: lp.accentColor
+                                                        text: modelData.label
+                                                        color: parent.act ? "#ffffff" : lp.fgMuted
                                                         font.family: lp.monoFont
-                                                        font.pixelSize: 9
+                                                        font.pixelSize: 10
+                                                        font.weight: parent.act ? Font.DemiBold : Font.Normal
                                                         font.letterSpacing: 1.2
                                                     }
-                                                }
-                                            }
 
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: (lp.selectedItem && lp.selectedItem.subtitle) ? lp.selectedItem.subtitle : "Desktop Application"
-                                                color: lp.fgMuted
-                                                font.family: "IBM Plex Sans"
-                                                font.pixelSize: 12
-                                                wrapMode: Text.WordWrap
-                                                maximumLineCount: 2
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Item { Layout.fillHeight: true }
-
-                                            // Molten Terracotta Action Button
-                                            Rectangle {
-                                                Layout.fillWidth: true
-                                                Layout.preferredHeight: 34
-                                                radius: 6
-                                                color: lp.aTint(terraLaunchBtnMa.containsMouse ? 0.28 : 0.18)
-                                                border.width: 1
-                                                border.color: lp.aTint(terraLaunchBtnMa.containsMouse ? 0.78 : 0.58)
-                                                Behavior on color { ColorAnimation { duration: 120 } }
-
-                                                Row {
-                                                    anchors.centerIn: parent
-                                                    spacing: 8
-
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        text: "LAUNCH"
-                                                        color: lp.fgPrimary
-                                                        font.family: "IBM Plex Sans"
-                                                        font.pixelSize: 11
-                                                        font.bold: true
-                                                        font.letterSpacing: 1.4
-                                                    }
-
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        text: "↵"
+                                                    Rectangle {
+                                                        visible: parent.act
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        anchors.bottom: parent.bottom
+                                                        height: 2
                                                         color: lp.accentColor
-                                                        font.family: lp.monoFont
-                                                        font.pixelSize: 12
-                                                        font.bold: true
                                                     }
-                                                }
 
-                                                MouseArea {
-                                                    id: terraLaunchBtnMa
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: lp.activateSelected(false)
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        anchors.margins: -4
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: { lp.setMode(modelData.id); terraInput.forceActiveFocus(); }
+                                                    }
                                                 }
                                             }
                                         }
                                     }
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        height: 1
+                                        color: "#16FFFFFF"
+                                    }
                                 }
 
-                                // Vertical Hairline Rule
-                                Rectangle {
-                                    Layout.preferredWidth: 1
-                                    Layout.fillHeight: true
-                                    color: lp.fgTint(0.094)
-                                }
-
-                                // ── RIGHT STUDIO INDEX: Masthead Search + Numbered 2-Col Obsidian Ledger ──
-                                ColumnLayout {
+                                // Inline hairline search strip
+                                Item {
                                     Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    spacing: 0
+                                    Layout.preferredHeight: 56
 
-                                    // Masthead Search Bar
-                                    Item {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 60
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 14
+                                        anchors.rightMargin: 14
+                                        anchors.topMargin: 8
+                                        anchors.bottomMargin: 4
+                                        radius: 6
+                                        color: "#070709"
+                                        border.width: 1
+                                        border.color: terraInput.activeFocus ? lp.accentColor : "#1AFFFFFF"
 
                                         RowLayout {
                                             anchors.fill: parent
-                                            anchors.leftMargin: 18
-                                            anchors.rightMargin: 18
-                                            spacing: 12
+                                            anchors.leftMargin: 12
+                                            anchors.rightMargin: 12
+                                            spacing: 10
 
                                             Text {
-                                                text: "INDEX"
+                                                text: "󰍉"
                                                 color: lp.accentColor
-                                                font.family: "IBM Plex Sans"
-                                                font.pixelSize: 10
-                                                font.bold: true
-                                                font.letterSpacing: 1.4
-                                            }
-
-                                            Rectangle {
-                                                Layout.preferredWidth: 1
-                                                Layout.preferredHeight: 15
-                                                color: lp.fgTint(0.133)
+                                                font.family: lp.iconFont
+                                                font.pixelSize: 14
                                             }
 
                                             TextInput {
@@ -2264,9 +2464,8 @@ Item {
                                                 color: lp.fgPrimary
                                                 selectionColor: lp.accentColor
                                                 selectedTextColor: lp.fgOnAccent
-                                                font.family: "IBM Plex Sans"
-                                                font.pixelSize: 15
-                                                font.weight: Font.Medium
+                                                font.family: lp.uiFont
+                                                font.pixelSize: 14
                                                 clip: true
                                                 selectByMouse: true
                                                 Component.onCompleted: text = lp.query
@@ -2275,160 +2474,174 @@ Item {
                                                     function onQueryChanged() { if (terraInput.text !== lp.query) terraInput.text = lp.query; }
                                                 }
                                                 onTextChanged: if (lp.query !== text) { lp.query = text; lp.selectedIdx = 0; }
-                                                Keys.onPressed: function(ev) { lp.handleKey(ev, terraInput, 2); }
+                                                Keys.onPressed: function(ev) { lp.handleKey(ev, terraInput, 1); }
 
                                                 Text {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     visible: terraInput.text === ""
-                                                    text: "Search applications..."
+                                                    text: lp.effectiveMode === "windows" ? "Jump to window..." : (lp.effectiveMode === "run" ? "Run command..." : "Search apps...")
                                                     color: lp.fgDim
-                                                    font.family: "Georgia"
-                                                    font.italic: true
+                                                    font.family: lp.uiFont
                                                     font.pixelSize: 14
                                                 }
                                             }
 
-                                            Rectangle {
+                                            Text {
                                                 visible: lp.calcResult !== ""
-                                                Layout.preferredWidth: terraCalcTxt.implicitWidth + 14
-                                                Layout.preferredHeight: 26
-                                                radius: 5
-                                                color: lp.aTint(0.133)
-                                                border.width: 1
-                                                border.color: lp.aTint(0.333)
-
-                                                Text {
-                                                    id: terraCalcTxt
-                                                    anchors.centerIn: parent
-                                                    text: "= " + lp.calcResult
-                                                    color: lp.accentHi
-                                                    font.family: lp.monoFont
-                                                    font.pixelSize: 12
-                                                    font.bold: true
-                                                }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: lp.copyCalc()
-                                                }
+                                                text: "= " + lp.calcResult
+                                                color: lp.accentColor
+                                                font.family: lp.monoFont
+                                                font.pixelSize: 12
+                                                font.weight: Font.DemiBold
+                                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lp.copyCalc() }
                                             }
-                                        }
-
-                                        // Dynamic Molten Underline Rule
-                                        Rectangle {
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.bottom: parent.bottom
-                                            height: terraInput.activeFocus ? 2 : 1
-                                            color: terraInput.activeFocus ? lp.accentColor : lp.fgTint(0.102)
-                                            Behavior on color { ColorAnimation { duration: 140 } }
                                         }
                                     }
+                                }
 
-                                    // 2-Column Numbered Obsidian Index
-                                    GridView {
-                                        id: terraGrid
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        Layout.margins: 12
-                                        model: lp.filteredItems
-                                        currentIndex: lp.selectedIdx
-                                        clip: true
-                                        boundsBehavior: Flickable.StopAtBounds
-                                        cellWidth: Math.max(180, Math.floor((width - 10) / 2))
-                                        cellHeight: 48
+                                // Full-height precision vertical ledger
+                                ListView {
+                                    id: terraList
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    model: lp.filteredItems
+                                    currentIndex: lp.selectedIdx
+                                    clip: true
+                                    topMargin: 4
+                                    bottomMargin: 6
+                                    boundsBehavior: Flickable.StopAtBounds
 
-                                        Connections {
-                                            target: lp
-                                            function onKeyboardMoved() {
-                                                if (lp.selectedIdx >= 0) terraGrid.positionViewAtIndex(lp.selectedIdx, GridView.Contain);
+                                    Connections {
+                                        target: lp
+                                        function onKeyboardMoved() {
+                                            if (lp.selectedIdx >= 0) terraList.positionViewAtIndex(lp.selectedIdx, ListView.Contain);
+                                        }
+                                    }
+                                    SlimScrollBar { target: terraList }
+
+                                    delegate: Rectangle {
+                                        id: terraRow
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool isSel: index === lp.selectedIdx
+                                        width: terraList.width
+                                        height: 46
+                                        color: isSel ? "#11FFFFFF" : (tMa.containsMouse ? "#08FFFFFF" : "transparent")
+
+                                        Rectangle {
+                                            visible: terraRow.isSel
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            width: 2
+                                            color: lp.accentColor
+                                        }
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 16
+                                            anchors.rightMargin: 16
+                                            spacing: 11
+
+                                            Item {
+                                                Layout.preferredWidth: 24
+                                                Layout.preferredHeight: 24
+                                                IconImage {
+                                                    anchors.centerIn: parent
+                                                    visible: terraRow.modelData.iconUrl !== ""
+                                                    source: terraRow.modelData.iconUrl
+                                                    implicitSize: 22
+                                                    mipmap: true
+                                                }
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    visible: terraRow.modelData.iconUrl === ""
+                                                    text: terraRow.modelData.glyph || terraRow.modelData.initial || "A"
+                                                    color: terraRow.isSel ? lp.accentColor : lp.fgMuted
+                                                    font.family: terraRow.modelData.glyph ? lp.iconFont : lp.uiFont
+                                                    font.pixelSize: 13
+                                                    font.weight: Font.DemiBold
+                                                }
+                                            }
+
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 1
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: terraRow.modelData.name || ""
+                                                    color: terraRow.isSel ? "#ffffff" : lp.fgPrimary
+                                                    font.family: lp.uiFont
+                                                    font.pixelSize: 13
+                                                    font.weight: terraRow.isSel ? Font.DemiBold : Font.Normal
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    visible: (terraRow.modelData.subtitle || "") !== ""
+                                                    text: terraRow.modelData.subtitle || ""
+                                                    color: lp.fgDim
+                                                    font.family: lp.uiFont
+                                                    font.pixelSize: 11
+                                                    elide: Text.ElideRight
+                                                }
+                                            }
+
+                                            Text {
+                                                text: terraRow.modelData.kind === "window" && terraRow.modelData.wsName
+                                                    ? ("WS " + terraRow.modelData.wsName)
+                                                    : ((terraRow.index < 9 ? "0" : "") + (terraRow.index + 1))
+                                                color: terraRow.isSel ? lp.accentColor : lp.fgDim
+                                                font.family: lp.monoFont
+                                                font.pixelSize: 10
+                                                font.weight: terraRow.isSel ? Font.DemiBold : Font.Normal
                                             }
                                         }
-                                        SlimScrollBar { target: terraGrid }
 
-                                        delegate: Item {
-                                            id: terraTile
-                                            width: terraGrid.cellWidth
-                                            height: terraGrid.cellHeight
-                                            readonly property bool isSel: index === lp.selectedIdx
-                                            readonly property string numStr: (index + 1 < 10 ? "0" : "") + (index + 1)
+                                        MouseArea {
+                                            id: tMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onEntered: lp.selectedIdx = terraRow.index
+                                            onClicked: function(ev) { lp.activateItem(terraRow.modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
+                                        }
+                                    }
+                                }
 
-                                            Rectangle {
-                                                anchors.fill: parent
-                                                anchors.margins: 3
-                                                radius: 7
-                                                color: terraTile.isSel ? lp.tonalBg : (tMa.containsMouse ? lp.fgTint(0.078) : lp.tonalBg)
-                                                border.width: 1
-                                                border.color: terraTile.isSel ? lp.accentColor : lp.fgTint(0.071)
-                                                Behavior on color { ColorAnimation { duration: 100 } }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 1
+                                    color: "#14FFFFFF"
+                                }
 
-                                                // Left Molten Terracotta Ember Bar on Selected Tile
-                                                Rectangle {
-                                                    visible: terraTile.isSel
-                                                    anchors.left: parent.left
-                                                    anchors.leftMargin: 3
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: 3
-                                                    height: 22
-                                                    radius: 1.5
-                                                    color: lp.accentColor
-                                                }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 28
+                                    color: "#070709"
 
-                                                RowLayout {
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: terraTile.isSel ? 12 : 10
-                                                    anchors.rightMargin: 10
-                                                    spacing: 9
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 16
 
-                                                    Text {
-                                                        text: terraTile.numStr
-                                                        color: terraTile.isSel ? lp.accentHi : lp.fgDim
-                                                        font.family: lp.monoFont
-                                                        font.pixelSize: 10
-                                                        font.bold: terraTile.isSel
-                                                    }
+                                        Text {
+                                            text: String(lp.filteredItems.length) + " " + lp.effectiveMode.toUpperCase()
+                                            color: lp.fgDim
+                                            font.family: lp.monoFont
+                                            font.pixelSize: 10
+                                            font.letterSpacing: 0.8
+                                        }
 
-                                                    Item {
-                                                        Layout.preferredWidth: 22; Layout.preferredHeight: 22
-                                                        IconImage {
-                                                            anchors.centerIn: parent
-                                                            visible: modelData.iconUrl !== ""
-                                                            source: modelData.iconUrl
-                                                            implicitSize: 20
-                                                            mipmap: true
-                                                        }
-                                                        Text {
-                                                            anchors.centerIn: parent
-                                                            visible: modelData.iconUrl === ""
-                                                            text: modelData.glyph || modelData.initial || "A"
-                                                            color: terraTile.isSel ? lp.accentHi : lp.fgMuted
-                                                            font.family: modelData.glyph ? lp.iconFont : "Georgia"
-                                                            font.pixelSize: 12
-                                                            font.bold: true
-                                                        }
-                                                    }
+                                        Item { Layout.fillWidth: true }
 
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        text: modelData.name || ""
-                                                        color: terraTile.isSel ? lp.fgPrimary : lp.fgMuted
-                                                        font.family: "IBM Plex Sans"
-                                                        font.pixelSize: 13
-                                                        font.weight: terraTile.isSel ? Font.DemiBold : Font.Normal
-                                                        elide: Text.ElideRight
-                                                    }
-                                                }
-
-                                                MouseArea {
-                                                    id: tMa
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onEntered: lp.selectedIdx = index
-                                                    onClicked: function(ev) { lp.activateItem(modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
-                                                }
-                                            }
+                                        Text {
+                                            text: "TAB mode · ⇧↵ term"
+                                            color: lp.fgDim
+                                            font.family: lp.monoFont
+                                            font.pixelSize: 10
                                         }
                                     }
                                 }
@@ -2438,7 +2651,7 @@ Item {
                 }
 
                 // =========================================================
-                // 07. YOZAKURA — Centered Plum-Veil Wallpaper Orb Gallery
+                // 07. YOZAKURA — Pitch-Black 3-Column Architectural Grid
                 // =========================================================
                 Component {
                     id: yozakuraView
@@ -2449,67 +2662,54 @@ Item {
                         Rectangle {
                             id: yzCard
                             anchors.centerIn: parent
-                            width: Math.min(parent.width - 80, 680)
-                            height: Math.min(parent.height - 100, 524)
-                            radius: 24
-                            color: lp.tonalBg
+                            width: Math.min(parent.width - 80, 764)
+                            height: Math.min(parent.height - 100, 476)
+                            radius: 10
+                            color: "#F4040406"
                             border.width: 1
-                            border.color: lp.aTint(0.227)
+                            border.color: "#1AFFFFFF"
                             clip: true
-                            scale: 0.96
-                            opacity: 0
+                            scale: lp.open ? 1.0 : 0.985
+                            opacity: lp.open ? 1.0 : 0.0
 
                             Component.onCompleted: {
-                                scale = 1.0;
-                                opacity = 1.0;
-                                yzInput.forceActiveFocus();
+                                if (lp.open) yzInput.forceActiveFocus();
                             }
-                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 120 } }
+                            Connections {
+                                target: lp
+                                function onOpened() {
+                                    yzGrid.positionViewAtBeginning();
+                                    yzInput.forceActiveFocus();
+                                    Qt.callLater(function() { if (lp.open) yzInput.forceActiveFocus(); });
+                                }
+                            }
+                            Behavior on scale { enabled: lp.open; NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 65; easing.type: Easing.OutCubic } }
 
                             MouseArea { anchors.fill: parent }
 
-                            Loader { anchors.fill: parent; sourceComponent: wallArtComp }
-
-                            Rectangle {
-                                anchors.fill: parent
-                                gradient: Gradient {
-                                    orientation: Gradient.Vertical
-                                    GradientStop { position: 0.0; color: lp.bgTint(0.776) }
-                                    GradientStop { position: 0.45; color: lp.bgTint(0.863) }
-                                    GradientStop { position: 1.0; color: lp.bgTint(0.949) }
-                                }
-                            }
-
                             ColumnLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 24
-                                anchors.rightMargin: 24
-                                anchors.topMargin: 24
-                                anchors.bottomMargin: 18
-                                spacing: 18
+                                spacing: 0
 
-                                // Centered blossom capsule search
+                                // Top razor search header + underline mode tabs
                                 Rectangle {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    Layout.preferredWidth: Math.min(yzCard.width - 48, 410)
-                                    Layout.preferredHeight: 42
-                                    radius: 21
-                                    color: lp.tonalTint(0.847)
-                                    border.width: 1
-                                    border.color: yzInput.activeFocus ? lp.accentColor : lp.aTint(0.227)
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 52
+                                    color: "#08080B"
 
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.leftMargin: 18
                                         anchors.rightMargin: 18
-                                        spacing: 10
+                                        spacing: 12
 
                                         Text {
                                             text: lp.themeMark
                                             color: lp.accentColor
                                             font.family: "Noto Sans CJK JP"
-                                            font.pixelSize: 14
+                                            font.pixelSize: 15
+                                            font.weight: Font.Bold
                                         }
 
                                         TextInput {
@@ -2528,12 +2728,12 @@ Item {
                                                 function onQueryChanged() { if (yzInput.text !== lp.query) yzInput.text = lp.query; }
                                             }
                                             onTextChanged: if (lp.query !== text) { lp.query = text; lp.selectedIdx = 0; }
-                                            Keys.onPressed: function(ev) { lp.handleKey(ev, yzInput, 4); }
+                                            Keys.onPressed: function(ev) { lp.handleKey(ev, yzInput, 3); }
 
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 visible: yzInput.text === ""
-                                                text: "Search..."
+                                                text: lp.effectiveMode === "windows" ? "Jump to window..." : (lp.effectiveMode === "run" ? "Run command..." : "Search apps, @win, >run...")
                                                 color: lp.fgDim
                                                 font.family: lp.uiFont
                                                 font.pixelSize: 14
@@ -2545,24 +2745,79 @@ Item {
                                             text: "= " + lp.calcResult
                                             color: lp.accentColor
                                             font.family: lp.monoFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 12
                                             font.weight: Font.DemiBold
                                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: lp.copyCalc() }
                                         }
+
+                                        Row {
+                                            spacing: 12
+
+                                            Repeater {
+                                                model: [
+                                                    { id: "apps", label: "Apps" },
+                                                    { id: "windows", label: "Win" },
+                                                    { id: "run", label: "Run" }
+                                                ]
+                                                delegate: Item {
+                                                    required property var modelData
+                                                    required property int index
+                                                    readonly property bool act: lp.effectiveMode === modelData.id
+                                                    width: yTabTxt.implicitWidth
+                                                    height: 52
+
+                                                    Text {
+                                                        id: yTabTxt
+                                                        anchors.centerIn: parent
+                                                        text: modelData.label
+                                                        color: parent.act ? lp.fgPrimary : lp.fgDim
+                                                        font.family: lp.uiFont
+                                                        font.pixelSize: 12
+                                                        font.weight: parent.act ? Font.DemiBold : Font.Normal
+                                                    }
+
+                                                    Rectangle {
+                                                        visible: parent.act
+                                                        anchors.left: parent.left
+                                                        anchors.right: parent.right
+                                                        anchors.bottom: parent.bottom
+                                                        height: 2
+                                                        color: lp.accentColor
+                                                    }
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: -4
+                                                        anchors.rightMargin: -4
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: { lp.setMode(modelData.id); yzInput.forceActiveFocus(); }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        height: 1
+                                        color: "#16FFFFFF"
                                     }
                                 }
 
-                                // 4-Column Circular Blossom Orb Gallery
+                                // 3-Column Precision Architectural Grid (zero orbs, zero squircle icon boxes)
                                 GridView {
                                     id: yzGrid
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
+                                    Layout.margins: 10
                                     model: lp.filteredItems
                                     currentIndex: lp.selectedIdx
                                     clip: true
                                     boundsBehavior: Flickable.StopAtBounds
-                                    cellWidth: Math.max(120, Math.floor((width - 10) / 4))
-                                    cellHeight: 108
+                                    cellWidth: Math.max(180, Math.floor((width - 10) / 3))
+                                    cellHeight: 66
 
                                     Connections {
                                         target: lp
@@ -2573,64 +2828,131 @@ Item {
                                     SlimScrollBar { target: yzGrid }
 
                                     delegate: Item {
+                                        id: yzCell
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool isSel: index === lp.selectedIdx
                                         width: yzGrid.cellWidth
                                         height: yzGrid.cellHeight
-                                        readonly property bool isSel: index === lp.selectedIdx
 
-                                        Column {
-                                            anchors.centerIn: parent
-                                            width: parent.width - 12
-                                            spacing: 8
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            anchors.margins: 4
+                                            radius: 6
+                                            color: yzCell.isSel ? "#11FFFFFF" : (yMa.containsMouse ? "#08FFFFFF" : "transparent")
+                                            border.width: yzCell.isSel ? 1 : 0
+                                            border.color: lp.accentColor
+                                            clip: true
 
                                             Rectangle {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                width: 54; height: 54
-                                                radius: 27
-                                                color: isSel ? lp.aTint(0.227) : (yMa.containsMouse ? lp.aTint(0.11) : lp.tonalTint(0.4))
-                                                border.width: isSel ? 2 : 1
-                                                border.color: isSel ? lp.accentColor : lp.aTint(0.165)
-                                                scale: isSel ? 1.06 : 1.0
-                                                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                                                Behavior on color { ColorAnimation { duration: 100 } }
+                                                visible: yzCell.isSel
+                                                anchors.left: parent.left
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                width: 2
+                                                color: lp.accentColor
+                                            }
 
-                                                IconImage {
-                                                    anchors.centerIn: parent
-                                                    visible: modelData.iconUrl !== ""
-                                                    source: modelData.iconUrl
-                                                    implicitSize: 32
-                                                    mipmap: true
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 12
+                                                anchors.rightMargin: 12
+                                                spacing: 10
+
+                                                Item {
+                                                    Layout.preferredWidth: 28
+                                                    Layout.preferredHeight: 28
+
+                                                    IconImage {
+                                                        anchors.centerIn: parent
+                                                        visible: yzCell.modelData.iconUrl !== ""
+                                                        source: yzCell.modelData.iconUrl
+                                                        implicitSize: 26
+                                                        mipmap: true
+                                                    }
+
+                                                    Text {
+                                                        anchors.centerIn: parent
+                                                        visible: yzCell.modelData.iconUrl === ""
+                                                        text: yzCell.modelData.glyph || yzCell.modelData.initial || "A"
+                                                        color: yzCell.isSel ? lp.accentColor : lp.fgMuted
+                                                        font.family: yzCell.modelData.glyph ? lp.iconFont : lp.uiFont
+                                                        font.pixelSize: 15
+                                                        font.weight: Font.DemiBold
+                                                    }
                                                 }
 
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    visible: modelData.iconUrl === ""
-                                                    text: modelData.glyph || modelData.initial || "A"
-                                                    color: isSel ? "#ffffff" : lp.accentColor
-                                                    font.family: modelData.glyph ? lp.iconFont : lp.uiFont
-                                                    font.pixelSize: 18
-                                                    font.weight: Font.DemiBold
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 1
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: yzCell.modelData.name || ""
+                                                        color: yzCell.isSel ? "#ffffff" : lp.fgPrimary
+                                                        font.family: lp.uiFont
+                                                        font.pixelSize: 13
+                                                        font.weight: yzCell.isSel ? Font.DemiBold : Font.Normal
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        visible: (yzCell.modelData.subtitle || "") !== ""
+                                                        text: yzCell.modelData.kind === "window" && yzCell.modelData.wsName
+                                                            ? ("WS " + yzCell.modelData.wsName + " · " + (yzCell.modelData.appClass || ""))
+                                                            : (yzCell.modelData.subtitle || "")
+                                                        color: lp.fgDim
+                                                        font.family: lp.uiFont
+                                                        font.pixelSize: 11
+                                                        elide: Text.ElideRight
+                                                    }
                                                 }
                                             }
 
-                                            Text {
-                                                width: parent.width
-                                                text: modelData.name || ""
-                                                color: isSel ? "#ffffff" : lp.fgMuted
-                                                font.family: lp.uiFont
-                                                font.pixelSize: 12
-                                                font.weight: isSel ? Font.DemiBold : Font.Normal
-                                                horizontalAlignment: Text.AlignHCenter
-                                                elide: Text.ElideRight
+                                            MouseArea {
+                                                id: yMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onEntered: lp.selectedIdx = yzCell.index
+                                                onClicked: function(ev) { lp.activateItem(yzCell.modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
                                             }
                                         }
+                                    }
+                                }
 
-                                        MouseArea {
-                                            id: yMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onEntered: lp.selectedIdx = index
-                                            onClicked: function(ev) { lp.activateItem(modelData, !!(ev.modifiers & Qt.ShiftModifier)); }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 1
+                                    color: "#14FFFFFF"
+                                }
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 30
+                                    color: "#070709"
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 16
+                                        spacing: 12
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: lp.selectedItem ? (lp.selectedItem.subtitle || lp.selectedItem.name || "") : "No matches"
+                                            color: lp.fgMuted
+                                            font.family: lp.uiFont
+                                            font.pixelSize: 11
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            text: String(lp.filteredItems.length) + " " + lp.effectiveMode.toUpperCase() + "  ·  ⇧↵ term"
+                                            color: lp.fgDim
+                                            font.family: lp.monoFont
+                                            font.pixelSize: 10
                                         }
                                     }
                                 }
@@ -2660,16 +2982,22 @@ Item {
                             border.width: 1
                             border.color: lp.fgTint(0.102)
                             clip: true
-                            scale: 0.97
-                            opacity: 0
+                            scale: lp.open ? 1.0 : 0.985
+                            opacity: lp.open ? 1.0 : 0.0
 
                             Component.onCompleted: {
-                                scale = 1.0;
-                                opacity = 1.0;
-                                saffronInput.forceActiveFocus();
+                                if (lp.open) saffronInput.forceActiveFocus();
                             }
-                            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
-                            Behavior on opacity { NumberAnimation { duration: 120 } }
+                            Connections {
+                                target: lp
+                                function onOpened() {
+                                    saffronGrid.positionViewAtBeginning();
+                                    saffronInput.forceActiveFocus();
+                                    Qt.callLater(function() { if (lp.open) saffronInput.forceActiveFocus(); });
+                                }
+                            }
+                            Behavior on scale { enabled: lp.open; NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 65; easing.type: Easing.OutCubic } }
 
                             // Signature saffron crown top gradient edge
                             Rectangle {
