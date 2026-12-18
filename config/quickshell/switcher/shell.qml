@@ -1513,7 +1513,7 @@ ShellRoot {
         }
     }
 
-    // Productivity: Quick-Capture Scratchpad Notes (3 persistent tabs — LazyLoaded = 0 KB idle)
+    // Productivity: Studio Quick-Capture Notes (multi-note, checklists, live preview — LazyLoaded = 0 KB idle)
     IpcHandler {
         target: "notes"
 
@@ -1529,6 +1529,11 @@ ShellRoot {
     NotesPanel {
         id: notesPanel
         themeId: root.activeThemeId
+        panelBg: root.themeBg
+        surfaceBg: root.themeSurfaceBg
+        tonalBg: root.themeTonalBg
+        fgPrimary: root.themeFgPrimary
+        fgMuted: root.themeFgMuted
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         borderColor: root.themeBorder
