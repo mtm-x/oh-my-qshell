@@ -585,17 +585,17 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 6
 
-                                    Rectangle {
+                                    Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: 5
-                                        height: 5
-                                        radius: 3
+                                        text: (sCenterCrown.pl && sCenterCrown.pl.isPlaying) ? "♪" : "󰏤"
                                         color: (sCenterCrown.pl && sCenterCrown.pl.isPlaying) ? sb.accentColor : sb.fgDim
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 12
                                     }
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: Math.min(implicitWidth, 158)
+                                        width: Math.min(implicitWidth, 154)
                                         text: sCenterCrown.mediaActive ? (sCenterCrown.pl.trackTitle || "") : ""
                                         color: (sCenterCrown.pl && sCenterCrown.pl.isPlaying) ? sb.fgPrimary : sb.fgMuted
                                         font.family: "Inter"
