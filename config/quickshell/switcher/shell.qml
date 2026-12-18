@@ -1513,12 +1513,20 @@ ShellRoot {
         }
     }
 
-    // Productivity: Studio Quick-Capture Notes (multi-note, checklists, live preview — LazyLoaded = 0 KB idle)
+    // Productivity: Studio Quick-Capture Notes (native floating/tileable window — LazyLoaded = 0 KB idle)
     IpcHandler {
         target: "notes"
 
         function toggle(): void {
-            notesPanel.toggle();
+            notesPanel.toggleFloat();
+        }
+
+        function toggleFloat(): void {
+            notesPanel.toggleFloat();
+        }
+
+        function toggleTiled(): void {
+            notesPanel.toggleTiled();
         }
 
         function close(): void {
