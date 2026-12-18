@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Io
@@ -46,6 +47,146 @@ Item {
     Process {
         id: copyOtpProc
         running: false
+    }
+
+    Process {
+        id: focusProc
+        running: false
+    }
+
+    function hasVisibleActions(acts) {
+        if (!acts || acts.length === 0) return false;
+        for (var i = 0; i < acts.length; i++) {
+            if (acts[i] && String(acts[i].text || "").trim() !== "") return true;
+        }
+        return false;
+    }
+
+    function isDismissAction(text) {
+        var t = String(text || "").trim();
+        if (t === "") return false;
+        return /^(dismiss|close|ignore|delete|cancel|mute|snooze|mark\b|decline|reject|later|skip)/i.test(t);
+    }
+
+    function focusAppForNotification(entry) {
+        if (!entry) return false;
+        var wins = Hyprland.toplevels ? Hyprland.toplevels.values : [];
+        if (!wins || wins.length === 0) return false;
+
+        var de = String(entry.desktopEntry || "").toLowerCase().replace(/\.desktop$/, "").trim();
+        var app = String(entry.appName || "").toLowerCase().trim();
+        var appHyph = app.replace(/\s+/g, "-");
+        var iconBase = String(entry.appIcon || "").toLowerCase().replace(/^.*\//, "").replace(/\.(png|svg|xpm|ico)$/i, "").trim();
+        var sum = String(entry.summary || "").toLowerCase().trim();
+
+        var aliases = {
+            "visual studio code": ["code", "code-oss", "vscodium"],
+            "discord": ["discord", "vesktop", "webcord", "armcord"],
+            "google chrome": ["google-chrome", "chrome", "chromium"],
+            "brave": ["brave-browser", "brave"],
+            "telegram desktop": ["org.telegram.desktop", "telegramdesktop", "telegram"],
+            "firefox": ["firefox", "firefox-esr", "librewolf"],
+            "zen browser": ["zen", "zen-browser"]
+        };
+        var extraTokens = aliases[app] || [];
+
+        var exactTokens = [];
+        if (de !== "") exactTokens.push(de);
+        if (app !== "") exactTokens.push(app);
+        if (appHyph !== "" && appHyph !== app) exactTokens.push(appHyph);
+        if (iconBase !== "" && iconBase !== "dialog-information" && iconBase !== "notification") exactTokens.push(iconBase);
+        for (var e = 0; e < extraTokens.length; e++) exactTokens.push(extraTokens[e]);
+
+        var words = [];
+        var rawWords = (de + " " + app).split(/[\s._-]+/);
+        for (var wi = 0; wi < rawWords.length; wi++) {
+            var w0 = rawWords[wi];
+            if (w0.length >= 4 && w0 !== "org" && w0 !== "com" && w0 !== "net" && w0 !== "desktop" && w0 !== "browser" && w0 !== "system") {
+                words.push(w0);
+            }
+        }
+
+        var bestWin = null;
+        var bestScore = 0;
+
+        for (var i = 0; i < wins.length; i++) {
+            var w = wins[i];
+            if (!w || !w.address) continue;
+            var obj = w.lastIpcObject || {};
+            var cls = String(obj.class || "").toLowerCase();
+            var initCls = String(obj.initialClass || "").toLowerCase();
+            var appId = (w.wayland ? String(w.wayland.appId || "") : "").toLowerCase();
+            var title = String(obj.title || "").toLowerCase();
+            var targets = [cls, initCls, appId];
+
+            var score = 0;
+            for (var t = 0; t < targets.length; t++) {
+                var tg = targets[t];
+                if (tg === "") continue;
+                if (de !== "" && tg === de) score = Math.max(score, 100);
+                if (app !== "" && (tg === app || tg === appHyph)) score = Math.max(score, 90);
+                for (var k = 0; k < exactTokens.length; k++) {
+                    var tok = exactTokens[k];
+                    if (tg === tok) score = Math.max(score, 88);
+                    else if (tok.length >= 3 && tg.length >= 3 && (tg.indexOf(tok) !== -1 || tok.indexOf(tg) !== -1)) {
+                        score = Math.max(score, 70);
+                    }
+                }
+                for (var wj = 0; wj < words.length; wj++) {
+                    if (tg.indexOf(words[wj]) !== -1) score = Math.max(score, 55);
+                }
+            }
+
+            if (score >= 55 && sum.length >= 3 && title.indexOf(sum) !== -1) {
+                score += 15;
+            }
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestWin = w;
+            }
+        }
+
+        if (!bestWin || bestScore < 55) return false;
+        var addr = String(bestWin.address);
+        if (!addr.startsWith("0x")) addr = "0x" + addr;
+        focusProc.running = false;
+        focusProc.command = ["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ window = 'address:" + addr + "' }))"];
+        focusProc.running = true;
+        return true;
+    }
+
+    function invokeAction(entry, actionObj, closeDrawer) {
+        if (actionObj) {
+            try { actionObj.invoke(); } catch (e) {}
+        }
+        if (!actionObj || !nc.isDismissAction(actionObj.text)) {
+            nc.focusAppForNotification(entry);
+        }
+        if (entry) nc.dismissToast(entry.id);
+        if (closeDrawer) nc.drawerOpen = false;
+    }
+
+    function activateNotification(entry, closeDrawer) {
+        if (!entry) return;
+        var defAct = null;
+        var acts = entry.actions || [];
+        for (var i = 0; i < acts.length; i++) {
+            var a = acts[i];
+            if (!a) continue;
+            var ident = String(a.identifier || "").toLowerCase();
+            var label = String(a.text || "").trim().toLowerCase();
+            if (ident === "default") { defAct = a; break; }
+            if (!defAct && (label === "show" || label === "open" || label === "view" || label === "activate")) {
+                defAct = a;
+            }
+        }
+        if (defAct) {
+            try { defAct.invoke(); } catch (e) {}
+        }
+        nc.focusAppForNotification(entry);
+        nc.dismissToast(entry.id);
+        if (closeDrawer) nc.drawerOpen = false;
     }
 
     function extractOtp(summary, body) {
@@ -428,8 +569,11 @@ Item {
             var timeoutMs = isCrit ? 0 : ((n.expireTimeout && n.expireTimeout > 0) ? Math.min(10000, Math.max(2500, Math.round(n.expireTimeout * 1000))) : 4500);
             var appNameStr = n.appName || "System";
             var bodyStr = n.body || "";
+            var deStr = n.desktopEntry || "";
             var syncTag = "";
             try {
+                if (!deStr && n.hints && n.hints["desktop-entry"])
+                    deStr = String(n.hints["desktop-entry"]);
                 if (n.hints && n.hints["x-canonical-private-synchronous"])
                     syncTag = String(n.hints["x-canonical-private-synchronous"]);
             } catch (e) {}
@@ -443,6 +587,8 @@ Item {
                 ref: n,
                 syncTag: syncTag,
                 appName: appNameStr,
+                desktopEntry: deStr,
+                appIcon: n.appIcon || "",
                 iconUrl: iconUrl,
                 image: img,
                 summary: n.summary || "",
@@ -529,120 +675,127 @@ Item {
                     delegate: Rectangle {
                         id: toastCard
                         required property var modelData
+                        readonly property color sigColor: modelData.critical ? nc.dangerColor : nc.accentColor
                         Layout.fillWidth: true
-                        implicitHeight: toastInner.implicitHeight + 24
+                        implicitHeight: Math.max(52, toastInner.implicitHeight + 24)
 
                         readonly property int notifId: modelData.id
-                        property bool hovered: false
-                        property real remaining: 1.0
+                        readonly property bool hovered: toastHover.hovered
+                        property int remainingMs: modelData.durationMs
+                        property double _startedAt: 0
 
-                        radius: nc.trayRadius
+                        radius: nc.cardRadius
                         color: nc.surfaceBase
                         border.width: 1
-                        border.color: modelData.critical ? "#66E56B64" : "#1AFFFFFF"
+                        border.color: modelData.critical ? "#58dc2626" : "#22FFFFFF"
                         opacity: 0
-                        x: 24
+                        scale: 0.95
 
-                        Component.onCompleted: {
-                            opacity = 1;
-                            x = 0;
-                        }
-
-                        Behavior on opacity {
-                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-                        }
-                        Behavior on x {
-                            NumberAnimation { duration: 220; easing.type: Easing.OutExpo }
-                        }
-
-                        // 1px top catchlight
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.leftMargin: nc.trayRadius
-                            anchors.rightMargin: nc.trayRadius
-                            height: 1
-                            color: "#18FFFFFF"
-                        }
-
-                        Timer {
-                            interval: 40
-                            repeat: true
-                            running: toastCard.modelData.durationMs > 0 && !toastCard.hovered
-                            onTriggered: {
-                                toastCard.remaining -= (40.0 / toastCard.modelData.durationMs);
-                                if (toastCard.remaining <= 0) {
-                                    stop();
-                                    nc.dismissToast(toastCard.modelData.id);
+                        HoverHandler {
+                            id: toastHover
+                            onHoveredChanged: {
+                                if (toastCard.modelData.durationMs <= 0) return;
+                                if (hovered) {
+                                    if (dismissTimer.running && toastCard._startedAt > 0) {
+                                        toastCard.remainingMs = Math.max(50, toastCard.remainingMs - Math.round(Date.now() - toastCard._startedAt));
+                                    }
+                                    dismissTimer.stop();
+                                } else if (toastCard.remainingMs > 0) {
+                                    toastCard._startedAt = Date.now();
+                                    dismissTimer.interval = toastCard.remainingMs;
+                                    dismissTimer.start();
                                 }
                             }
                         }
 
-                        // Critical left accent hairline
+                        Component.onCompleted: {
+                            opacity = 1;
+                            scale = 1.0;
+                            if (modelData.durationMs > 0) {
+                                _startedAt = Date.now();
+                                dismissTimer.interval = remainingMs;
+                                dismissTimer.start();
+                            }
+                        }
+
+                        Behavior on opacity {
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
+                        Behavior on scale {
+                            NumberAnimation { duration: 175; easing.type: Easing.OutExpo }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation { duration: 120 }
+                        }
+
+                        Timer {
+                            id: dismissTimer
+                            repeat: false
+                            onTriggered: nc.dismissToast(toastCard.modelData.id)
+                        }
+
+                        // Surgical 2px left theme-accent bar (matches OsdOverlay)
                         Rectangle {
-                            visible: toastCard.modelData.critical
                             anchors.left: parent.left
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            anchors.topMargin: 10
-                            anchors.bottomMargin: 10
+                            anchors.topMargin: 12
+                            anchors.bottomMargin: 12
                             width: 2
                             radius: 1
-                            color: nc.dangerColor
-                        }
-
-                        // Bottom countdown progress hairline
-                        Rectangle {
-                            visible: toastCard.modelData.durationMs > 0
-                            anchors.left: parent.left
-                            anchors.bottom: parent.bottom
-                            anchors.leftMargin: nc.trayRadius
-                            height: 2
-                            radius: 1
-                            width: Math.max(0, Math.round((parent.width - nc.trayRadius * 2) * toastCard.remaining))
-                            color: toastCard.modelData.critical ? nc.dangerColor : nc.accentColor
-                            opacity: 0.85
+                            color: toastCard.sigColor
+                            Behavior on color { ColorAnimation { duration: 120 } }
                         }
 
                         ColumnLayout {
                             id: toastInner
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: 12
-                            spacing: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: 16
+                            anchors.rightMargin: 16
+                            spacing: 8
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 10
+                                spacing: 12
 
-                                // App icon or notification image
+                                // Notification photo/artwork
                                 ClippingRectangle {
-                                    visible: toastCard.modelData.image !== "" || toastCard.modelData.iconUrl !== ""
+                                    visible: toastCard.modelData.image !== ""
                                     Layout.preferredWidth: 36
                                     Layout.preferredHeight: 36
-                                    Layout.alignment: Qt.AlignTop
+                                    Layout.alignment: Qt.AlignVCenter
                                     radius: nc.innerRadius
                                     color: nc.cardBg
 
                                     Image {
                                         anchors.fill: parent
-                                        visible: toastCard.modelData.image !== ""
                                         source: toastCard.modelData.image
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                         sourceSize: Qt.size(72, 72)
                                         mipmap: true
                                     }
+                                }
 
-                                    IconImage {
-                                        anchors.centerIn: parent
-                                        visible: toastCard.modelData.image === "" && toastCard.modelData.iconUrl !== ""
-                                        source: toastCard.modelData.iconUrl
-                                        implicitSize: 22
-                                        mipmap: true
-                                    }
+                                // Bare app icon (no squircle box)
+                                IconImage {
+                                    visible: toastCard.modelData.image === "" && toastCard.modelData.iconUrl !== ""
+                                    Layout.alignment: Qt.AlignVCenter
+                                    source: toastCard.modelData.iconUrl
+                                    implicitSize: 22
+                                    mipmap: true
+                                }
+
+                                // Bare fallback notification glyph (matches OsdOverlay)
+                                Text {
+                                    visible: toastCard.modelData.image === "" && toastCard.modelData.iconUrl === ""
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: toastCard.modelData.critical ? "󰀦" : "󰂚"
+                                    color: toastCard.sigColor
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 17
                                 }
 
                                 ColumnLayout {
@@ -651,15 +804,15 @@ Item {
 
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        spacing: 6
+                                        spacing: 8
 
                                         Text {
                                             Layout.fillWidth: true
                                             text: toastCard.modelData.appName
                                             color: nc.fgMuted
                                             font.family: "Inter"
-                                            font.pixelSize: 10
-                                            font.bold: true
+                                            font.pixelSize: 11
+                                            font.weight: Font.Medium
                                             elide: Text.ElideRight
                                         }
 
@@ -697,7 +850,7 @@ Item {
                                         Layout.fillWidth: true
                                         visible: toastCard.modelData.body !== ""
                                         text: toastCard.modelData.body
-                                        color: Qt.rgba(nc.fgPrimary.r, nc.fgPrimary.g, nc.fgPrimary.b, 0.72)
+                                        color: Qt.rgba(nc.fgPrimary.r, nc.fgPrimary.g, nc.fgPrimary.b, 0.80)
                                         font.family: "Inter"
                                         font.pixelSize: 11
                                         wrapMode: Text.Wrap
@@ -710,7 +863,7 @@ Item {
                             // Action pills + auto-detected Copy OTP pill
                             RowLayout {
                                 Layout.fillWidth: true
-                                visible: (toastCard.modelData.actions && toastCard.modelData.actions.length > 0) || (toastCard.modelData.otpCode && toastCard.modelData.otpCode !== "")
+                                visible: nc.hasVisibleActions(toastCard.modelData.actions) || (toastCard.modelData.otpCode && toastCard.modelData.otpCode !== "")
                                 spacing: 6
 
                                 Rectangle {
@@ -748,6 +901,7 @@ Item {
                                     model: toastCard.modelData.actions
                                     delegate: Rectangle {
                                         required property var modelData
+                                        visible: String(modelData.text || "").trim() !== ""
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: 28
                                         radius: nc.innerRadius
@@ -773,10 +927,7 @@ Item {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                try { modelData.invoke(); } catch (e) {}
-                                                nc.dismissToast(toastCard.notifId);
-                                            }
+                                            onClicked: nc.invokeAction(toastCard.modelData, modelData, false)
                                         }
                                     }
                                 }
@@ -786,11 +937,12 @@ Item {
                         MouseArea {
                             anchors.fill: parent
                             z: -1
-                            hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            onEntered: toastCard.hovered = true
-                            onExited: toastCard.hovered = false
-                            onClicked: nc.dismissToast(toastCard.modelData.id)
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: function(ev) {
+                                if (ev.button === Qt.RightButton) nc.dismissToast(toastCard.modelData.id);
+                                else nc.activateNotification(toastCard.modelData, false);
+                            }
                         }
                     }
                 }
@@ -1388,8 +1540,12 @@ Item {
                                             id: cardHover
                                             anchors.fill: parent
                                             hoverEnabled: true
-                                            acceptedButtons: Qt.RightButton
-                                            onClicked: nc.dismissNotification(feedRow.modelData.id)
+                                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: function(ev) {
+                                                if (ev.button === Qt.RightButton) nc.dismissNotification(feedRow.modelData.id);
+                                                else nc.activateNotification(feedRow.modelData, true);
+                                            }
                                         }
 
                                         ColumnLayout {
@@ -1503,7 +1659,7 @@ Item {
 
                                             RowLayout {
                                                 Layout.fillWidth: true
-                                                visible: (feedRow.modelData.actions && feedRow.modelData.actions.length > 0) || !!(feedRow.modelData.otpCode)
+                                                visible: nc.hasVisibleActions(feedRow.modelData.actions) || !!(feedRow.modelData.otpCode)
                                                 spacing: 6
 
                                                 Rectangle {
@@ -1538,6 +1694,7 @@ Item {
                                                     model: feedRow.modelData.actions || []
                                                     delegate: Rectangle {
                                                         required property var modelData
+                                                        visible: String(modelData.text || "").trim() !== ""
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: 26
                                                         radius: nc.innerRadius
@@ -1563,10 +1720,7 @@ Item {
                                                             anchors.fill: parent
                                                             hoverEnabled: true
                                                             cursorShape: Qt.PointingHandCursor
-                                                            onClicked: {
-                                                                try { modelData.invoke(); } catch (e) {}
-                                                                nc.drawerOpen = false;
-                                                            }
+                                                            onClicked: nc.invokeAction(feedRow.modelData, modelData, true)
                                                         }
                                                     }
                                                 }
