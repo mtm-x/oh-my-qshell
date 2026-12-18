@@ -525,17 +525,17 @@ Item {
                                     anchors.centerIn: parent
                                     spacing: 6
 
-                                    Rectangle {
+                                    Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: 5
-                                        height: 5
-                                        radius: 3
+                                        text: (mCenterPod.pl && mCenterPod.pl.isPlaying) ? "♪" : "󰏤"
                                         color: (mCenterPod.pl && mCenterPod.pl.isPlaying) ? mb.accentColor : mb.fgDim
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 12
                                     }
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: Math.min(implicitWidth, 158)
+                                        width: Math.min(implicitWidth, 154)
                                         text: mCenterPod.mediaActive ? (mCenterPod.pl.trackTitle || "") : ""
                                         color: (mCenterPod.pl && mCenterPod.pl.isPlaying) ? mb.fgPrimary : mb.fgMuted
                                         font.family: "Inter"

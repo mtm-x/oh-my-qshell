@@ -585,17 +585,6 @@ Item {
                                 font.pixelSize: 13
                             }
 
-                            Rectangle {
-                                visible: !!(tcMediaOrb.pl && tcMediaOrb.pl.isPlaying)
-                                anchors.top: parent.top
-                                anchors.right: parent.right
-                                anchors.margins: 4
-                                width: 4
-                                height: 4
-                                radius: 2
-                                color: tc.accentHi
-                            }
-
                             MouseArea {
                                 id: tcMediaMa
                                 anchors.fill: parent
@@ -827,17 +816,6 @@ Item {
                                 color: tc.netInfo.connected ? tc.fgMuted : tc.fgDim
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
-                            }
-
-                            Rectangle {
-                                visible: tc.netInfo.connected
-                                anchors.top: parent.top
-                                anchors.right: parent.right
-                                anchors.margins: 4
-                                width: 4
-                                height: 4
-                                radius: 2
-                                color: "#8db876"
                             }
 
                             MouseArea {
