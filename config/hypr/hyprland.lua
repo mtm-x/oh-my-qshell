@@ -337,7 +337,8 @@ hl.bind(MOD .. " + I",         hl.dsp.exec_cmd("qs -c switcher ipc call wifi tog
 hl.bind(MOD .. " + SHIFT + I", hl.dsp.exec_cmd("qs -c switcher ipc call caffeine toggle"),            { description = "Toggle Caffeine (prevent sleep)" })
 hl.bind(MOD .. " + K",         hl.dsp.exec_cmd("qs -c switcher ipc call focus toggle"),               { description = "Focus Hub (Pomodoro & Tasks)" })
 hl.bind(MOD .. " + SHIFT + K", hl.dsp.exec_cmd("qs -c switcher ipc call focus toggleRun"),            { description = "Start/pause Pomodoro timer" })
-hl.bind(MOD .. " + O",         hl.dsp.exec_cmd("qs -c switcher ipc call notes toggle"),               { description = "Quick scratchpad notes" })
+hl.bind(MOD .. " + O",         hl.dsp.exec_cmd("qs -c switcher ipc call notes toggleFloat"),          { description = "Quick notes (floating)" })
+hl.bind(MOD .. " + SHIFT + O", hl.dsp.exec_cmd("qs -c switcher ipc call notes toggleTiled"),          { description = "Quick notes (tiled)" })
 hl.bind(MOD .. " + R",         hl.dsp.exec_cmd("qs -c switcher ipc call session toggle"),             { description = "Session restore & profiles" })
 hl.bind(MOD .. " + SHIFT + R", hl.dsp.exec_cmd("python3 " .. home .. "/.config/personal_scripts/session-manager.py save --kind manual --notify"), { description = "Quick-save session snapshot" })
 hl.bind(MOD .. " + SHIFT + W", hl.dsp.exec_cmd("qs -c switcher ipc call wallpaper toggle"),           { description = "Wallpaper coverflow picker" })
@@ -543,14 +544,6 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
-    name         = "quickshell-notes",
-    match        = { namespace = "^quickshell-notes$" },
-    blur         = true,
-    ignore_alpha = 0.6,
-    no_anim      = true,
-})
-
-hl.layer_rule({
     name         = "quickshell-wifi",
     match        = { namespace = "^quickshell-wifi$" },
     blur         = true,
@@ -721,6 +714,15 @@ hl.window_rule({
     float   = true,
     pin     = true,
     move    = "(monitor_w-400) 56",
+    no_anim = true,
+})
+
+hl.window_rule({
+    name    = "quickshell-notes-float",
+    match   = { initial_title = "^(Notes Float)$" },
+    float   = true,
+    size    = "920 588",
+    center  = true,
     no_anim = true,
 })
 

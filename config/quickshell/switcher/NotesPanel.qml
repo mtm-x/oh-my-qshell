@@ -1,5 +1,5 @@
 import Quickshell
-import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
@@ -35,7 +35,10 @@ Item {
 
     // ── PANEL STATE ──
     property bool open: false
-    property bool pinnedOpen: false
+    property bool launchFloating: true
+    property bool isWinFloating: true
+    property bool isWinPinned: false
+    property bool winFocused: false
     property bool sidebarOpen: true
     property string viewMode: "edit"      // "edit" | "split" | "read"
     property int editorFontSize: 13
@@ -739,22 +742,208 @@ Item {
         showToast(next + "px", false);
     }
 
-    function toggle() {
-        if (np.open) {
-            close();
-        } else {
-            np.renamingTitle = false;
-            np.searchQuery = "";
-            loadStore();
-            np.open = true;
+    // =====================================================================
+    // HYPRLAND WINDOW STATE & FLOAT / TILE / PIN CONTROL
+    // =====================================================================
+    function normAddr(a) {
+        if (!a || a === "") return "";
+        return a.startsWith("0x") ? a : ("0x" + a);
+    }
+
+    function isNotesToplevel(t) {
+        if (!t) return false;
+        var title = String(t.title || "");
+        var ipc = t.lastIpcObject || {};
+        var initTitle = String(ipc.initialTitle || "");
+        return title === "Notes" || title === "Notes Float" || initTitle === "Notes" || initTitle === "Notes Float";
+    }
+
+    function findNotesInfo() {
+        Hyprland.refreshToplevels();
+        var list = Hyprland.toplevels ? Hyprland.toplevels.values : [];
+        var active = Hyprland.activeToplevel;
+        var activeAddr = (active && active.address) ? normAddr(active.address) : "";
+        for (var i = 0; i < list.length; i++) {
+            var t = list[i];
+            if (!isNotesToplevel(t)) continue;
+            var ipc = t.lastIpcObject || {};
+            var addr = t.address ? normAddr(t.address) : "";
+            var wsId = (t.workspace && t.workspace.id !== undefined) ? t.workspace.id : (ipc.workspace ? ipc.workspace.id : -1);
+            return {
+                address: addr,
+                floating: !!ipc.floating,
+                pinned: !!ipc.pinned,
+                wsId: wsId,
+                focused: (addr !== "" && addr === activeAddr)
+            };
         }
+        return null;
+    }
+
+    function syncHyprState() {
+        if (!np.open) return;
+        var info = findNotesInfo();
+        if (!info) return;
+        np.isWinFloating = info.floating;
+        np.isWinPinned = info.pinned;
+        np.winFocused = info.focused;
+    }
+
+    function runHyprEval(luaCode) {
+        hyprProc.running = false;
+        hyprProc.command = ["hyprctl", "eval", luaCode];
+        hyprProc.running = true;
+    }
+
+    function toggleWindowFloat() {
+        var info = findNotesInfo();
+        if (!info || !info.address) return;
+        var sel = "address:" + info.address;
+        if (info.floating) {
+            var cmd = "hl.dispatch(hl.dsp.focus({ window = '" + sel + "' })); ";
+            if (info.pinned) cmd += "hl.dispatch(hl.dsp.window.pin()); ";
+            cmd += "hl.dispatch(hl.dsp.window.float({ action = 'toggle' }))";
+            runHyprEval(cmd);
+            np.isWinFloating = false;
+            np.isWinPinned = false;
+            showToast("Tiled window", false);
+        } else {
+            runHyprEval(
+                "hl.dispatch(hl.dsp.focus({ window = '" + sel + "' })); " +
+                "hl.dispatch(hl.dsp.window.float({ action = 'toggle' }))"
+            );
+            np.isWinFloating = true;
+            showToast("Floating window", true);
+        }
+    }
+
+    function toggleWindowPin() {
+        var info = findNotesInfo();
+        if (!info || !info.address) return;
+        var sel = "address:" + info.address;
+        if (!info.floating) {
+            runHyprEval(
+                "hl.dispatch(hl.dsp.focus({ window = '" + sel + "' })); " +
+                "hl.dispatch(hl.dsp.window.float({ action = 'toggle' })); " +
+                "hl.dispatch(hl.dsp.window.pin())"
+            );
+            np.isWinFloating = true;
+            np.isWinPinned = true;
+            showToast("Pinned across workspaces", true);
+        } else {
+            runHyprEval(
+                "hl.dispatch(hl.dsp.focus({ window = '" + sel + "' })); " +
+                "hl.dispatch(hl.dsp.window.pin())"
+            );
+            np.isWinPinned = !info.pinned;
+            showToast(np.isWinPinned ? "Pinned across workspaces" : "Unpinned", np.isWinPinned);
+        }
+    }
+
+    function openInMode(asFloat) {
+        np.launchFloating = !!asFloat;
+        np.isWinFloating = !!asFloat;
+        np.isWinPinned = false;
+        np.renamingTitle = false;
+        np.searchQuery = "";
+        loadStore();
+        np.open = true;
+        hyprSyncTimer.restart();
+    }
+
+    function toggleFloat() {
+        if (!np.open) {
+            openInMode(true);
+            return;
+        }
+        var info = findNotesInfo();
+        if (!info || !info.address) {
+            close();
+            return;
+        }
+        var sel = "address:" + info.address;
+        var curWs = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1;
+        if (!info.floating) {
+            // Switch open tiled Notes straight into floating on current workspace
+            var cmd = "hl.dispatch(hl.dsp.focus({ window = '" + sel + "' })); ";
+            if (curWs > 0 && info.wsId !== curWs)
+                cmd += "hl.dispatch(hl.dsp.window.move({ workspace = " + curWs + " })); ";
+            cmd += "hl.dispatch(hl.dsp.window.float({ action = 'toggle' }))";
+            runHyprEval(cmd);
+            np.isWinFloating = true;
+            showToast("Floating window", true);
+        } else if (curWs > 0 && info.wsId !== curWs && !info.pinned) {
+            runHyprEval(
+                "hl.dispatch(hl.dsp.focus({ window = '" + sel + "' })); " +
+                "hl.dispatch(hl.dsp.window.move({ workspace = " + curWs + " })); " +
+                "hl.dispatch(hl.dsp.focus({ window = '" + sel + "' }))"
+            );
+        } else if (!info.focused && !np.winFocused) {
+            runHyprEval("hl.dispatch(hl.dsp.focus({ window = '" + sel + "' }))");
+        } else {
+            close();
+        }
+    }
+
+    function toggleTiled() {
+        if (!np.open) {
+            openInMode(false);
+            return;
+        }
+        var info = findNotesInfo();
+        if (!info || !info.address) {
+            close();
+            return;
+        }
+        var sel = "address:" + info.address;
+        var curWs = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1;
+        if (info.floating) {
+            var cmd = "hl.dispatch(hl.dsp.focus({ window = '" + sel + "' })); ";
+            if (info.pinned) cmd += "hl.dispatch(hl.dsp.window.pin()); ";
+            if (curWs > 0 && info.wsId !== curWs)
+                cmd += "hl.dispatch(hl.dsp.window.move({ workspace = " + curWs + " })); ";
+            cmd += "hl.dispatch(hl.dsp.window.float({ action = 'toggle' }))";
+            runHyprEval(cmd);
+            np.isWinFloating = false;
+            np.isWinPinned = false;
+            showToast("Tiled window", false);
+        } else if (!info.focused && !np.winFocused) {
+            runHyprEval("hl.dispatch(hl.dsp.focus({ window = '" + sel + "' }))");
+        } else {
+            close();
+        }
+    }
+
+    function toggle() {
+        toggleFloat();
     }
 
     function close() {
         if (np.dirty) flushCurrentNote();
         np.renamingTitle = false;
-        np.pinnedOpen = false;
+        np.isWinPinned = false;
+        np.winFocused = false;
         np.open = false;
+    }
+
+    Connections {
+        target: Hyprland
+        function onActiveToplevelChanged() {
+            if (np.open) np.syncHyprState();
+        }
+    }
+
+    Timer {
+        id: hyprSyncTimer
+        interval: 90
+        repeat: false
+        onTriggered: np.syncHyprState()
+    }
+
+    Process {
+        id: hyprProc
+        running: false
+        onExited: hyprSyncTimer.restart()
     }
 
     // =====================================================================
@@ -806,54 +995,38 @@ Item {
     Process { id: copyProc; running: false }
 
     // =====================================================================
-    // STUDIO NOTES PALETTE OVERLAY (LazyLoaded = 0 KB idle RAM)
+    // NATIVE FLOATING / TILEABLE XDG TOPLEVEL WINDOW (LazyLoaded = 0 KB idle)
     // =====================================================================
     LazyLoader {
         active: np.open
 
-        PanelWindow {
+        FloatingWindow {
             id: notesWin
+            title: np.launchFloating ? "Notes Float" : "Notes"
+            implicitWidth: 920
+            implicitHeight: 588
+            minimumSize: Qt.size(520, 340)
+            color: "#FF040406"
+            visible: true
 
-            property bool _focusReleased: false
-            WlrLayershell.namespace: "quickshell-notes"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: (notesWin._focusReleased || np.pinnedOpen) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
-
-            // When pinned-open, clicks outside notesCard pass straight through to windows underneath
-            mask: Region {
-                item: maskBounds
-            }
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: notesWin._focusReleased = true
-            }
-
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
+            onVisibleChanged: {
+                if (!visible && np.open) {
+                    if (np.dirty) np.flushCurrentNote();
+                    np.renamingTitle = false;
+                    np.isWinPinned = false;
+                    np.winFocused = false;
+                    np.open = false;
+                }
             }
 
             Item {
                 id: stage
                 anchors.fill: parent
-                opacity: 0
-
-                property real cardOffsetX: 0
-                property real cardOffsetY: 0
 
                 Component.onCompleted: {
-                    opacity = 1;
-                    notesCard.scale = 1.0;
                     focusEditorOrStage();
+                    hyprSyncTimer.restart();
                 }
-
-                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                 function focusEditorOrStage() {
                     if (np.viewMode === "read") {
@@ -863,67 +1036,14 @@ Item {
                     }
                 }
 
-                // Dynamic Wayland input mask item
-                Item {
-                    id: maskBounds
-                    x: np.pinnedOpen ? notesCard.x : 0
-                    y: np.pinnedOpen ? notesCard.y : 0
-                    width: np.pinnedOpen ? notesCard.width : stage.width
-                    height: np.pinnedOpen ? notesCard.height : stage.height
-                }
-
-                // Scrim backdrop (hidden & pass-through when pinned-open)
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#64040406"
-                    opacity: np.pinnedOpen ? 0 : 1
-                    visible: !np.pinnedOpen
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        enabled: !np.pinnedOpen
-                        onClicked: np.close()
-                    }
-                }
-
-                // ── MAIN STUDIO CARD ──
+                // ── MAIN WINDOW SURFACE ──
                 Rectangle {
                     id: notesCard
-                    readonly property int targetWidth: {
-                        var maxW = Math.max(540, notesWin.width - 72);
-                        var want = np.viewMode === "split" ? (np.sidebarOpen ? 1080 : 940) : (np.sidebarOpen ? 900 : 720);
-                        return Math.min(maxW, want);
-                    }
-                    readonly property int targetHeight: Math.min(Math.max(420, notesWin.height - 96), 588)
+                    anchors.fill: parent
+                    color: "#FF040406"
+                    border.width: 0
 
-                    width: targetWidth
-                    height: targetHeight
-                    x: Math.max(16, Math.min(stage.width - width - 16, Math.round((stage.width - width) / 2 + stage.cardOffsetX)))
-                    y: Math.max(16, Math.min(stage.height - height - 16, Math.round((stage.height - height) / 2 + stage.cardOffsetY)))
-                    radius: np.cardRadius
-                    color: np.pitchBg
-                    border.width: 1
-                    border.color: np.pinnedOpen ? np.accentColor : "#1AFFFFFF"
-                    scale: 0.96
-
-                    Behavior on width { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
-                    Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
-                    Behavior on border.color { ColorAnimation { duration: 140 } }
-
-                    // 1px top catchlight
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.leftMargin: np.cardRadius
-                        anchors.rightMargin: np.cardRadius
-                        height: 1
-                        color: "#18FFFFFF"
-                        z: 3
-                    }
-
-                    // Absorb stray clicks inside card and restore key focus in Read mode
+                    // Absorb stray clicks inside window and restore key focus in Read mode
                     MouseArea {
                         anchors.fill: parent
                         onPressed: function(ev) {
@@ -950,6 +1070,11 @@ Item {
                             ev.accepted = true;
                             return true;
                         }
+                        if (ctrl && shift && !alt && ev.key === Qt.Key_F) {
+                            np.toggleWindowFloat();
+                            ev.accepted = true;
+                            return true;
+                        }
                         if (ctrl && !shift && !alt && ev.key === Qt.Key_E) {
                             np.cycleViewMode();
                             stage.focusEditorOrStage();
@@ -962,8 +1087,7 @@ Item {
                             return true;
                         }
                         if (ctrl && shift && !alt && ev.key === Qt.Key_P) {
-                            np.pinnedOpen = !np.pinnedOpen;
-                            np.showToast(np.pinnedOpen ? "Pinned open — clicks outside pass through" : "Unpinned", np.pinnedOpen);
+                            np.toggleWindowPin();
                             ev.accepted = true;
                             return true;
                         }
@@ -1040,8 +1164,8 @@ Item {
                         // =================================================
                         Item {
                             id: sidebarPane
-                            visible: np.sidebarOpen
-                            Layout.preferredWidth: 224
+                            visible: np.sidebarOpen && notesWin.width >= 560
+                            Layout.preferredWidth: Math.max(186, Math.min(228, Math.round(notesWin.width * 0.25)))
                             Layout.fillHeight: true
 
                             ColumnLayout {
@@ -1391,28 +1515,11 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 46
 
-                                // Drag handle across empty header space
+                                // Native compositor drag handle across empty header space
                                 MouseArea {
                                     anchors.fill: parent
-                                    property point pressPos: Qt.point(0, 0)
-                                    property real startOffX: 0
-                                    property real startOffY: 0
-                                    onPressed: function(ev) {
-                                        pressPos = mapToItem(stage, ev.x, ev.y);
-                                        startOffX = stage.cardOffsetX;
-                                        startOffY = stage.cardOffsetY;
-                                    }
-                                    onPositionChanged: function(ev) {
-                                        if (pressed) {
-                                            var p = mapToItem(stage, ev.x, ev.y);
-                                            stage.cardOffsetX = startOffX + (p.x - pressPos.x);
-                                            stage.cardOffsetY = startOffY + (p.y - pressPos.y);
-                                        }
-                                    }
-                                    onDoubleClicked: {
-                                        stage.cardOffsetX = 0;
-                                        stage.cardOffsetY = 0;
-                                    }
+                                    cursorShape: Qt.OpenHandCursor
+                                    onPressed: notesWin.startSystemMove()
                                 }
 
                                 RowLayout {
@@ -1643,21 +1750,49 @@ Item {
                                         }
                                     }
 
-                                    // Pin-open binary toggle (editorial hairline style)
+                                    // Float / Tile toggle (editorial hairline style)
                                     Rectangle {
-                                        Layout.preferredWidth: pinLbl.implicitWidth + 16
+                                        Layout.preferredWidth: ftLbl.implicitWidth + 14
                                         Layout.preferredHeight: 26
                                         radius: np.innerRadius
-                                        color: np.pinnedOpen ? np.recessedBg : (pinOpenMa.containsMouse ? "#12FFFFFF" : "transparent")
+                                        color: ftMa.containsMouse ? "#12FFFFFF" : "transparent"
                                         border.width: 1
-                                        border.color: np.pinnedOpen ? np.accentColor : (pinOpenMa.containsMouse ? "#28FFFFFF" : "#16FFFFFF")
+                                        border.color: ftMa.containsMouse ? "#28FFFFFF" : "#16FFFFFF"
+
+                                        Text {
+                                            id: ftLbl
+                                            anchors.centerIn: parent
+                                            text: np.isWinFloating ? "TILE" : "FLOAT"
+                                            color: ftMa.containsMouse ? np.fgPrimary : np.fgMuted
+                                            font.family: np.monoFont
+                                            font.pixelSize: 10
+                                            font.weight: Font.Medium
+                                        }
+
+                                        MouseArea {
+                                            id: ftMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: np.toggleWindowFloat()
+                                        }
+                                    }
+
+                                    // Native Hyprland Pin toggle (editorial hairline style)
+                                    Rectangle {
+                                        Layout.preferredWidth: pinLbl.implicitWidth + 14
+                                        Layout.preferredHeight: 26
+                                        radius: np.innerRadius
+                                        color: np.isWinPinned ? np.recessedBg : (pinOpenMa.containsMouse ? "#12FFFFFF" : "transparent")
+                                        border.width: 1
+                                        border.color: np.isWinPinned ? np.accentColor : (pinOpenMa.containsMouse ? "#28FFFFFF" : "#16FFFFFF")
                                         Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                         Text {
                                             id: pinLbl
                                             anchors.centerIn: parent
-                                            text: np.pinnedOpen ? "PIN ON" : "PIN"
-                                            color: np.pinnedOpen ? np.accentColor : (pinOpenMa.containsMouse ? np.fgPrimary : np.fgMuted)
+                                            text: np.isWinPinned ? "PIN ON" : "PIN"
+                                            color: np.isWinPinned ? np.accentColor : (pinOpenMa.containsMouse ? np.fgPrimary : np.fgMuted)
                                             font.family: np.monoFont
                                             font.pixelSize: 10
                                             font.weight: Font.DemiBold
@@ -1668,10 +1803,7 @@ Item {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                np.pinnedOpen = !np.pinnedOpen;
-                                                np.showToast(np.pinnedOpen ? "Pinned open — clicks outside pass through" : "Unpinned", np.pinnedOpen);
-                                            }
+                                            onClicked: np.toggleWindowPin()
                                         }
                                     }
 
@@ -2416,8 +2548,9 @@ Item {
 
                                     Item { Layout.fillWidth: true }
 
-                                    // Subtle keybind cheat strip
+                                    // Subtle keybind cheat strip (hides gracefully on narrow tiles)
                                     Text {
+                                        visible: notesWin.width >= 680
                                         text: "^N new  ^F find  ^L task  ^E view  ^1-9 jump  ^⇧P pin"
                                         color: "#4CFFFFFF"
                                         font.family: np.monoFont
@@ -2425,6 +2558,129 @@ Item {
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    // ── NATIVE COMPOSITOR RESIZE HANDLES (FLOATING MODE) ──
+                    MouseArea {
+                        visible: np.isWinFloating
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.topMargin: 10
+                        anchors.bottomMargin: 10
+                        width: 5
+                        z: 30
+                        cursorShape: Qt.SizeHorCursor
+                        onPressed: notesWin.startSystemResize(Qt.LeftEdge)
+                    }
+
+                    MouseArea {
+                        visible: np.isWinFloating
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        anchors.topMargin: 10
+                        anchors.bottomMargin: 10
+                        width: 5
+                        z: 30
+                        cursorShape: Qt.SizeHorCursor
+                        onPressed: notesWin.startSystemResize(Qt.RightEdge)
+                    }
+
+                    MouseArea {
+                        visible: np.isWinFloating
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        height: 5
+                        z: 30
+                        cursorShape: Qt.SizeVerCursor
+                        onPressed: notesWin.startSystemResize(Qt.TopEdge)
+                    }
+
+                    MouseArea {
+                        visible: np.isWinFloating
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        height: 5
+                        z: 30
+                        cursorShape: Qt.SizeVerCursor
+                        onPressed: notesWin.startSystemResize(Qt.BottomEdge)
+                    }
+
+                    MouseArea {
+                        visible: np.isWinFloating
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        width: 10
+                        height: 10
+                        z: 31
+                        cursorShape: Qt.SizeFDiagCursor
+                        onPressed: notesWin.startSystemResize(Qt.TopEdge | Qt.LeftEdge)
+                    }
+
+                    MouseArea {
+                        visible: np.isWinFloating
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        width: 10
+                        height: 10
+                        z: 31
+                        cursorShape: Qt.SizeBDiagCursor
+                        onPressed: notesWin.startSystemResize(Qt.TopEdge | Qt.RightEdge)
+                    }
+
+                    MouseArea {
+                        visible: np.isWinFloating
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        width: 10
+                        height: 10
+                        z: 31
+                        cursorShape: Qt.SizeBDiagCursor
+                        onPressed: notesWin.startSystemResize(Qt.BottomEdge | Qt.LeftEdge)
+                    }
+
+                    // Bottom-right corner resize grip with subtle architectural notch
+                    Item {
+                        visible: np.isWinFloating
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        width: 14
+                        height: 14
+                        z: 32
+
+                        Rectangle {
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.rightMargin: 3
+                            anchors.bottomMargin: 3
+                            width: 7
+                            height: 1
+                            color: brResizeMa.containsMouse ? np.accentColor : "#36FFFFFF"
+                        }
+                        Rectangle {
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.rightMargin: 3
+                            anchors.bottomMargin: 3
+                            width: 1
+                            height: 7
+                            color: brResizeMa.containsMouse ? np.accentColor : "#36FFFFFF"
+                        }
+
+                        MouseArea {
+                            id: brResizeMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.SizeFDiagCursor
+                            onPressed: notesWin.startSystemResize(Qt.BottomEdge | Qt.RightEdge)
                         }
                     }
                 }
