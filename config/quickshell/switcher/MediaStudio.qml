@@ -366,11 +366,46 @@ Item {
         return true;
     }
 
-    // When we don't know the length or have no trustworthy position, a zero-offset Seek makes
-    // Firefox emit Seeked (true position) and re-send Metadata with mpris:length. Once per track.
+    // Read-only D-Bus probe when length or position is missing/suspicious.
+    // Never call Seek(0): Firefox maps offset <= 0 to seekbackward, which YouTube Music
+    // executes as a fixed -5 s jump.
     property string primedKey: ""
+    Process {
+        id: probeProc
+        property string targetKey: ""
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var p = ms.activePlayer;
+                if (!p || probeProc.targetKey === "" || ms.trackCacheKey(p) !== probeProc.targetKey) return;
+                var txt = this.text || "";
+                var lm = /'mpris:length'\s*:\s*<(?:int64|uint64)?\s*(\d+)>/.exec(txt);
+                if (lm) {
+                    var us = Number(lm[1]);
+                    if (!isNaN(us) && us >= 1000000) {
+                        var len = us / 1000000.0;
+                        if (ms.lengthCache[probeProc.targetKey] !== len) {
+                            var next = Object.assign({}, ms.lengthCache);
+                            var keys = Object.keys(next);
+                            if (keys.length > 24) delete next[keys[0]];
+                            next[probeProc.targetKey] = len;
+                            ms.lengthCache = next;
+                            ms.lengthCacheRev++;
+                        }
+                    }
+                }
+                var pm = /'Position'\s*:\s*<(?:int64|uint64)?\s*(\d+)>/.exec(txt);
+                if (pm) {
+                    var pus = Number(pm[1]);
+                    if (!isNaN(pus) && pus > 0)
+                        ms.setPositionAnchor(p, pus / 1000000.0);
+                }
+            }
+        }
+    }
+
     function primePlayer(p, lengthKnown) {
-        if (!p || !p.canSeek) return;
+        if (!p || seekedMon.busName === "") return;
         var key = ms.trackCacheKey(p);
         if (key === "" || key === ms.primedKey) return;
         var a = ms.posAnchor;
@@ -378,7 +413,13 @@ Item {
         var posSuspicious = !p.positionSupported || isNaN(p.position) || p.position < 1;
         if (lengthKnown && (haveAnchor || !posSuspicious)) return;
         ms.primedKey = key;
-        p.seek(0);
+        probeProc.running = false;
+        probeProc.targetKey = key;
+        probeProc.command = ["gdbus", "call", "--session",
+            "-d", seekedMon.busName, "-o", "/org/mpris/MediaPlayer2",
+            "-m", "org.freedesktop.DBus.Properties.GetAll",
+            "org.mpris.MediaPlayer2.Player"];
+        probeProc.running = true;
     }
 
     function cleanAudioLabel(node) {
@@ -1042,6 +1083,7 @@ Item {
             Connections {
                 target: ms
                 function onVizDensityChanged() { studioWin.initBins(); }
+                function onPosAnchorChanged() { studioWin.syncPos(false); }
             }
 
             Component.onCompleted: {
