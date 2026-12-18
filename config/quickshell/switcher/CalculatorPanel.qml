@@ -39,6 +39,8 @@ Item {
     property string basicAns: "0"
     property bool basicJustEvaluated: false
     property var basicHistory: []
+    property int basicHistIdx: -1
+    property var basicHistDraft: null
 
     // ── PROG MODE STATE (Exact 64-bit unsigned, zero BigInt dependency for Qt6 V4) ──
     property int progBase: 16     // 16 | 10 | 8 | 2
@@ -49,6 +51,8 @@ Item {
     property bool progFresh: true
     property string progExprLine: ""
     property var progHistory: []
+    property int progHistIdx: -1
+    property var progHistDraft: null
 
     // =====================================================================
     // EXACT 64-BIT UNSIGNED ARITHMETIC (Qt6 V4 SAFE)
@@ -212,6 +216,8 @@ Item {
     function progPushDigit(ch) {
         var up = ch.toUpperCase();
         if (!progDigitAllowed(up)) return;
+        calc.progHistIdx = -1;
+        calc.progHistDraft = null;
         var digit = parseInt(up, 16);
         var cur = calc.progFresh ? u64(0, 0) : u64Mask(calc.progVal, calc.progBits);
         var next = u64Add(u64Mul(cur, u64(0, calc.progBase)), u64(0, digit));
@@ -220,6 +226,8 @@ Item {
     }
 
     function progBackspace() {
+        calc.progHistIdx = -1;
+        calc.progHistDraft = null;
         if (calc.progFresh) return;
         var dm = u64DivMod(u64Mask(calc.progVal, calc.progBits), u64(0, calc.progBase));
         calc.progVal = dm.q;
@@ -232,9 +240,18 @@ Item {
         calc.progOp = "";
         calc.progExprLine = "";
         calc.progFresh = true;
+        calc.progHistIdx = -1;
+        calc.progHistDraft = null;
+    }
+
+    function progClearAll() {
+        calc.progClear();
+        calc.progHistory = [];
     }
 
     function progNot() {
+        calc.progHistIdx = -1;
+        calc.progHistDraft = null;
         var cur = u64Mask(calc.progVal, calc.progBits);
         var inv = u64Mask(u64(~cur.hi, ~cur.lo), calc.progBits);
         var prevTxt = u64ToRawString(cur, calc.progBase);
@@ -244,6 +261,8 @@ Item {
     }
 
     function progPushOp(op) {
+        calc.progHistIdx = -1;
+        calc.progHistDraft = null;
         var cur = u64Mask(calc.progVal, calc.progBits);
         if (calc.progAcc !== null && calc.progOp !== "" && !calc.progFresh) {
             cur = progApplyBinary(calc.progAcc, calc.progOp, cur);
@@ -265,7 +284,7 @@ Item {
         var resStr = u64ToRawString(out, calc.progBase);
 
         var nextH = [{ expr: exprStr, result: resStr, val: out, base: calc.progBase }];
-        for (var i = 0; i < calc.progHistory.length && nextH.length < 3; i++)
+        for (var i = 0; i < calc.progHistory.length && nextH.length < 50; i++)
             nextH.push(calc.progHistory[i]);
         calc.progHistory = nextH;
 
@@ -274,6 +293,8 @@ Item {
         calc.progAcc = null;
         calc.progOp = "";
         calc.progFresh = true;
+        calc.progHistIdx = -1;
+        calc.progHistDraft = null;
     }
 
     function setProgBits(bits) {
@@ -405,6 +426,8 @@ Item {
     }
 
     function basicAppend(tok) {
+        calc.basicHistIdx = -1;
+        calc.basicHistDraft = null;
         var isOp = ("+-*/%^".indexOf(tok) !== -1);
         if (calc.basicJustEvaluated) {
             if (isOp) {
@@ -435,6 +458,8 @@ Item {
     }
 
     function basicToggleSign() {
+        calc.basicHistIdx = -1;
+        calc.basicHistDraft = null;
         var target = calc.basicExpr !== "" ? calc.basicExpr : calc.basicAns;
         if (target === "" || target === "0") return;
         var r = calc.evalBasicExpr(target);
@@ -449,6 +474,8 @@ Item {
     }
 
     function basicBackspace() {
+        calc.basicHistIdx = -1;
+        calc.basicHistDraft = null;
         if (calc.basicJustEvaluated) {
             calc.basicExpr = "";
             calc.basicJustEvaluated = false;
@@ -462,24 +489,138 @@ Item {
         calc.basicExpr = "";
         calc.basicAns = "0";
         calc.basicJustEvaluated = false;
+        calc.basicHistIdx = -1;
+        calc.basicHistDraft = null;
+    }
+
+    function basicClearAll() {
+        calc.basicClear();
+        calc.basicHistory = [];
     }
 
     function basicCommit() {
         if (calc.basicExpr.trim() === "") return;
         var res = calc.evalBasicExpr(calc.basicExpr);
         if (res === "") return;
+        if (calc.basicJustEvaluated && calc.basicExpr === res) return;
         var pretty = calc.basicExpr.replace(/\*/g, "×").replace(/\//g, "÷").replace(/-/g, "−");
-        var nextH = [{ expr: pretty, result: res }];
-        for (var i = 0; i < calc.basicHistory.length && nextH.length < 3; i++)
+        var nextH = [{ expr: pretty, rawExpr: calc.basicExpr, result: res }];
+        for (var i = 0; i < calc.basicHistory.length && nextH.length < 50; i++)
             nextH.push(calc.basicHistory[i]);
         calc.basicHistory = nextH;
         calc.basicAns = res;
         calc.basicExpr = res;
         calc.basicJustEvaluated = true;
+        calc.basicHistIdx = -1;
+        calc.basicHistDraft = null;
     }
 
     function prettyBasicExpr(e) {
         return String(e || "").replace(/\*/g, " × ").replace(/\//g, " ÷ ").replace(/\+/g, " + ").replace(/\^/g, "^").replace(/%/g, " % ");
+    }
+
+    // delta: +1 = older, -1 = newer; resultOnly: load result instead of expression (Basic mode)
+    function historyStep(delta, resultOnly) {
+        if (calc.mode === "prog") {
+            var ph = calc.progHistory;
+            if (!ph || ph.length === 0) return;
+            if (delta > 0) {
+                if (calc.progHistIdx === -1) {
+                    calc.progHistDraft = {
+                        val: u64(calc.progVal.hi, calc.progVal.lo),
+                        acc: calc.progAcc ? u64(calc.progAcc.hi, calc.progAcc.lo) : null,
+                        op: calc.progOp,
+                        exprLine: calc.progExprLine,
+                        fresh: calc.progFresh
+                    };
+                    calc.progHistIdx = 0;
+                } else if (calc.progHistIdx < ph.length - 1) {
+                    calc.progHistIdx += 1;
+                } else {
+                    return;
+                }
+                var pe = ph[calc.progHistIdx];
+                if (pe && pe.val) {
+                    calc.progVal = calc.u64Mask(pe.val, calc.progBits);
+                    calc.progAcc = null;
+                    calc.progOp = "";
+                    calc.progExprLine = pe.expr + " =";
+                    calc.progFresh = false;
+                }
+            } else if (delta < 0) {
+                if (calc.progHistIdx === -1) return;
+                if (calc.progHistIdx > 0) {
+                    calc.progHistIdx -= 1;
+                    var pNext = ph[calc.progHistIdx];
+                    if (pNext && pNext.val) {
+                        calc.progVal = calc.u64Mask(pNext.val, calc.progBits);
+                        calc.progAcc = null;
+                        calc.progOp = "";
+                        calc.progExprLine = pNext.expr + " =";
+                        calc.progFresh = false;
+                    }
+                } else {
+                    calc.progHistIdx = -1;
+                    if (calc.progHistDraft !== null) {
+                        calc.progVal = calc.u64Mask(calc.progHistDraft.val, calc.progBits);
+                        calc.progAcc = calc.progHistDraft.acc;
+                        calc.progOp = calc.progHistDraft.op;
+                        calc.progExprLine = calc.progHistDraft.exprLine;
+                        calc.progFresh = calc.progHistDraft.fresh;
+                        calc.progHistDraft = null;
+                    }
+                }
+            }
+            return;
+        }
+
+        var bh = calc.basicHistory;
+        if (!bh || bh.length === 0) return;
+        if (delta > 0) {
+            if (calc.basicHistIdx === -1) {
+                calc.basicHistDraft = { expr: calc.basicExpr, justEvaluated: calc.basicJustEvaluated };
+                calc.basicHistIdx = 0;
+            } else if (calc.basicHistIdx < bh.length - 1) {
+                calc.basicHistIdx += 1;
+            } else {
+                return;
+            }
+            var be = bh[calc.basicHistIdx];
+            calc.basicExpr = resultOnly ? be.result : (be.rawExpr !== undefined ? be.rawExpr : be.result);
+            calc.basicJustEvaluated = false;
+        } else if (delta < 0) {
+            if (calc.basicHistIdx === -1) return;
+            if (calc.basicHistIdx > 0) {
+                calc.basicHistIdx -= 1;
+                var bNext = bh[calc.basicHistIdx];
+                calc.basicExpr = resultOnly ? bNext.result : (bNext.rawExpr !== undefined ? bNext.rawExpr : bNext.result);
+                calc.basicJustEvaluated = false;
+            } else {
+                calc.basicHistIdx = -1;
+                if (calc.basicHistDraft !== null) {
+                    calc.basicExpr = calc.basicHistDraft.expr;
+                    calc.basicJustEvaluated = calc.basicHistDraft.justEvaluated;
+                    calc.basicHistDraft = null;
+                } else {
+                    calc.basicExpr = "";
+                    calc.basicJustEvaluated = false;
+                }
+            }
+        }
+    }
+
+    function visibleHistory(arr, sel) {
+        if (!arr || arr.length === 0) return [];
+        var start = 0;
+        if (arr.length > 3 && sel >= 0) {
+            start = Math.max(0, Math.min(sel - 1, arr.length - 3));
+        }
+        var end = Math.min(arr.length - 1, start + 2);
+        var out = [];
+        for (var i = end; i >= start; i--) {
+            out.push({ histIdx: i, item: arr[i] });
+        }
+        return out;
     }
 
     // =====================================================================
@@ -708,23 +849,67 @@ Item {
                     else calc.basicCommit();
                 }
                 Keys.onPressed: function(ev) {
+                    var ctrl = !!(ev.modifiers & Qt.ControlModifier);
+                    var shift = !!(ev.modifiers & Qt.ShiftModifier);
+                    var alt = !!(ev.modifiers & Qt.AltModifier);
+
                     if (ev.key === Qt.Key_Backspace) {
-                        if (calc.mode === "prog") calc.progBackspace();
-                        else calc.basicBackspace();
-                        ev.accepted = true;
-                        return;
-                    }
-                    if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_C) {
-                        calc.copyActiveResult();
+                        if (ctrl && shift) {
+                            if (calc.mode === "prog") calc.progClearAll();
+                            else calc.basicClearAll();
+                        } else if (ctrl) {
+                            if (calc.mode === "prog") calc.progClear();
+                            else calc.basicClear();
+                        } else {
+                            if (calc.mode === "prog") calc.progBackspace();
+                            else calc.basicBackspace();
+                        }
                         ev.accepted = true;
                         return;
                     }
                     if (ev.key === Qt.Key_Delete) {
-                        if (calc.mode === "prog") calc.progClear();
-                        else calc.basicClear();
+                        if (shift || ctrl) {
+                            if (calc.mode === "prog") calc.progClearAll();
+                            else calc.basicClearAll();
+                        } else {
+                            if (calc.mode === "prog") calc.progClear();
+                            else calc.basicClear();
+                        }
                         ev.accepted = true;
                         return;
                     }
+                    if (ev.key === Qt.Key_Up) {
+                        calc.historyStep(1, shift);
+                        ev.accepted = true;
+                        return;
+                    }
+                    if (ev.key === Qt.Key_Down) {
+                        calc.historyStep(-1, shift);
+                        ev.accepted = true;
+                        return;
+                    }
+                    if (ctrl) {
+                        if (ev.key === Qt.Key_C) {
+                            calc.copyActiveResult();
+                            ev.accepted = true;
+                        } else if (ev.key === Qt.Key_U) {
+                            if (calc.mode === "prog") calc.progClear();
+                            else calc.basicClear();
+                            ev.accepted = true;
+                        } else if (ev.key === Qt.Key_L) {
+                            if (calc.mode === "prog") calc.progClearAll();
+                            else calc.basicClearAll();
+                            ev.accepted = true;
+                        } else if (ev.key === Qt.Key_P) {
+                            calc.historyStep(1, shift);
+                            ev.accepted = true;
+                        } else if (ev.key === Qt.Key_N) {
+                            calc.historyStep(-1, shift);
+                            ev.accepted = true;
+                        }
+                        return;
+                    }
+                    if (alt) return;
 
                     var txt = ev.text || "";
                     if (calc.mode === "basic") {
@@ -734,7 +919,7 @@ Item {
                         } else if (txt === "=") {
                             calc.basicCommit();
                             ev.accepted = true;
-                        } else if (ev.key === Qt.Key_C && !(ev.modifiers & Qt.ControlModifier)) {
+                        } else if (ev.key === Qt.Key_C) {
                             calc.basicClear();
                             ev.accepted = true;
                         }
@@ -974,44 +1159,94 @@ Item {
                                 anchors.margins: 10
                                 spacing: 4
 
-                                // Compact recent history (up to 3 rows)
+                                // Compact recent history (3-row sliding window over up to 50 entries; oldest on top, newest at bottom)
                                 Repeater {
-                                    model: calc.mode === "prog" ? calc.progHistory : calc.basicHistory
-                                    delegate: RowLayout {
+                                    model: calc.mode === "prog"
+                                        ? calc.visibleHistory(calc.progHistory, calc.progHistIdx)
+                                        : calc.visibleHistory(calc.basicHistory, calc.basicHistIdx)
+                                    delegate: Rectangle {
                                         required property var modelData
+                                        readonly property bool isSel: modelData.histIdx === (calc.mode === "prog" ? calc.progHistIdx : calc.basicHistIdx)
                                         Layout.fillWidth: true
-                                        spacing: 8
+                                        implicitHeight: histRow.implicitHeight + 2
+                                        radius: 2
+                                        color: isSel ? "#12FFFFFF" : "transparent"
 
-                                        Text {
-                                            Layout.fillWidth: true
-                                            horizontalAlignment: Text.AlignRight
-                                            text: modelData.expr + " ="
-                                            color: "#48FFFFFF"
-                                            font.family: calc.monoFont
-                                            font.pixelSize: 10
-                                            elide: Text.ElideLeft
+                                        Rectangle {
+                                            visible: isSel
+                                            anchors.left: parent.left
+                                            anchors.top: parent.top
+                                            anchors.bottom: parent.bottom
+                                            width: 2
+                                            color: calc.accentColor
                                         }
 
-                                        Text {
-                                            text: modelData.result
-                                            color: histMa.containsMouse ? calc.accentColor : calc.fgMuted
-                                            font.family: calc.monoFont
-                                            font.pixelSize: 10
-                                            font.bold: true
+                                        RowLayout {
+                                            id: histRow
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            anchors.leftMargin: isSel ? 6 : 0
+                                            spacing: 8
 
-                                            MouseArea {
-                                                id: histMa
-                                                anchors.fill: parent
-                                                anchors.margins: -3
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    if (calc.mode === "prog" && modelData.val) {
-                                                        calc.progVal = calc.u64Mask(modelData.val, calc.progBits);
-                                                        calc.progFresh = false;
-                                                    } else if (calc.mode === "basic") {
-                                                        calc.basicExpr = modelData.result;
-                                                        calc.basicJustEvaluated = false;
+                                            Text {
+                                                Layout.fillWidth: true
+                                                horizontalAlignment: Text.AlignRight
+                                                text: modelData.item.expr + " ="
+                                                color: isSel ? calc.fgPrimary : (exprHistMa.containsMouse ? calc.fgMuted : "#48FFFFFF")
+                                                font.family: calc.monoFont
+                                                font.pixelSize: 10
+                                                elide: Text.ElideLeft
+
+                                                MouseArea {
+                                                    id: exprHistMa
+                                                    anchors.fill: parent
+                                                    anchors.margins: -2
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (calc.mode === "prog" && modelData.item.val) {
+                                                            calc.progVal = calc.u64Mask(modelData.item.val, calc.progBits);
+                                                            calc.progAcc = null;
+                                                            calc.progOp = "";
+                                                            calc.progExprLine = modelData.item.expr + " =";
+                                                            calc.progFresh = false;
+                                                            calc.progHistIdx = modelData.histIdx;
+                                                        } else if (calc.mode === "basic") {
+                                                            calc.basicExpr = modelData.item.rawExpr !== undefined ? modelData.item.rawExpr : modelData.item.result;
+                                                            calc.basicJustEvaluated = false;
+                                                            calc.basicHistIdx = modelData.histIdx;
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            Text {
+                                                text: modelData.item.result
+                                                color: (isSel || histMa.containsMouse) ? calc.accentColor : calc.fgMuted
+                                                font.family: calc.monoFont
+                                                font.pixelSize: 10
+                                                font.bold: true
+
+                                                MouseArea {
+                                                    id: histMa
+                                                    anchors.fill: parent
+                                                    anchors.margins: -3
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (calc.mode === "prog" && modelData.item.val) {
+                                                            calc.progVal = calc.u64Mask(modelData.item.val, calc.progBits);
+                                                            calc.progAcc = null;
+                                                            calc.progOp = "";
+                                                            calc.progExprLine = modelData.item.expr + " =";
+                                                            calc.progFresh = false;
+                                                            calc.progHistIdx = modelData.histIdx;
+                                                        } else if (calc.mode === "basic") {
+                                                            calc.basicExpr = modelData.item.result;
+                                                            calc.basicJustEvaluated = false;
+                                                            calc.basicHistIdx = modelData.histIdx;
+                                                        }
                                                     }
                                                 }
                                             }
