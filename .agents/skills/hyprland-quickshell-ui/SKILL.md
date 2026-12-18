@@ -30,6 +30,7 @@ description: >-
 - **Zero duplicate clocks**: Never render a clock in the date/calendar hover popout (`SUPER + C` already opens the ambient clock).
 - **Zero extra volume bars or headroom >100%**: Do not build 20-bar stepped ladders or leave empty space past `100%`.
 - **Zero separate workspace number strips**: Bars use the live open app-icon taskbar (`Hyprland.toplevels.values`: left-click focus, middle-click close, right-click fullscreen)—not `1 2 3 4 5` or `I II III IV V` workspace pills.
+- **Zero status dots & toast countdown bars**: Never put decorative circular status dots (`4–6px` circles) on media/status bar items—use crisp glyphs (`♪` / `󰏤`) or typography instead. Never render shrinking countdown progress bars on notification toasts.
 
 ## 2. Locked Theme & Panel Architecture
 
