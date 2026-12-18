@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hyprland Desktop Theme Switcher
 # Synchronizes: Hyprland, Quickshell Bar/Launcher/NotifyCenter,
-# Wlogout, Hyprlock, Kitty, Fastfetch, and theme wallpapers.
+# Wlogout, Hyprlock, Kitty, Fastfetch, btop, yazi, cava, and theme wallpapers.
 #
 # Usage:
 #   theme-switch.sh                         # Open Quickshell visual theme card deck
@@ -152,6 +152,9 @@ apply_theme() {
     fi
     link_if_exists "$tdir/kitty-theme.conf"    "$HOME/.config/kitty/theme.conf"
     link_if_exists "$tdir/fastfetch.jsonc"     "$HOME/.config/fastfetch/config.jsonc"
+    if [[ -x "$HOME/.config/personal_scripts/theme-sync-apps.py" ]]; then
+        "$HOME/.config/personal_scripts/theme-sync-apps.py" "$id" || true
+    fi
 
     printf '%s\n' "$id" > "$CURRENT_FILE"
 
@@ -182,6 +185,11 @@ apply_theme() {
             [[ -S "$sock" ]] || continue
             kitten @ --to "unix:$sock" set-colors --all --configured "$tdir/kitty-theme.conf" >/dev/null 2>&1 || true
         done
+    fi
+
+    # 6. Safely reload live standalone btop/cava instances (excludes MediaStudio's background cava)
+    if [[ -x "$HOME/.config/personal_scripts/theme-sync-apps.py" ]]; then
+        "$HOME/.config/personal_scripts/theme-sync-apps.py" --reload-only >/dev/null 2>&1 || true
     fi
 }
 
