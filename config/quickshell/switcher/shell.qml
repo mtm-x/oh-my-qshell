@@ -1184,13 +1184,6 @@ ShellRoot {
         function close(): void {
             mediaStudio.close();
         }
-
-        function mode(m: string): void {
-            if (m === "bars" || m === "wave" || m === "radial")
-                mediaStudio.setMode(m);
-            else
-                mediaStudio.cycleMode();
-        }
     }
 
     // Dedicated Animated Music Visualizer Studio (SUPER + SHIFT + M — LazyLoaded = 0 KB idle RAM)
