@@ -64,7 +64,7 @@ Item {
 
             var cleanup = "pkill -x slurp 2>/dev/null; pkill -x hyprpicker 2>/dev/null; ";
             var sinkCmd = cap.annotate
-                ? "satty --filename - --initial-tool pointer --copy-command wl-copy"
+                ? "satty --filename - --initial-tool pointer --copy-command 'wl-copy --type image/png'"
                 : "wl-copy --type image/png && notify-send -a Capture 'Screenshot Copied' 'Saved to clipboard'";
 
             var shellCmd = "";
