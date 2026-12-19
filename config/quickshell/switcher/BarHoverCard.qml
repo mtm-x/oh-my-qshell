@@ -25,6 +25,8 @@ Item {
     signal toggleTask(string taskId)
     signal focusTask(string taskId, int focusMins)
 
+    Component.onCompleted: hc.refreshAgenda()
+
     // Hover state machine (0 KB idle RAM)
     property bool mounted: false
     property bool closing: false
@@ -82,7 +84,9 @@ Item {
     readonly property bool showAgendaPane: mode === "clock" && (agendaUserToggle ? agendaForceOpen : agendaHasAnyData)
     readonly property int calLeftWidth: 260
     readonly property int calRightWidth: 255
-    readonly property int cardWidth: mode === "clock" ? (showAgendaPane ? 576 : 292) : 316
+    readonly property int maxClockWidth: 576
+    readonly property int surfaceCardWidth: mode === "clock" ? maxClockWidth : 316
+    readonly property int cardWidth: mode === "clock" ? (showAgendaPane ? maxClockWidth : 292) : 316
 
     // Fixed Wayland surface ceiling so audio <-> wifi <-> battery NEVER reallocates the surface
     readonly property int maxClusterHeight: 376
@@ -259,13 +263,13 @@ Item {
         hc.openWifiWithSsid(net.name || "");
     }
 
-    // Rock-solid Wayland coordinates (right cluster stays pinned so gliding has 0 window jitter)
+    // Rock-solid Wayland coordinates (pinned to fixed surfaceCardWidth so Wayland NEVER reallocates buffers!)
     readonly property int clampedLeft: {
         var sw = (hc.targetScreen && hc.targetScreen.width > 0) ? hc.targetScreen.width : 1920;
         if (hc.sideMode) {
-            return Math.max(4, Math.min(sw - hc.cardWidth - hc.bridgeLeft - 10, hc.anchorX));
+            return Math.max(4, Math.min(sw - hc.surfaceCardWidth - hc.bridgeLeft - 10, hc.anchorX));
         }
-        var totalW = hc.cardWidth + hc.padX * 2;
+        var totalW = hc.surfaceCardWidth + hc.padX * 2;
         if (hc.isCluster) {
             return Math.max(8, sw - totalW - 8);
         }
@@ -309,6 +313,13 @@ Item {
             }
             return;
         }
+        if (kind === "clock") {
+            hc.monthOffset = 0;
+            hc.now = new Date();
+            hc.selectedDate = hc.isoDate(hc.now);
+            hc.agendaTab = "day";
+            hc.refreshAgenda();
+        }
         openTimer.restart();
     }
 
@@ -349,7 +360,7 @@ Item {
                 hc.closing = false;
                 hc.mounted = true;
                 hc.hoveredOpened();
-                hc.refreshTelemetry(hc.mode);
+                if (hc.mode !== "clock") hc.refreshTelemetry(hc.mode);
             }
         }
     }
@@ -374,6 +385,7 @@ Item {
             if (hc.closing) {
                 hc.mounted = false;
                 hc.closing = false;
+                hc.agendaUserToggle = false;
             }
         }
     }
@@ -763,8 +775,8 @@ Item {
                 left: hc.clampedLeft
             }
 
-            // Fixed transparent canvas for right cluster -> zero Wayland buffer reallocation while card.height morphs!
-            implicitWidth: hc.cardWidth + (hc.sideMode ? (hc.bridgeLeft + 8) : (hc.padX * 2))
+            // Fixed transparent canvas -> zero Wayland buffer reallocation while card.width / card.height morphs!
+            implicitWidth: hc.surfaceCardWidth + (hc.sideMode ? (hc.bridgeLeft + 8) : (hc.padX * 2))
             implicitHeight: hc.maxClusterHeight + (hc.sideMode ? 12 : (hc.bridgeTop + 12))
 
             // Input mask tracks exact animated card + hover bridge so clicks outside the card pass straight through
@@ -799,7 +811,7 @@ Item {
 
                 // Dynamic height morphing inside fixed PanelWindow
                 readonly property int activeContentHeight: {
-                    if (hc.mode === "clock") return Math.ceil(calCol.implicitHeight) + 32;
+                    if (hc.mode === "clock") return Math.ceil(calLeftCol.implicitHeight) + 32;
                     if (hc.mode === "audio") return Math.ceil(audioCol.implicitHeight) + 32;
                     if (hc.mode === "wifi") return Math.ceil(wifiCol.implicitHeight) + 32;
                     return Math.ceil(batCol.implicitHeight) + 32;
@@ -808,7 +820,15 @@ Item {
                 ClippingRectangle {
                     id: card
                     property bool entered: false
-                    x: hc.sideMode ? (hc.closing ? (hc.bridgeLeft - 10) : (entered ? hc.bridgeLeft : (hc.bridgeLeft - 14))) : hc.padX
+                    x: {
+                        if (hc.sideMode)
+                            return hc.closing ? (hc.bridgeLeft - 10) : (entered ? hc.bridgeLeft : (hc.bridgeLeft - 14));
+                        if (hc.mode === "clock") {
+                            var desiredX = (hc.anchorX - hc.clampedLeft) - Math.round(hc.cardWidth / 2);
+                            return Math.max(hc.padX, Math.min(popWin.implicitWidth - hc.padX - hc.cardWidth, desiredX));
+                        }
+                        return hc.padX;
+                    }
                     y: {
                         if (hc.sideMode) {
                             if (hc.isCluster) return Math.max(4, popWin.implicitHeight - card.height - 8);
@@ -829,10 +849,11 @@ Item {
 
                     Component.onCompleted: entered = true
 
+                    Behavior on width { enabled: card.entered && !hc.closing; NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
                     Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
                     Behavior on opacity { NumberAnimation { duration: hc.closing ? 130 : 185; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
-                    Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                    Behavior on x { enabled: hc.sideMode || (card.entered && !hc.closing); NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
                     Behavior on y { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
 
                 // Subtle top edge glass catchlight
@@ -872,9 +893,9 @@ Item {
                     RowLayout {
                         id: calCol
                         anchors.left: parent.left
-                        anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.margins: 16
+                        anchors.leftMargin: 16
+                        anchors.topMargin: 16
                         spacing: 14
 
                         // ── LEFT PANE: MONTH SHEET (260px) ──
@@ -1160,22 +1181,25 @@ Item {
 
                         // ── VERTICAL HAIRLINE DIVIDER ──
                         Rectangle {
-                            visible: hc.showAgendaPane
                             Layout.preferredWidth: 1
                             Layout.preferredHeight: calLeftCol.implicitHeight
                             color: hc.hairline
+                            opacity: hc.showAgendaPane ? 1.0 : 0.0
+                            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         }
 
                         // ── RIGHT PANE: SELECTED DAY / 7-DAY AGENDA (255px) ──
                         ColumnLayout {
                             id: agendaPane
-                            visible: hc.showAgendaPane
                             Layout.preferredWidth: hc.calRightWidth
                             Layout.preferredHeight: calLeftCol.implicitHeight
                             Layout.maximumHeight: calLeftCol.implicitHeight
                             Layout.fillHeight: false
                             Layout.alignment: Qt.AlignTop
                             spacing: 8
+                            opacity: hc.showAgendaPane ? 1.0 : 0.0
+                            enabled: hc.showAgendaPane
+                            Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
 
                             // Minimal underline tab bar: Selected Day | 7 Days
                             Item {
