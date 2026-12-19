@@ -15,6 +15,9 @@ Item {
     property int panelRadius: 14
 
     signal requestDnd(bool enable)
+    signal tasksChanged()
+
+    Component.onCompleted: loadTasks()
 
     property bool open: false
 
@@ -310,27 +313,164 @@ Item {
         saveTasks();
     }
 
+    function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+    function dateToIso(d) {
+        return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+    }
+
+    function parseTaskInput(rawText) {
+        var now = new Date();
+        var due = "";
+        var time = "";
+        var tokens = (rawText || "").trim().split(/\s+/);
+        var kept = [];
+        var wdays = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+
+        for (var i = 0; i < tokens.length; i++) {
+            var tok = tokens[i];
+            if (!tok || tok.charAt(0) !== "@" || tok.length < 2) {
+                kept.push(tok);
+                continue;
+            }
+            var low = tok.slice(1).toLowerCase();
+            if (low === "today" || low === "tod") {
+                due = dateToIso(now);
+                continue;
+            }
+            if (low === "tmrw" || low === "tomorrow" || low === "tom") {
+                var tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+                due = dateToIso(tm);
+                continue;
+            }
+            if (wdays.hasOwnProperty(low)) {
+                var targetDow = wdays[low];
+                var diff = (targetDow - now.getDay() + 7) % 7;
+                if (diff === 0) diff = 7;
+                var wd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+                due = dateToIso(wd);
+                continue;
+            }
+            var isoM = low.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (isoM) {
+                var y = parseInt(isoM[1], 10);
+                var mo = parseInt(isoM[2], 10);
+                var da = parseInt(isoM[3], 10);
+                if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+                    due = y + "-" + pad2(mo) + "-" + pad2(da);
+                    continue;
+                }
+            }
+            var mdM = low.match(/^(\d{1,2})-(\d{1,2})$/);
+            if (mdM) {
+                var m2 = parseInt(mdM[1], 10);
+                var d2 = parseInt(mdM[2], 10);
+                if (m2 >= 1 && m2 <= 12 && d2 >= 1 && d2 <= 31) {
+                    var cand = new Date(now.getFullYear(), m2 - 1, d2);
+                    if ((now - cand) > 30 * 86400000) cand = new Date(now.getFullYear() + 1, m2 - 1, d2);
+                    due = dateToIso(cand);
+                    continue;
+                }
+            }
+            var t24 = low.match(/^(\d{1,2}):(\d{2})$/);
+            if (t24) {
+                var hh = parseInt(t24[1], 10);
+                var mm = parseInt(t24[2], 10);
+                if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+                    time = pad2(hh) + ":" + pad2(mm);
+                    continue;
+                }
+            }
+            var t12 = low.match(/^(\d{1,2})(?::(\d{2}))?(am|pm)$/);
+            if (t12) {
+                var h12 = parseInt(t12[1], 10);
+                var m12 = t12[2] ? parseInt(t12[2], 10) : 0;
+                if (h12 >= 1 && h12 <= 12 && m12 >= 0 && m12 <= 59) {
+                    if (t12[3] === "pm" && h12 !== 12) h12 += 12;
+                    if (t12[3] === "am" && h12 === 12) h12 = 0;
+                    time = pad2(h12) + ":" + pad2(m12);
+                    continue;
+                }
+            }
+            kept.push(tok);
+        }
+
+        if (time !== "" && due === "") due = dateToIso(now);
+        return { text: kept.join(" ").trim(), due: due, time: time };
+    }
+
+    function formatTaskForEdit(item) {
+        if (!item) return "";
+        var s = item.text || "";
+        if (item.due) s += " @" + item.due;
+        if (item.time) s += " @" + item.time;
+        return s;
+    }
+
+    function formatDueLabel(due, time) {
+        if (!due) return "";
+        var now = new Date();
+        var todayIso = dateToIso(now);
+        var tmrwIso = dateToIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+        var dLabel = "";
+        if (due === todayIso) dLabel = time ? time : "Today";
+        else if (due === tmrwIso) dLabel = time ? ("Tmrw " + time) : "Tmrw";
+        else {
+            var p = due.split("-");
+            var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+            var mIdx = p.length === 3 ? (parseInt(p[1], 10) - 1) : -1;
+            var dayNum = p.length === 3 ? parseInt(p[2], 10) : 0;
+            dLabel = (mIdx >= 0 && mIdx < 12) ? (months[mIdx] + " " + dayNum) : due;
+            if (time) dLabel += " " + time;
+        }
+        return dLabel;
+    }
+
+    function isDueOverdue(due, done) {
+        if (!due || done) return false;
+        return due < dateToIso(new Date());
+    }
+
+    function isDueToday(due) {
+        if (!due) return false;
+        return due === dateToIso(new Date());
+    }
+
     function addTask(rawText) {
-        var t = (rawText || "").trim();
-        if (!t) return;
+        var parsed = parseTaskInput(rawText);
+        if (!parsed.text) return;
         var isUrg = fp.newTaskUrgent;
         fp.newTaskUrgent = false;
         updateActiveListTasks(function(arr) {
             var next = arr.slice();
-            next.unshift({ id: String(Date.now()) + "_" + Math.floor(Math.random() * 1000), text: t, done: false, urgent: isUrg });
+            next.unshift({
+                id: String(Date.now()) + "_" + Math.floor(Math.random() * 1000),
+                text: parsed.text,
+                done: false,
+                urgent: isUrg,
+                due: parsed.due,
+                time: parsed.time
+            });
             return sortTasks(next);
         });
     }
 
     function editTask(id, rawText) {
-        var t = (rawText || "").trim();
+        var parsed = parseTaskInput(rawText);
         fp.editingTaskId = "";
-        if (!t) return;
+        if (!parsed.text) return;
         updateActiveListTasks(function(arr) {
             var next = [];
             for (var i = 0; i < arr.length; i++) {
                 var item = arr[i];
-                next.push(item.id === id ? { id: item.id, text: t, done: item.done, urgent: item.urgent } : item);
+                next.push(item.id === id ? {
+                    id: item.id,
+                    text: parsed.text,
+                    done: item.done,
+                    urgent: item.urgent,
+                    due: parsed.due,
+                    time: parsed.time
+                } : item);
             }
             return next;
         });
@@ -342,7 +482,14 @@ Item {
             for (var i = 0; i < arr.length; i++) {
                 var item = arr[i];
                 if (item.id === id) {
-                    next.push({ id: item.id, text: item.text, done: !item.done, urgent: item.urgent });
+                    next.push({
+                        id: item.id,
+                        text: item.text,
+                        done: !item.done,
+                        urgent: item.urgent,
+                        due: item.due || "",
+                        time: item.time || ""
+                    });
                     if (!item.done && fp.pinnedTaskId === id) fp.pinnedTaskId = "";
                 } else {
                     next.push(item);
@@ -352,12 +499,70 @@ Item {
         });
     }
 
+    function toggleTaskById(id) {
+        if (!id) return;
+        var changed = false;
+        var updatedLists = [];
+        for (var i = 0; i < fp.taskLists.length; i++) {
+            var lst = fp.taskLists[i];
+            var arr = lst.tasks || [];
+            var next = [];
+            var listHit = false;
+            for (var j = 0; j < arr.length; j++) {
+                var item = arr[j];
+                if (item.id === id) {
+                    listHit = true;
+                    changed = true;
+                    next.push({
+                        id: item.id,
+                        text: item.text,
+                        done: !item.done,
+                        urgent: item.urgent,
+                        due: item.due || "",
+                        time: item.time || ""
+                    });
+                    if (!item.done && fp.pinnedTaskId === id) fp.pinnedTaskId = "";
+                } else {
+                    next.push(item);
+                }
+            }
+            updatedLists.push(listHit ? { id: lst.id, title: lst.title, tasks: sortTasks(next) } : lst);
+        }
+        if (changed) {
+            fp.taskLists = updatedLists;
+            saveTasks();
+        }
+    }
+
+    function startFocusForTask(taskId, minutesOverride) {
+        if (taskId) fp.pinnedTaskId = taskId;
+        var mins = (minutesOverride && minutesOverride >= 5 && minutesOverride <= 90) ? minutesOverride : fp.focusMins;
+        fp.running = false;
+        fp.phase = "focus";
+        fp.focusMins = mins;
+        fp.totalSeconds = mins * 60;
+        fp.remainingSeconds = fp.totalSeconds;
+        fp.running = true;
+        if (fp.autoDnd) fp.requestDnd(true);
+        if (!fp.open) {
+            if (!fp.tasksLoaded) loadTasks();
+            fp.open = true;
+        }
+    }
+
     function toggleTaskUrgent(id) {
         updateActiveListTasks(function(arr) {
             var next = [];
             for (var i = 0; i < arr.length; i++) {
                 var item = arr[i];
-                next.push(item.id === id ? { id: item.id, text: item.text, done: item.done, urgent: !item.urgent } : item);
+                next.push(item.id === id ? {
+                    id: item.id,
+                    text: item.text,
+                    done: item.done,
+                    urgent: !item.urgent,
+                    due: item.due || "",
+                    time: item.time || ""
+                } : item);
             }
             return sortTasks(next);
         });
@@ -439,7 +644,11 @@ Item {
         }
     }
 
-    Process { id: saveTasksProc; running: false }
+    Process {
+        id: saveTasksProc
+        running: false
+        onExited: fp.tasksChanged()
+    }
     Process { id: notifyProc; running: false }
 
     // =====================================================================
@@ -476,14 +685,41 @@ Item {
                     focusStage.forceActiveFocus();
                 }
 
+                // Restore keyboard focus to focusStage after Repeater rebuilds/hides inline editors
+                Connections {
+                    target: fp
+                    function onEditingTaskIdChanged() {
+                        if (fp.editingTaskId === "")
+                            Qt.callLater(function() { if (fp.open) focusStage.forceActiveFocus(); });
+                    }
+                }
+
+                // Window-scoped Escape so Esc ALWAYS works even after a focused Repeater delegate is destroyed
+                Shortcut {
+                    sequence: "Escape"
+                    context: Qt.WindowShortcut
+                    onActivated: {
+                        if (fp.editingTaskId !== "") {
+                            fp.editingTaskId = "";
+                        } else if (fp.creatingList || fp.renamingListId !== "") {
+                            fp.creatingList = false;
+                            fp.renamingListId = "";
+                            Qt.callLater(function() { if (fp.open) focusStage.forceActiveFocus(); });
+                        } else if (taskInput.activeFocus && taskInput.text !== "") {
+                            taskInput.text = "";
+                        } else {
+                            fp.close();
+                        }
+                    }
+                }
+
                 Keys.onEscapePressed: {
                     if (fp.editingTaskId !== "") {
                         fp.editingTaskId = "";
-                        focusStage.forceActiveFocus();
                     } else if (fp.creatingList || fp.renamingListId !== "") {
                         fp.creatingList = false;
                         fp.renamingListId = "";
-                        focusStage.forceActiveFocus();
+                        Qt.callLater(function() { if (fp.open) focusStage.forceActiveFocus(); });
                     } else {
                         fp.close();
                     }
@@ -910,7 +1146,7 @@ Item {
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 visible: taskInput.text === ""
-                                                text: "Add task…"
+                                                text: "Add task… (@today @14:30)"
                                                 color: "#5a5a64"
                                                 font.family: fp.uiFont
                                                 font.pixelSize: 13
@@ -1341,13 +1577,18 @@ Item {
                                 font.pixelSize: 13
                                 clip: true
                                 selectByMouse: true
-                                text: modelData.text
+                                text: fp.formatTaskForEdit(modelData)
 
                                 onVisibleChanged: {
-                                    if (visible) { text = modelData.text; forceActiveFocus(); selectAll(); }
+                                    if (visible) { text = fp.formatTaskForEdit(modelData); forceActiveFocus(); selectAll(); }
                                 }
-                                Keys.onReturnPressed: { fp.editTask(modelData.id, text); focusStage.forceActiveFocus(); }
-                                Keys.onEscapePressed: { fp.editingTaskId = ""; focusStage.forceActiveFocus(); }
+                                Keys.onReturnPressed: {
+                                    var tid = modelData.id;
+                                    var val = text;
+                                    fp.editTask(tid, val);
+                                    Qt.callLater(function() { if (fp.open) focusStage.forceActiveFocus(); });
+                                }
+                                Keys.onEscapePressed: { fp.editingTaskId = ""; }
                             }
 
                             // Task text
@@ -1371,6 +1612,20 @@ Item {
                                     }
                                     onDoubleClicked: { if (!modelData.done) fp.editingTaskId = modelData.id; }
                                 }
+                            }
+
+                            // Quiet inline due-date label (tabular monospace, zero pill boxes)
+                            Text {
+                                visible: !tRow.isEditing && !tRow.hovered && Boolean(modelData.due)
+                                text: fp.formatDueLabel(modelData.due || "", modelData.time || "")
+                                color: {
+                                    if (modelData.done) return "#4a4a52";
+                                    if (fp.isDueOverdue(modelData.due || "", modelData.done)) return "#e56b64";
+                                    if (fp.isDueToday(modelData.due || "")) return fp.accentColor;
+                                    return "#7d7973";
+                                }
+                                font.family: fp.monoFont
+                                font.pixelSize: 10
                             }
 
                             // Quiet inline action glyphs

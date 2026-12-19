@@ -1153,7 +1153,7 @@ ShellRoot {
         }
     }
 
-    // Unified Bar Hover Dropdown (Calendar · Speaker · Battery · Wi-Fi — 0 KB idle RAM)
+    // Unified Bar Hover Dropdown (Calendar + Agenda · Speaker · Battery · Wi-Fi — 0 KB idle RAM)
     BarHoverCard {
         id: barHoverCard
         themeId: root.activeThemeId
@@ -1166,6 +1166,98 @@ ShellRoot {
         blocked: wifiPanel.open || audioPanel.open || bluetoothPanel.open
         onHoveredOpened: mediaPopup.closeNow()
         onOpenWifiWithSsid: function(ssid) { wifiPanel.openForSsid(ssid); }
+        onToggleTask: function(taskId) { focusPanel.toggleTaskById(taskId); }
+        onFocusTask: function(taskId, mins) {
+            barHoverCard.closeNow();
+            focusPanel.startFocusForTask(taskId, mins);
+        }
+    }
+
+    // Agenda background reminder + optional meeting Auto-DND + ICS URL sync
+    property bool meetingDndOwned: false
+    property string agendaRemBuf: ""
+
+    IpcHandler {
+        target: "agenda"
+
+        function sync(): void {
+            agendaSyncProc.running = false;
+            agendaSyncProc.running = true;
+        }
+
+        function refresh(): void {
+            barHoverCard.refreshAgenda();
+        }
+    }
+
+    Process {
+        id: agendaRemProc
+        running: false
+        command: ["sh", "-c", "python3 \"$HOME/.config/personal_scripts/agenda-fetch.py\" --check-reminders"]
+        stdout: SplitParser {
+            splitMarker: ""
+            onRead: function(chunk) { root.agendaRemBuf += chunk; }
+        }
+        onExited: {
+            var raw = root.agendaRemBuf.trim();
+            root.agendaRemBuf = "";
+            if (!raw) return;
+            try {
+                var st = JSON.parse(raw);
+                if (st.autoDnd && st.inMeeting) {
+                    if (!root.meetingDndOwned) {
+                        root.meetingDndOwned = true;
+                        notifyCenter.setDnd(true);
+                    }
+                } else if (root.meetingDndOwned) {
+                    root.meetingDndOwned = false;
+                    if (!(focusPanel.running && focusPanel.autoDnd && focusPanel.phase === "focus")) {
+                        notifyCenter.setDnd(false);
+                    }
+                }
+            } catch (e) {}
+        }
+    }
+
+    Timer {
+        interval: 60000
+        running: true
+        repeat: true
+        onTriggered: {
+            root.agendaRemBuf = "";
+            agendaRemProc.running = false;
+            agendaRemProc.running = true;
+        }
+    }
+
+    Process {
+        id: agendaSyncProc
+        running: false
+        command: ["sh", "-c", "python3 \"$HOME/.config/personal_scripts/agenda-fetch.py\" --sync-urls"]
+        onExited: {
+            if (barHoverCard.mounted && barHoverCard.mode === "clock")
+                barHoverCard.refreshAgenda();
+        }
+    }
+
+    Timer {
+        interval: 900000
+        running: true
+        repeat: true
+        onTriggered: {
+            agendaSyncProc.running = false;
+            agendaSyncProc.running = true;
+        }
+    }
+
+    Timer {
+        interval: 12000
+        running: true
+        repeat: false
+        onTriggered: {
+            agendaSyncProc.running = false;
+            agendaSyncProc.running = true;
+        }
     }
 
     IpcHandler {
@@ -1510,6 +1602,10 @@ ShellRoot {
         panelRadius: root.themeRadius
         onRequestDnd: function(enable) {
             notifyCenter.setDnd(enable);
+        }
+        onTasksChanged: {
+            if (barHoverCard.mounted && barHoverCard.mode === "clock")
+                barHoverCard.refreshAgenda();
         }
     }
 
