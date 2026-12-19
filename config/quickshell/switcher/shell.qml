@@ -1234,10 +1234,7 @@ ShellRoot {
         id: agendaSyncProc
         running: false
         command: ["sh", "-c", "python3 \"$HOME/.config/personal_scripts/agenda-fetch.py\" --sync-urls"]
-        onExited: {
-            if (barHoverCard.mounted && barHoverCard.mode === "clock")
-                barHoverCard.refreshAgenda();
-        }
+        onExited: barHoverCard.refreshAgenda()
     }
 
     Timer {
@@ -1603,10 +1600,7 @@ ShellRoot {
         onRequestDnd: function(enable) {
             notifyCenter.setDnd(enable);
         }
-        onTasksChanged: {
-            if (barHoverCard.mounted && barHoverCard.mode === "clock")
-                barHoverCard.refreshAgenda();
-        }
+        onTasksChanged: barHoverCard.refreshAgenda()
     }
 
     // Productivity: Studio Quick-Capture Notes (native floating/tileable window — LazyLoaded = 0 KB idle)
