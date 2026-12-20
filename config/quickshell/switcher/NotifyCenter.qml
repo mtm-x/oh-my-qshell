@@ -43,6 +43,7 @@ Item {
     property int _sysSeq: 0
     property bool _powerArmed: false
     property bool _lastPlugged: false
+    property int _lastLowTier: 0
 
     Process {
         id: copyOtpProc
@@ -251,8 +252,9 @@ Item {
         repeat: false
         onTriggered: {
             nc._bootSuppress = false;
-            nc._lastPlugged = !UPower.onBattery;
+            nc._lastPlugged = nc.isPluggedIn();
             nc._powerArmed = true;
+            nc.checkLowBattery();
         }
     }
 
@@ -266,7 +268,7 @@ Item {
         return m + "m";
     }
 
-    function pushNativeNotification(appName, summary, body, iconName, syncTag, isCrit, durationMs) {
+    function pushNativeNotification(appName, summary, body, iconName, syncTag, isCrit, durationMs, forcePopup) {
         var nid = -1000 - (++nc._sysSeq);
         var resolved = nc.resolveIcon(iconName, "ac-adapter", "battery");
         var entry = {
@@ -293,7 +295,7 @@ Item {
         }
         nc.history = nextHist;
 
-        if (!nc._bootSuppress && !nc.noPopups && (!nc.dnd || entry.critical)) {
+        if (!nc._bootSuppress && (!nc.noPopups || !!forcePopup) && (!nc.dnd || entry.critical)) {
             var nextToasts = [entry];
             for (var j = 0; j < nc.toasts.length && nextToasts.length < 4; j++) {
                 var oldT = nc.toasts[j];
@@ -304,6 +306,97 @@ Item {
         }
     }
 
+    function dismissBySyncTag(syncTag) {
+        if (!syncTag || syncTag === "") return;
+        var next = [];
+        for (var i = 0; i < nc.toasts.length; i++) {
+            if (nc.toasts[i].syncTag !== syncTag) next.push(nc.toasts[i]);
+        }
+        if (next.length !== nc.toasts.length) nc.toasts = next;
+    }
+
+    function isPluggedIn() {
+        var dev = UPower.displayDevice;
+        var plugged = !UPower.onBattery;
+        if (dev && dev.ready) {
+            if (dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged)
+                plugged = true;
+            else if (dev.state === UPowerDeviceState.Discharging)
+                plugged = false;
+        }
+        return plugged;
+    }
+
+    function checkLowBattery() {
+        if (!nc._powerArmed) return;
+        var dev = UPower.displayDevice;
+        if (!dev || !dev.ready || !dev.isPresent) return;
+
+        var plugged = nc.isPluggedIn();
+        var pct = Math.max(0, Math.min(100, Math.round(dev.percentage * 100)));
+
+        if (plugged) {
+            if (nc._lastLowTier !== 0) {
+                nc._lastLowTier = 0;
+                nc.dismissBySyncTag("power-battery-low");
+            }
+            return;
+        }
+
+        var tier = 0;
+        if (pct <= 5) tier = 5;
+        else if (pct <= 10) tier = 10;
+        else if (pct <= 15) tier = 15;
+
+        if (tier === 0) {
+            if (nc._lastLowTier !== 0 && pct >= nc._lastLowTier + 5) {
+                nc._lastLowTier = 0;
+            }
+            return;
+        }
+
+        if (nc._lastLowTier !== 0 && tier >= nc._lastLowTier) return;
+        nc._lastLowTier = tier;
+
+        var etaE = nc.formatPowerEta(dev.timeToEmpty);
+        var etaPart = etaE !== "" ? ("  ·  " + etaE) : "";
+
+        if (tier === 5) {
+            nc.pushNativeNotification(
+                "Power",
+                "Critical Battery",
+                pct + "% remaining" + etaPart + "  ·  Plug in immediately",
+                "battery-empty",
+                "power-battery-low",
+                true,
+                0,
+                true
+            );
+        } else if (tier === 10) {
+            nc.pushNativeNotification(
+                "Power",
+                "Very Low Battery",
+                pct + "% remaining" + etaPart + "  ·  Plug in charger",
+                "battery-empty",
+                "power-battery-low",
+                true,
+                0,
+                true
+            );
+        } else {
+            nc.pushNativeNotification(
+                "Power",
+                "Low Battery",
+                pct + "% remaining" + etaPart,
+                "battery-caution",
+                "power-battery-low",
+                true,
+                7000,
+                false
+            );
+        }
+    }
+
     Timer {
         id: powerNotifyDebounce
         interval: 420
@@ -311,18 +404,14 @@ Item {
         onTriggered: {
             if (!nc._powerArmed) return;
             var dev = UPower.displayDevice;
-            var plugged = !UPower.onBattery;
-            if (dev && dev.ready) {
-                if (dev.state === UPowerDeviceState.Charging || dev.state === UPowerDeviceState.FullyCharged)
-                    plugged = true;
-                else if (dev.state === UPowerDeviceState.Discharging)
-                    plugged = false;
-            }
+            var plugged = nc.isPluggedIn();
             if (plugged === nc._lastPlugged) return;
             nc._lastPlugged = plugged;
 
             var pct = (dev && dev.ready) ? Math.max(0, Math.min(100, Math.round(dev.percentage * 100))) : -1;
             if (plugged) {
+                nc._lastLowTier = 0;
+                nc.dismissBySyncTag("power-battery-low");
                 var full = pct >= 99 || (dev && dev.state === UPowerDeviceState.FullyCharged);
                 var etaF = (dev && dev.ready && !full) ? nc.formatPowerEta(dev.timeToFull) : "";
                 var bodyIn = pct >= 0 ? (pct + "%" + (etaF !== "" ? ("  ·  " + etaF) : "")) : "";
@@ -336,18 +425,21 @@ Item {
                     3600
                 );
             } else {
-                var low = pct >= 0 && pct <= 15;
-                var etaE = (dev && dev.ready) ? nc.formatPowerEta(dev.timeToEmpty) : "";
-                var bodyOut = pct >= 0 ? (pct + "%" + (etaE !== "" ? ("  ·  " + etaE) : "")) : "";
-                nc.pushNativeNotification(
-                    "Power",
-                    low ? "Low Battery" : "On Battery",
-                    bodyOut,
-                    low ? "battery-caution" : "battery-good",
-                    "power-ac",
-                    low,
-                    low ? 5500 : 3600
-                );
+                if (pct >= 0 && pct <= 15) {
+                    nc.checkLowBattery();
+                } else {
+                    var etaE = (dev && dev.ready) ? nc.formatPowerEta(dev.timeToEmpty) : "";
+                    var bodyOut = pct >= 0 ? (pct + "%" + (etaE !== "" ? ("  ·  " + etaE) : "")) : "";
+                    nc.pushNativeNotification(
+                        "Power",
+                        "On Battery",
+                        bodyOut,
+                        "battery-good",
+                        "power-ac",
+                        false,
+                        3600
+                    );
+                }
             }
         }
     }
@@ -356,7 +448,7 @@ Item {
         target: UPower
         function onOnBatteryChanged() {
             if (!nc._powerArmed) {
-                nc._lastPlugged = !UPower.onBattery;
+                nc._lastPlugged = nc.isPluggedIn();
                 return;
             }
             powerNotifyDebounce.restart();
@@ -367,10 +459,16 @@ Item {
         target: UPower.displayDevice
         function onStateChanged() {
             if (!nc._powerArmed) {
-                nc._lastPlugged = !UPower.onBattery;
+                nc._lastPlugged = nc.isPluggedIn();
                 return;
             }
             powerNotifyDebounce.restart();
+        }
+        function onPercentageChanged() {
+            nc.checkLowBattery();
+        }
+        function onReadyChanged() {
+            if (nc._powerArmed) nc.checkLowBattery();
         }
     }
 
