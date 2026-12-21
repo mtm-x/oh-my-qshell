@@ -295,7 +295,7 @@ Item {
         }
         nc.history = nextHist;
 
-        if (!nc._bootSuppress && (!nc.noPopups || !!forcePopup) && (!nc.dnd || entry.critical)) {
+        if (!nc._bootSuppress && (!nc.noPopups || !!forcePopup)) {
             var nextToasts = [entry];
             for (var j = 0; j < nc.toasts.length && nextToasts.length < 4; j++) {
                 var oldT = nc.toasts[j];
@@ -481,16 +481,41 @@ Item {
             onRead: function(chunk) { nc._prefsBuf += chunk; }
         }
         onExited: {
-            if (!nc._prefsBuf || nc._prefsBuf.trim() === "") return;
-            try {
-                var p = JSON.parse(nc._prefsBuf);
-                if (p && typeof p.dnd === "boolean") nc.dnd = p.dnd;
-                if (p && typeof p.noPopups === "boolean") nc.noPopups = p.noPopups;
-            } catch (e) {}
+            if (nc._prefsBuf && nc._prefsBuf.trim() !== "") {
+                try {
+                    var p = JSON.parse(nc._prefsBuf);
+                    if (p && typeof p.dnd === "boolean") nc.dnd = p.dnd;
+                    if (p && typeof p.noPopups === "boolean") nc.noPopups = p.noPopups;
+                } catch (e) {}
+            }
+            nc.applySilentAudio(nc.dnd);
         }
     }
 
     Process { id: prefsWriteProc; running: false }
+    Process { id: silentAudioProc; running: false }
+    Process { id: silentBurstProc; running: false }
+
+    function applySilentAudio(enable) {
+        silentAudioProc.running = false;
+        silentAudioProc.command = [
+            "sh", "-c",
+            "\"$HOME/.config/personal_scripts/notify-silent.sh\" \"$1\"",
+            "sh", enable ? "on" : "off"
+        ];
+        silentAudioProc.running = true;
+    }
+
+    function burstSilentApp(appName, desktopEntry) {
+        if (!nc.dnd) return;
+        silentBurstProc.running = false;
+        silentBurstProc.command = [
+            "sh", "-c",
+            "\"$HOME/.config/personal_scripts/notify-silent.sh\" burst \"$1\" \"$2\"",
+            "sh", String(appName || ""), String(desktopEntry || "")
+        ];
+        silentBurstProc.running = true;
+    }
 
     function savePrefs() {
         var payload = JSON.stringify({ dnd: nc.dnd, noPopups: nc.noPopups });
@@ -553,7 +578,7 @@ Item {
 
     function setDnd(enable) {
         nc.dnd = !!enable;
-        if (nc.dnd) nc.toasts = [];
+        nc.applySilentAudio(nc.dnd);
         nc.savePrefs();
     }
 
@@ -713,7 +738,11 @@ Item {
             }
             nc.history = nextHist;
 
-            if (!n.lastGeneration && !nc._bootSuppress && !nc.noPopups && (!nc.dnd || isCrit)) {
+            if (nc.dnd && !n.lastGeneration && !nc._bootSuppress) {
+                nc.burstSilentApp(appNameStr, deStr);
+            }
+
+            if (!n.lastGeneration && !nc._bootSuppress && !nc.noPopups) {
                 var nextToasts = [entry];
                 for (var j = 0; j < nc.toasts.length && nextToasts.length < 4; j++) {
                     var oldT = nc.toasts[j];
