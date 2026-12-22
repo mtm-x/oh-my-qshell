@@ -370,7 +370,20 @@ Item {
                                             if (cb.currentItem) cb.copyItem(cb.currentItem);
                                         }
                                         Keys.onPressed: function(ev) {
-                                            if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_P) {
+                                            if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_J) {
+                                                if (cb.filteredItems.length > 0)
+                                                    cb.selectedIdx = (cb.selectedIdx + 1) % cb.filteredItems.length;
+                                                ev.accepted = true;
+                                            } else if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_K) {
+                                                if (cb.filteredItems.length > 0)
+                                                    cb.selectedIdx = (cb.selectedIdx + cb.filteredItems.length - 1) % cb.filteredItems.length;
+                                                ev.accepted = true;
+                                            } else if ((ev.modifiers & Qt.AltModifier) && ev.key >= Qt.Key_1 && ev.key <= Qt.Key_9) {
+                                                var pick = ev.key - Qt.Key_1;
+                                                if (pick < cb.filteredItems.length)
+                                                    cb.copyItem(cb.filteredItems[pick]);
+                                                ev.accepted = true;
+                                            } else if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_P) {
                                                 if (cb.currentItem)
                                                     cb.mutateHistory("pin", cb.currentItem.recorded);
                                                 ev.accepted = true;

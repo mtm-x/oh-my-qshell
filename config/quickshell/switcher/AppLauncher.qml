@@ -473,7 +473,7 @@ Item {
         if (item.kind === "window" && item.address) {
             var addr = item.address.startsWith("0x") ? item.address : ("0x" + item.address);
             execProc.running = false;
-            execProc.command = ["hyprctl", "dispatch", "focuswindow", "address:" + addr];
+            execProc.command = ["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ window = 'address:" + addr + "' }))"];
             execProc.running = true;
             return;
         }
@@ -519,6 +519,13 @@ Item {
             ev.accepted = true;
         } else if (ev.key === Qt.Key_Up || ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_K)) {
             if (n > 0) { lp.selectedIdx = (lp.selectedIdx - cols >= 0) ? (lp.selectedIdx - cols) : (n - 1); lp.keyboardMoved(); }
+            ev.accepted = true;
+        } else if ((ev.modifiers & Qt.AltModifier) && ev.key >= Qt.Key_1 && ev.key <= Qt.Key_9) {
+            var pick = ev.key - Qt.Key_1;
+            if (pick < n) {
+                lp.selectedIdx = pick;
+                lp.activateItem(lp.filteredItems[pick], !!(ev.modifiers & Qt.ShiftModifier));
+            }
             ev.accepted = true;
         } else if (cols > 1 && ev.key === Qt.Key_Right && input.text === "") {
             if (n > 0) { lp.selectedIdx = (lp.selectedIdx + 1) % n; lp.keyboardMoved(); }
