@@ -14,8 +14,8 @@ vimrc="$(mktemp /tmp/kitty-sb-rc.XXXXXX)"
 clip="$(mktemp -u /tmp/kitty-sb-clip.XXXXXX)"
 trap 'rm -f "$tmp" "$vimrc" "$clip"' EXIT
 
-# Strip ANSI CSI/OSC escapes and carriage returns while keeping exact 1:1 line numbers
-perl -pe 's/\e\][^\a\e]*(?:\a|\e\\)//g; s/\e\[[0-9;?]*[ -\/]*[@-~]//g; s/\r//g' > "$tmp"
+# Strip ANSI OSC/DCS/APC/CSI (including colon-separated truecolor SGR like 38:2:R:G:B) and CR while keeping 1:1 line numbers
+perl -pe 's/\e[\]P_^][^\a\e]*(?:\a|\e\\)//g; s/\e\[[\x30-\x3f]*[\x20-\x2f]*[\x40-\x7e]//g; s/\e[@-Z\\-_]//g; s/\r//g' > "$tmp"
 
 # Compute exact Vim startup positioning so the viewport never jumps
 pos_cmd="normal! G$"
