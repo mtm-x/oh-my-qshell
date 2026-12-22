@@ -21,6 +21,8 @@ Item {
     property color fgMuted: "#7d7973"
     property int panelRadius: 16
     property int topMargin: 52
+    property bool barVisible: false
+    property bool isSideBar: false
 
     readonly property bool isSumi: themeId === "sumi-ink"
     readonly property int cardRadius: isSumi ? 4 : 10
@@ -37,6 +39,14 @@ Item {
     property bool groupByApp: false
     property var history: []
     property var toasts: []
+    property var unseenPriority: []
+    readonly property int unseenPriorityCount: unseenPriority.length
+    readonly property bool unseenHasCritical: {
+        for (var i = 0; i < unseenPriority.length; i++) {
+            if (unseenPriority[i] && unseenPriority[i].critical) return true;
+        }
+        return false;
+    }
     property int clockTick: 0
     property bool _bootSuppress: true
     property string _prefsBuf: ""
@@ -44,6 +54,82 @@ Item {
     property bool _powerArmed: false
     property bool _lastPlugged: false
     property int _lastLowTier: 0
+
+    onDrawerOpenChanged: {
+        if (!drawerOpen && unseenPriority.length > 0) {
+            nc.clearUnseenBadge();
+        }
+    }
+
+    function isPriorityNotification(entry, hints) {
+        if (!entry) return false;
+        if (entry.critical) return true;
+        if (entry.otpCode && entry.otpCode !== "") return true;
+
+        var app = String(entry.appName || "").toLowerCase().trim();
+        var de = String(entry.desktopEntry || "").toLowerCase().replace(/\.desktop$/, "").trim();
+        var icon = String(entry.appIcon || "").toLowerCase().trim();
+        var idBlob = app + " " + de + " " + icon;
+
+        // Betterbird (mail)
+        if (idBlob.indexOf("betterbird") !== -1) return true;
+
+        // Discord (native + common forks)
+        if (/\b(discord|vesktop|webcord|armcord|equibop|legcord|dorion)\b/.test(idBlob)) return true;
+
+        // Zen Browser — Outlook mail notifications only
+        if (/\b(zen|zen-browser|zen-alpha)\b/.test(idBlob) || app === "zen browser") {
+            var hintBlob = "";
+            if (hints) {
+                try { hintBlob = JSON.stringify(hints); } catch (e) {}
+            }
+            var contentBlob = String(entry.summary || "") + " " + String(entry.body || "") + " " + icon + " " + hintBlob;
+            if (/outlook\.(live|office|office365|cloud\.microsoft)|mail\.live\.com|\boutlook\b/i.test(contentBlob))
+                return true;
+        }
+
+        return false;
+    }
+
+    function trackUnseenPriority(entry, hints) {
+        if (!entry || nc._bootSuppress || nc.drawerOpen) return;
+        if (!nc.isPriorityNotification(entry, hints)) return;
+        var next = [{
+            id: entry.id,
+            syncTag: entry.syncTag || "",
+            critical: !!entry.critical
+        }];
+        for (var i = 0; i < nc.unseenPriority.length; i++) {
+            var item = nc.unseenPriority[i];
+            if (!item) continue;
+            if (item.id === entry.id) continue;
+            if (entry.syncTag && entry.syncTag !== "" && item.syncTag === entry.syncTag) continue;
+            next.push(item);
+        }
+        nc.unseenPriority = next;
+    }
+
+    function markSeenId(nid) {
+        if (nc.unseenPriority.length === 0) return;
+        var next = [];
+        for (var i = 0; i < nc.unseenPriority.length; i++) {
+            if (nc.unseenPriority[i].id !== nid) next.push(nc.unseenPriority[i]);
+        }
+        if (next.length !== nc.unseenPriority.length) nc.unseenPriority = next;
+    }
+
+    function markSeenSyncTag(syncTag) {
+        if (!syncTag || syncTag === "" || nc.unseenPriority.length === 0) return;
+        var next = [];
+        for (var i = 0; i < nc.unseenPriority.length; i++) {
+            if (nc.unseenPriority[i].syncTag !== syncTag) next.push(nc.unseenPriority[i]);
+        }
+        if (next.length !== nc.unseenPriority.length) nc.unseenPriority = next;
+    }
+
+    function clearUnseenBadge() {
+        if (nc.unseenPriority.length > 0) nc.unseenPriority = [];
+    }
 
     Process {
         id: copyOtpProc
@@ -83,6 +169,7 @@ Item {
         var aliases = {
             "visual studio code": ["code", "code-oss", "vscodium"],
             "discord": ["discord", "vesktop", "webcord", "armcord"],
+            "betterbird": ["betterbird", "eu.betterbird.betterbird"],
             "google chrome": ["google-chrome", "chrome", "chromium"],
             "brave": ["brave-browser", "brave"],
             "telegram desktop": ["org.telegram.desktop", "telegramdesktop", "telegram"],
@@ -164,7 +251,10 @@ Item {
         if (!actionObj || !nc.isDismissAction(actionObj.text)) {
             nc.focusAppForNotification(entry);
         }
-        if (entry) nc.dismissToast(entry.id);
+        if (entry) {
+            nc.dismissToast(entry.id);
+            nc.markSeenId(entry.id);
+        }
         if (closeDrawer) nc.drawerOpen = false;
     }
 
@@ -187,6 +277,7 @@ Item {
         }
         nc.focusAppForNotification(entry);
         nc.dismissToast(entry.id);
+        nc.markSeenId(entry.id);
         if (closeDrawer) nc.drawerOpen = false;
     }
 
@@ -213,6 +304,7 @@ Item {
             if (item.appName === appName) {
                 try { if (item.ref) item.ref.dismiss(); } catch (e) {}
                 nc.dismissToast(item.id);
+                nc.markSeenId(item.id);
             } else {
                 nextH.push(item);
             }
@@ -294,6 +386,7 @@ Item {
                 nextHist.push(old);
         }
         nc.history = nextHist;
+        nc.trackUnseenPriority(entry, null);
 
         if (!nc._bootSuppress && (!nc.noPopups || !!forcePopup)) {
             var nextToasts = [entry];
@@ -308,6 +401,7 @@ Item {
 
     function dismissBySyncTag(syncTag) {
         if (!syncTag || syncTag === "") return;
+        nc.markSeenSyncTag(syncTag);
         var next = [];
         for (var i = 0; i < nc.toasts.length; i++) {
             if (nc.toasts[i].syncTag !== syncTag) next.push(nc.toasts[i]);
@@ -606,6 +700,7 @@ Item {
 
     function dismissNotification(nid) {
         nc.dismissToast(nid);
+        nc.markSeenId(nid);
         var next = [];
         for (var i = 0; i < nc.history.length; i++) {
             var item = nc.history[i];
@@ -624,6 +719,7 @@ Item {
         }
         nc.history = [];
         nc.toasts = [];
+        nc.clearUnseenBadge();
     }
 
     // Active MPRIS player helper
@@ -738,6 +834,10 @@ Item {
             }
             nc.history = nextHist;
 
+            if (!n.lastGeneration && !nc._bootSuppress) {
+                nc.trackUnseenPriority(entry, n.hints);
+            }
+
             if (nc.dnd && !n.lastGeneration && !nc._bootSuppress) {
                 nc.burstSilentApp(appNameStr, deStr);
             }
@@ -754,12 +854,129 @@ Item {
 
             n.closed.connect(function() {
                 nc.dismissToast(nid);
+                nc.markSeenId(nid);
                 var cleaned = [];
                 for (var k = 0; k < nc.history.length; k++) {
                     if (nc.history[k].id !== nid) cleaned.push(nc.history[k]);
                 }
                 nc.history = cleaned;
             });
+        }
+    }
+
+    // =====================================================================
+    // FLOATING TOP-RIGHT UNSEEN PRIORITY BADGE (ABOVE ALL APPS)
+    // =====================================================================
+    LazyLoader {
+        active: nc.unseenPriorityCount > 0 && !nc.drawerOpen && nc.toasts.length === 0
+
+        Variants {
+            model: Quickshell.screens
+
+            delegate: Component {
+                PanelWindow {
+                    id: badgeWin
+                    required property var modelData
+                    screen: modelData
+
+                    WlrLayershell.layer: WlrLayer.Overlay
+                    WlrLayershell.namespace: "quickshell-notify-toast"
+                    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                    exclusionMode: ExclusionMode.Ignore
+                    color: "transparent"
+
+                    anchors {
+                        top: true
+                        right: true
+                    }
+                    margins {
+                        top: (nc.barVisible && !nc.isSideBar) ? nc.topMargin : 10
+                        right: 12
+                    }
+
+                    implicitWidth: badgeCard.implicitWidth
+                    implicitHeight: badgeCard.implicitHeight
+
+                    Rectangle {
+                        id: badgeCard
+                        readonly property color sigColor: nc.unseenHasCritical ? nc.dangerColor : nc.accentColor
+                        implicitWidth: Math.max(46, badgeRow.implicitWidth + 20)
+                        implicitHeight: 28
+                        radius: nc.innerRadius
+                        color: badgeMa.containsMouse ? nc.cardHover : nc.surfaceBase
+                        border.width: 1
+                        border.color: sigColor
+                        opacity: 0
+                        scale: 0.92
+
+                        Component.onCompleted: {
+                            opacity = 1;
+                            scale = 1.0;
+                        }
+
+                        Behavior on opacity {
+                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                        }
+                        Behavior on scale {
+                            NumberAnimation { duration: 160; easing.type: Easing.OutExpo }
+                        }
+                        Behavior on color {
+                            ColorAnimation { duration: 120 }
+                        }
+                        Behavior on border.color {
+                            ColorAnimation { duration: 120 }
+                        }
+
+                        // Surgical 2px left accent bar
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.topMargin: 6
+                            anchors.bottomMargin: 6
+                            width: 2
+                            radius: 1
+                            color: badgeCard.sigColor
+                        }
+
+                        Row {
+                            id: badgeRow
+                            anchors.centerIn: parent
+                            anchors.horizontalCenterOffset: 1
+                            spacing: 6
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "󱅫"
+                                color: badgeCard.sigColor
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 13
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: String(nc.unseenPriorityCount)
+                                color: nc.fgPrimary
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: badgeMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: function(ev) {
+                                if (ev.button === Qt.RightButton) nc.clearUnseenBadge();
+                                else nc.toggleDrawer();
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

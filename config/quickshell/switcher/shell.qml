@@ -43,6 +43,17 @@ ShellRoot {
         if (root.effectiveBarId === "saffron") return 48;
         return 52;
     }
+    readonly property bool activeBarVisible: {
+        if (saffronBarLoader.item) return saffronBarLoader.item.barVisible;
+        if (terracottaBarLoader.item) return terracottaBarLoader.item.barVisible;
+        if (yozakuraBarLoader.item) return yozakuraBarLoader.item.barVisible;
+        if (kintsugiBarLoader.item) return kintsugiBarLoader.item.barVisible;
+        if (nordicBarLoader.item) return nordicBarLoader.item.barVisible;
+        if (matchaBarLoader.item) return matchaBarLoader.item.barVisible;
+        if (topBarLoader.item) return topBarLoader.item.barVisible;
+        return false;
+    }
+    readonly property bool isSideBar: root.effectiveBarId === "terracotta"
     property int themeRadius: 10
 
     // Visual 4-Deck Style Picker state (Theme · Bar · Launcher · Lock — LazyLoaded = 0 KB RAM when closed)
@@ -1807,6 +1818,8 @@ ShellRoot {
         fgMuted: root.themeFgMuted
         panelRadius: root.themeRadius + 2
         topMargin: root.themeOsdTop
+        barVisible: root.activeBarVisible
+        isSideBar: root.isSideBar
     }
 
     LazyLoader {
