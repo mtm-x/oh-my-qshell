@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fast single-line now-playing text for hyprlock (works with cliamp, Zen, any MPRIS player)
+# Fast single-line now-playing text for hyprlock (works with Zen, Spotify, any MPRIS player)
 set -euo pipefail
 
 command -v playerctl >/dev/null 2>&1 || exit 0

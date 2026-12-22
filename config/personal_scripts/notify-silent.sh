@@ -54,7 +54,7 @@ CHAT_APP_RE = re.compile(
 VOICE_ENGINE_RE = re.compile(r"webrtc\s*voiceengine", re.I)
 SKIP_BURST_RE = re.compile(
     r"^$|^(system|power|bluetooth|capture|focus)$|"
-    r"\b(spotify|mpv|vlc|cliamp|rhythmbox|celluloid|clementine|elisa|"
+    r"\b(spotify|mpv|vlc|rhythmbox|celluloid|clementine|elisa|"
     r"amberol|audacious|strawberry|feishin|chrome|chromium|google[-_ ]chrome|"
     r"brave|firefox|zen|zen[-_ ]browser|librewolf|vivaldi|edge|microsoft[-_ ]edge|opera)\b",
     re.I,

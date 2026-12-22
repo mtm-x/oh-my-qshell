@@ -179,12 +179,11 @@ Item {
         var raw = (cls || "").trim();
         if (!raw) return "";
         // Custom kitty classes (session-manager kitty-ws-N, scratchpads) -> kitty icon
-        raw = /^(kitty-ws-.+|kitty-session.*|floating-kitty|cliamp-scratchpad|bluetui-window|nmtui-window|tty-clock-window)$/i.test(raw) ? "kitty" : raw;
+        raw = /^(kitty-ws-.+|kitty-session.*|floating-kitty|bluetui-window|nmtui-window|tty-clock-window)$/i.test(raw) ? "kitty" : raw;
         var low = raw.toLowerCase();
         var map = {
             "kitty": "kitty",
             "floating-kitty": "kitty",
-            "cliamp-scratchpad": "multimedia-player",
             "zen": "zen-browser",
             "zen-browser": "zen-browser",
             "firefox": "firefox",

@@ -516,11 +516,6 @@ ShellRoot {
         running: false
     }
 
-    Process {
-        id: musicProc
-        running: false
-    }
-
     function playThemeTransition(id, mark) {
         var defaultMark = "墨";
         var tName = "Sumi-Ink";
@@ -585,7 +580,7 @@ ShellRoot {
     function resolveIcon(appClass) {
         if (!appClass) return "";
         // Custom kitty classes (session-manager kitty-ws-N, scratchpads) -> kitty icon
-        appClass = /^(kitty-ws-.+|kitty-session.*|floating-kitty|cliamp-scratchpad|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
+        appClass = /^(kitty-ws-.+|kitty-session.*|floating-kitty|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
         var entry = DesktopEntries.heuristicLookup(appClass);
         if (entry && entry.icon)
             return Quickshell.iconPath(entry.icon, true);
@@ -829,9 +824,8 @@ ShellRoot {
             onToggleWifi: wifiPanel.toggle()
             onToggleClock: clockOverlay.toggle()
             onToggleMusic: {
-                musicProc.running = false;
-                musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
-                musicProc.running = true;
+                mediaPopup.closeNow();
+                mediaStudio.toggle();
             }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
@@ -877,9 +871,8 @@ ShellRoot {
             onToggleWifi: wifiPanel.toggle()
             onToggleClock: clockOverlay.toggle()
             onToggleMusic: {
-                musicProc.running = false;
-                musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
-                musicProc.running = true;
+                mediaPopup.closeNow();
+                mediaStudio.toggle();
             }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
@@ -925,9 +918,8 @@ ShellRoot {
             onToggleWifi: wifiPanel.toggle()
             onToggleClock: clockOverlay.toggle()
             onToggleMusic: {
-                musicProc.running = false;
-                musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
-                musicProc.running = true;
+                mediaPopup.closeNow();
+                mediaStudio.toggle();
             }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
@@ -973,9 +965,8 @@ ShellRoot {
             onToggleWifi: wifiPanel.toggle()
             onToggleClock: clockOverlay.toggle()
             onToggleMusic: {
-                musicProc.running = false;
-                musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
-                musicProc.running = true;
+                mediaPopup.closeNow();
+                mediaStudio.toggle();
             }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
@@ -1021,9 +1012,8 @@ ShellRoot {
             onToggleWifi: wifiPanel.toggle()
             onToggleClock: clockOverlay.toggle()
             onToggleMusic: {
-                musicProc.running = false;
-                musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
-                musicProc.running = true;
+                mediaPopup.closeNow();
+                mediaStudio.toggle();
             }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
@@ -1069,9 +1059,8 @@ ShellRoot {
             onToggleWifi: wifiPanel.toggle()
             onToggleClock: clockOverlay.toggle()
             onToggleMusic: {
-                musicProc.running = false;
-                musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
-                musicProc.running = true;
+                mediaPopup.closeNow();
+                mediaStudio.toggle();
             }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
@@ -1117,9 +1106,8 @@ ShellRoot {
             onToggleWifi: wifiPanel.toggle()
             onToggleClock: clockOverlay.toggle()
             onToggleMusic: {
-                musicProc.running = false;
-                musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
-                musicProc.running = true;
+                mediaPopup.closeNow();
+                mediaStudio.toggle();
             }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
@@ -1147,9 +1135,8 @@ ShellRoot {
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
         onToggleMusic: {
-            musicProc.running = false;
-            musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
-            musicProc.running = true;
+            mediaPopup.closeNow();
+            mediaStudio.openStudio();
         }
     }
 
@@ -1275,7 +1262,7 @@ ShellRoot {
         }
     }
 
-    // Dedicated Animated Music Visualizer Studio (SUPER + SHIFT + M — LazyLoaded = 0 KB idle RAM)
+    // Dedicated Animated Music Visualizer Studio (SUPER + M — LazyLoaded = 0 KB idle RAM)
     MediaStudio {
         id: mediaStudio
         themeId: root.activeThemeId
@@ -1286,11 +1273,6 @@ ShellRoot {
         bgColor: root.themeBg
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
-        onToggleMusic: {
-            musicProc.running = false;
-            musicProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/music-scratchpad.sh\""];
-            musicProc.running = true;
-        }
     }
 
     // Native System Tray Context Menu (LazyLoaded = 0 KB idle RAM, shared across all 7 themes)

@@ -87,7 +87,7 @@ Item {
     function appIconUrl(appClass) {
         if (!appClass) return "";
         // Custom kitty classes (session-manager kitty-ws-N, scratchpads) -> kitty icon
-        appClass = /^(kitty-ws-.+|kitty-session.*|floating-kitty|cliamp-scratchpad|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
+        appClass = /^(kitty-ws-.+|kitty-session.*|floating-kitty|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
         try {
             var entry = DesktopEntries.heuristicLookup(appClass);
             if (entry && entry.icon) {

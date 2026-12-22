@@ -44,7 +44,7 @@ SAFE_RELAUNCH_BINS = {
     "glow", "less", "most", "man", "bat", "info",
     "yazi", "ranger", "lf", "nnn", "mc",
     "btop", "htop", "top", "nvtop", "iotop", "glances",
-    "cliamp", "aerc", "neomutt", "weechat", "lazygit", "tig", "ncdu", "cava",
+    "aerc", "neomutt", "weechat", "lazygit", "tig", "ncdu", "cava",
     "ssh", "mosh", "dmesg", "journalctl", "tail", "watch",
     "gdb", "cgdb", "gdb-multiarch", "lldb",
     "python", "python3", "ipython", "bpython",
@@ -56,7 +56,6 @@ SAFE_RELAUNCH_BINS = {
 IGNORED_CLASS_PATTERNS = [
     re.compile(r"^quickshell", re.I),
     re.compile(r"^wlogout$", re.I),
-    re.compile(r"^cliamp-scratchpad$", re.I),
     re.compile(r"^floating-kitty$", re.I),
     re.compile(r"^hyprland-share-picker$", re.I),
     re.compile(r"^xdg-desktop-portal", re.I),

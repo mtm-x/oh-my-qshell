@@ -311,7 +311,7 @@ Item {
             if (!t || !t.workspace || t.workspace.id <= 0) continue;
             var ipc = t.lastIpcObject || {};
             var appClass = ipc.class || ipc.initialClass || (t.wayland ? (t.wayland.appId || "") : "");
-            var iconClass = /^(kitty-ws-.+|kitty-session.*|floating-kitty|cliamp-scratchpad|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
+            var iconClass = /^(kitty-ws-.+|kitty-session.*|floating-kitty|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
             var winKey = "win|" + iconClass;
             var iconUrl = lp._iconCache[winKey];
             if (iconUrl === undefined) {

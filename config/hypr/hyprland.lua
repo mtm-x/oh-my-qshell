@@ -56,7 +56,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("clipse --listen")
     hl.exec_cmd("hypridle")
     hl.exec_cmd(home .. "/.config/personal_scripts/setwall.sh --restore")
-    hl.exec_cmd("kitty --single-instance --class cliamp-scratchpad -e cliamp --sample-rate 48000")
 end)
 
 -------------------------------
@@ -330,8 +329,7 @@ hl.bind(MOD .. " + D",         hl.dsp.exec_cmd("discord"),                      
 hl.bind(MOD .. " + F",         hl.dsp.exec_cmd("sioyek"),                                            { description = "Sioyek PDF reader" })
 hl.bind(MOD .. " + V",         hl.dsp.exec_cmd("qs -c switcher ipc call clipboard toggle"),           { description = "Clipboard palette" })
 hl.bind(MOD .. " + C",         hl.dsp.exec_cmd("qs -c switcher ipc call clock toggle"),               { description = "Floating clock" })
-hl.bind(MOD .. " + M",         hl.dsp.exec_cmd(home .. "/.config/personal_scripts/music-scratchpad.sh"), { description = "Music scratchpad (cliamp)" })
-hl.bind(MOD .. " + SHIFT + M", hl.dsp.exec_cmd("qs -c switcher ipc call media toggle"),                   { description = "Media visualizer studio" })
+hl.bind(MOD .. " + M",         hl.dsp.exec_cmd("qs -c switcher ipc call media toggle"),                   { description = "Media visualizer studio" })
 hl.bind(MOD .. " + SHIFT + B", hl.dsp.exec_cmd("qs -c switcher ipc call bluetooth toggle"),           { description = "Bluetooth popover" })
 hl.bind(MOD .. " + I",         hl.dsp.exec_cmd("qs -c switcher ipc call wifi toggle"),                { description = "Wi-Fi popover" })
 hl.bind(MOD .. " + SHIFT + I", hl.dsp.exec_cmd("qs -c switcher ipc call caffeine toggle"),            { description = "Toggle Caffeine (prevent sleep)" })
@@ -688,16 +686,6 @@ hl.window_rule({
     float  = true,
     size   = "(monitor_w*0.55) (monitor_h*0.55)",
     center = true,
-})
-
-hl.window_rule({
-    name      = "cliamp-scratchpad",
-    match     = { class = "^(cliamp-scratchpad)$" },
-    float     = true,
-    size      = "(monitor_w*0.68) (monitor_h*0.66)",
-    center    = true,
-    workspace = "special:music silent",
-    opacity   = "0.88 0.84 1.0",
 })
 
 hl.window_rule({

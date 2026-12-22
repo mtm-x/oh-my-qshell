@@ -19,8 +19,6 @@ Item {
     property color borderColor: "#1AFFFFFF"
     property int panelRadius: 10
 
-    signal toggleMusic()
-
     // Overlay visibility (LazyLoaded = 0 KB RAM & 0 cava processes when closed)
     property bool open: false
     property bool closing: false
@@ -119,9 +117,10 @@ Item {
     }
 
     function openPlayerApp(p) {
-        ms.close();
-        if (p && p.canRaise) p.raise();
-        else ms.toggleMusic();
+        if (p && p.canRaise) {
+            ms.close();
+            p.raise();
+        }
     }
 
     function trackCacheKey(p) {
