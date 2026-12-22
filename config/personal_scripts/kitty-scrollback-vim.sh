@@ -6,7 +6,8 @@ set -euo pipefail
 
 tmp="$(mktemp /tmp/kitty-sb.XXXXXX)"
 vimrc="$(mktemp /tmp/kitty-sb-rc.XXXXXX)"
-trap 'rm -f "$tmp" "$vimrc"' EXIT
+clip="$(mktemp -u /tmp/kitty-sb-clip.XXXXXX)"
+trap 'rm -f "$tmp" "$vimrc" "$clip"' EXIT
 
 # Strip ANSI escapes and trailing blank lines so cursor lands on the last real output line
 sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' \
@@ -28,9 +29,7 @@ function! s:CopyAndQuit() abort
   if v:event.regtype ==# 'V' && l:text =~# "\n$"
     let l:text = strpart(l:text, 0, strlen(l:text) - 1)
   endif
-  let l:clip = tempname()
-  call writefile(split(l:text, "\n", 1), l:clip, 'b')
-  call system('setsid -f sh -c ''wl-copy < "$1"; rm -f "$1"'' _ ' . shellescape(l:clip) . ' </dev/null >/dev/null 2>&1')
+  call writefile(split(l:text, "\n", 1), $KITTY_SB_CLIP, 'b')
   call timer_start(0, {-> execute('qa!')})
 endfunction
 
@@ -39,4 +38,10 @@ nnoremap <silent> q :qa!<CR>
 nnoremap <silent> <Esc> :qa!<CR>
 EOF
 
-vim -N -u "$vimrc" -n -c 'normal! G$' "$tmp" </dev/tty
+KITTY_SB_CLIP="$clip" vim -N -u "$vimrc" -n -c 'normal! G$' "$tmp" </dev/tty
+
+# Copy AFTER Vim exits, in a detached session so wl-copy's Wayland owner survives overlay close,
+# while waiting synchronously for wl-copy to finish reading $clip before trap deletes it.
+if [ -f "$clip" ]; then
+    setsid -w wl-copy < "$clip" >/dev/null 2>&1 || wl-copy < "$clip" >/dev/null 2>&1 || true
+fi
