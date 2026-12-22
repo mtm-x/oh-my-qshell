@@ -279,7 +279,10 @@ Item {
                 Keys.onEnterPressed: wp.applyCurrent()
                 Keys.onEscapePressed: wp.open = false
                 Keys.onPressed: function(ev) {
-                    if (ev.key === Qt.Key_H) {
+                    if (ev.key === Qt.Key_Q) {
+                        wp.close();
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_H) {
                         wp.step(-1);
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_L) {

@@ -223,7 +223,10 @@ Item {
                         bt.activateDevice(btWin.sortedDevices[bt.selectedIdx]);
                 }
                 Keys.onPressed: function(ev) {
-                    if (ev.key === Qt.Key_J && btWin.sortedDevices.length > 0) {
+                    if (ev.key === Qt.Key_Q) {
+                        bt.close();
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_J && btWin.sortedDevices.length > 0) {
                         bt.selectedIdx = (bt.selectedIdx + 1) % btWin.sortedDevices.length;
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_K && btWin.sortedDevices.length > 0) {

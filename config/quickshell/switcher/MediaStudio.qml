@@ -623,22 +623,25 @@ Item {
                 Keys.onEscapePressed: ms.close()
 
                 Keys.onPressed: function(ev) {
-                    if (ev.key === Qt.Key_Space) {
+                    if (ev.key === Qt.Key_Q) {
+                        ms.close();
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_Space) {
                         if (studioWin.pl) {
                             studioWin.pl.togglePlaying();
                             studioWin.flash(studioWin.playing ? "PAUSED" : "PLAYING");
                         }
                         ev.accepted = true;
-                    } else if (ev.key === Qt.Key_Right) {
+                    } else if (ev.key === Qt.Key_Right || ev.key === Qt.Key_L) {
                         studioWin.seekBy((ev.modifiers & Qt.ShiftModifier) ? 15 : 5);
                         ev.accepted = true;
-                    } else if (ev.key === Qt.Key_Left) {
+                    } else if (ev.key === Qt.Key_Left || ev.key === Qt.Key_H) {
                         studioWin.seekBy((ev.modifiers & Qt.ShiftModifier) ? -15 : -5);
                         ev.accepted = true;
-                    } else if (ev.key === Qt.Key_Up) {
+                    } else if (ev.key === Qt.Key_Up || ev.key === Qt.Key_K) {
                         studioWin.adjustVolume(0.05);
                         ev.accepted = true;
-                    } else if (ev.key === Qt.Key_Down) {
+                    } else if (ev.key === Qt.Key_Down || ev.key === Qt.Key_J) {
                         studioWin.adjustVolume(-0.05);
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_M) {

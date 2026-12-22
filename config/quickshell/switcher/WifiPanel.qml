@@ -371,7 +371,10 @@ Item {
                 }
                 Keys.onPressed: function(ev) {
                     if (wf.pskTargetSsid !== "") return;
-                    if (ev.key === Qt.Key_J && wfWin.sortedNetworks.length > 0) {
+                    if (ev.key === Qt.Key_Q) {
+                        wf.close();
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_J && wfWin.sortedNetworks.length > 0) {
                         wf.selectedIdx = (wf.selectedIdx + 1) % wfWin.sortedNetworks.length;
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_K && wfWin.sortedNetworks.length > 0) {

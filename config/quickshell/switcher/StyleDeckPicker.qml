@@ -284,7 +284,10 @@ PanelWindow {
         Keys.onEscapePressed: pickerWin.closeRequested()
         Keys.onPressed: function(ev) {
             var noMod = !(ev.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier));
-            if (noMod && ev.key === Qt.Key_T) {
+            if (noMod && ev.key === Qt.Key_Q) {
+                pickerWin.closeRequested();
+                ev.accepted = true;
+            } else if (noMod && ev.key === Qt.Key_T) {
                 pickerWin.switchTab(0);
                 ev.accepted = true;
             } else if (noMod && ev.key === Qt.Key_B) {

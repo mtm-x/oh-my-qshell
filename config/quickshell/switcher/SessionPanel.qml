@@ -516,7 +516,10 @@ Item {
 
                 Keys.onPressed: function(ev) {
                     if (sp.saveMode || sp.renameMode) return;
-                    if (ev.key === Qt.Key_Down || ev.key === Qt.Key_J) {
+                    if (ev.key === Qt.Key_Q) {
+                        sp.close();
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_Down || ev.key === Qt.Key_J) {
                         if (sp.selectedIndex < sp.filteredSnapshots.length - 1) sp.selectSnapshot(sp.selectedIndex + 1);
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_Up || ev.key === Qt.Key_K) {
