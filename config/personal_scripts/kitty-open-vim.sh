@@ -13,6 +13,12 @@ fi
 raw="${raw#[\"\'\`\(\[\<]}"
 raw="${raw%[\"\'\`\)\]\>,;.]}"
 
+# Open HTTP(S) URLs directly in the default browser (Zen) and exit overlay immediately
+if [[ "$raw" =~ ^https?:// ]]; then
+    setsid -f xdg-open "$raw" </dev/null >/dev/null 2>&1
+    exit 0
+fi
+
 line=""
 col=""
 
