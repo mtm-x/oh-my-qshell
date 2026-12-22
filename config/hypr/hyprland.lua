@@ -407,7 +407,7 @@ hl.bind(MOD .. " + CTRL + ALT + Right", hl.dsp.window.move({ workspace = "r+1" }
 hl.bind(MOD .. " + CTRL + ALT + Left",  hl.dsp.window.move({ workspace = "r-1" }),                 { description = "Move window to prev workspace" })
 hl.bind(MOD .. " + mouse_down",         hl.dsp.focus({ workspace = "e+1" }),                       { description = "Scroll next workspace" })
 hl.bind(MOD .. " + mouse_up",           hl.dsp.focus({ workspace = "e-1" }),                       { description = "Scroll prev workspace" })
-hl.bind(MOD .. " + S",                  hl.dsp.workspace.toggle_special("scratchpad"),             { description = "Toggle scratchpad" })
+hl.bind(MOD .. " + S",                  hl.dsp.exec_cmd(home .. "/.config/personal_scripts/scratchpad-toggle.sh"), { description = "Toggle scratchpad (auto-spawn Kitty)" })
 hl.bind(MOD .. " + SHIFT + S",          hl.dsp.window.move({ workspace = "special:scratchpad" }),  { description = "Move to scratchpad" })
 hl.bind(MOD .. " + ALT + S",            hl.dsp.window.move({ workspace = "special:scratchpad", follow = false }), { description = "Move silently to scratchpad" })
 
