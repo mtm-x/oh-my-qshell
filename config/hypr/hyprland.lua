@@ -676,6 +676,9 @@ hl.window_rule({
     name      = "kitty-session-scratchpad",
     match     = { class = "^(kitty-ws-scratchpad)$" },
     workspace = "special:scratchpad silent",
+    float     = true,
+    size      = "(monitor_w*0.58) (monitor_h*0.52)",
+    center    = true,
     opacity   = "0.88 0.84 1.0",
 })
 
