@@ -224,7 +224,7 @@ hl.bind(MOD .. " + Q",         hl.dsp.window.close(),                      { des
 hl.bind("ALT + F4",            hl.dsp.window.close(),                      { description = "Close focused window" })
 hl.bind(MOD .. " + ALT + F4",  hl.dsp.window.kill(),                       { description = "Kill focused window" })
 hl.bind(MOD .. " + Delete",    hl.dsp.exit(),                              { description = "Exit Hyprland session" })
-hl.bind(MOD .. " + W",         hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
+hl.bind(MOD .. " + ALT + W",   hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
 hl.bind(MOD .. " + G",         hl.dsp.group.toggle(),                      { description = "Toggle group" })
 hl.bind(MOD .. " + X",         hl.dsp.window.fullscreen(),                 { description = "Toggle fullscreen" })
 hl.bind(MOD .. " + SHIFT + F", hl.dsp.window.pin(),                        { description = "Toggle pin window" })
@@ -777,6 +777,13 @@ hl.window_rule({
     opacity = "1.0 1.0 1.0",
     no_blur = true,
     no_anim = true,
+})
+
+-- Distinct border on floating windows so near-fullscreen floats are immediately obvious
+hl.window_rule({
+    name         = "floating-window-border",
+    match        = { float = true, fullscreen = false },
+    border_color = { colors = { "rgba(38bdf8ee)", "rgba(0284c7cc)" }, angle = 45 },
 })
 
 -- Common floating dialogs
