@@ -1,23 +1,41 @@
 #!/usr/bin/env bash
-# Open Kitty scrollback in fast minimal Vim.
+# Kitty scrollback_pager using fast minimal Vim.
+# Preserves exact scrolled viewport position (INPUT_LINE_NUMBER / CURSOR_LINE / CURSOR_COLUMN).
 # Any yank (yy, v+y, V+y, Ctrl+v+y, yiw, 3yy, etc.) copies to Wayland clipboard and closes immediately.
 
 set -euo pipefail
+
+input_line="${1:-0}"
+cursor_line="${2:-0}"
+cursor_col="${3:-0}"
 
 tmp="$(mktemp /tmp/kitty-sb.XXXXXX)"
 vimrc="$(mktemp /tmp/kitty-sb-rc.XXXXXX)"
 clip="$(mktemp -u /tmp/kitty-sb-clip.XXXXXX)"
 trap 'rm -f "$tmp" "$vimrc" "$clip"' EXIT
 
-# Strip ANSI escapes and trailing blank lines so cursor lands on the last real output line
-sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' \
-    | awk '{ lines[NR] = $0; if ($0 ~ /[^[:space:]]/) last = NR } END { for (i = 1; i <= last; i++) print lines[i] }' > "$tmp"
+# Strip ANSI CSI/OSC escapes and carriage returns while keeping exact 1:1 line numbers
+perl -pe 's/\e\][^\a\e]*(?:\a|\e\\)//g; s/\e\[[0-9;?]*[ -\/]*[@-~]//g; s/\r//g' > "$tmp"
+
+# Compute exact Vim startup positioning so the viewport never jumps
+pos_cmd="normal! G$"
+if [[ "$input_line" =~ ^[0-9]+$ ]] && [ "$input_line" -gt 0 ]; then
+    if [[ "$cursor_line" =~ ^[0-9]+$ ]] && [ "$cursor_line" -gt 0 ]; then
+        target_line=$(( input_line + cursor_line - 1 ))
+        target_col=$(( cursor_col > 0 ? cursor_col : 1 ))
+        pos_cmd="call cursor(${input_line}, 1) | normal! zt | call cursor(${target_line}, ${target_col})"
+    else
+        # User scrolled up: lock viewport to the exact scrolled position and put cursor in the middle
+        pos_cmd="call cursor(${input_line}, 1) | normal! ztM"
+    fi
+fi
 
 cat <<'EOF' > "$vimrc"
 set nocompatible
 set nomodifiable noswapfile nowrap
 set ignorecase smartcase incsearch hlsearch
 set laststatus=0 nonumber norelativenumber
+set scrolloff=0
 set ttimeoutlen=10
 set clipboard=
 
@@ -38,10 +56,8 @@ nnoremap <silent> q :qa!<CR>
 nnoremap <silent> <Esc> :qa!<CR>
 EOF
 
-KITTY_SB_CLIP="$clip" vim -N -u "$vimrc" -n -c 'normal! G$' "$tmp" </dev/tty
+KITTY_SB_CLIP="$clip" vim -N -u "$vimrc" -n -c "$pos_cmd" "$tmp" </dev/tty
 
-# Copy AFTER Vim exits, in a detached session so wl-copy's Wayland owner survives overlay close,
-# while waiting synchronously for wl-copy to finish reading $clip before trap deletes it.
 if [ -f "$clip" ]; then
     setsid -w wl-copy < "$clip" >/dev/null 2>&1 || wl-copy < "$clip" >/dev/null 2>&1 || true
 fi
