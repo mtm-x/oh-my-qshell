@@ -9,9 +9,9 @@ if [ -z "$raw" ]; then
     exit 0
 fi
 
-# Strip surrounding quotes/brackets/trailing punctuation
-raw="${raw#[\"\'\(\[\<]}"
-raw="${raw%[\"\'\)\]\>,;.]}"
+# Strip surrounding quotes/backticks/brackets/trailing punctuation
+raw="${raw#[\"\'\`\(\[\<]}"
+raw="${raw%[\"\'\`\)\]\>,;.]}"
 
 line=""
 col=""
@@ -37,9 +37,9 @@ if [ ! -e "$raw" ]; then
     fi
 fi
 
-# Expand leading ~/
+# Expand leading ~/ (quote ~/ so bash doesn't tilde-expand the pattern itself)
 if [[ "$raw" == "~/"* ]]; then
-    raw="${HOME}/${raw#~/}"
+    raw="${HOME}/${raw#"~/"}"
 fi
 
 resolve_path() {
