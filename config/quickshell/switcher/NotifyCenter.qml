@@ -865,7 +865,7 @@ Item {
     }
 
     // =====================================================================
-    // FLOATING TOP-RIGHT UNSEEN PRIORITY BADGE (ABOVE ALL APPS)
+    // FLOATING TOP-RIGHT UNSEEN PRIORITY ICON (ABOVE ALL APPS, NO BOX)
     // =====================================================================
     LazyLoader {
         active: nc.unseenPriorityCount > 0 && !nc.drawerOpen && nc.toasts.length === 0
@@ -880,7 +880,7 @@ Item {
                     screen: modelData
 
                     WlrLayershell.layer: WlrLayer.Overlay
-                    WlrLayershell.namespace: "quickshell-notify-toast"
+                    WlrLayershell.namespace: "quickshell-notify-badge"
                     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                     exclusionMode: ExclusionMode.Ignore
                     color: "transparent"
@@ -894,69 +894,50 @@ Item {
                         right: 12
                     }
 
-                    implicitWidth: badgeCard.implicitWidth
-                    implicitHeight: badgeCard.implicitHeight
+                    implicitWidth: badgeWrap.implicitWidth
+                    implicitHeight: badgeWrap.implicitHeight
 
-                    Rectangle {
-                        id: badgeCard
+                    Item {
+                        id: badgeWrap
                         readonly property color sigColor: nc.unseenHasCritical ? nc.dangerColor : nc.accentColor
-                        implicitWidth: Math.max(46, badgeRow.implicitWidth + 20)
-                        implicitHeight: 28
-                        radius: nc.innerRadius
-                        color: badgeMa.containsMouse ? nc.cardHover : nc.surfaceBase
-                        border.width: 1
-                        border.color: sigColor
+                        implicitWidth: Math.max(26, badgeRow.implicitWidth + 6)
+                        implicitHeight: 26
                         opacity: 0
-                        scale: 0.92
+                        scale: badgeMa.containsMouse ? 1.1 : 1.0
 
                         Component.onCompleted: {
                             opacity = 1;
-                            scale = 1.0;
                         }
 
                         Behavior on opacity {
                             NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
                         }
                         Behavior on scale {
-                            NumberAnimation { duration: 160; easing.type: Easing.OutExpo }
-                        }
-                        Behavior on color {
-                            ColorAnimation { duration: 120 }
-                        }
-                        Behavior on border.color {
-                            ColorAnimation { duration: 120 }
-                        }
-
-                        // Surgical 2px left accent bar
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.topMargin: 6
-                            anchors.bottomMargin: 6
-                            width: 2
-                            radius: 1
-                            color: badgeCard.sigColor
+                            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                         }
 
                         Row {
                             id: badgeRow
                             anchors.centerIn: parent
-                            anchors.horizontalCenterOffset: 1
-                            spacing: 6
+                            spacing: 3
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: "󱅫"
-                                color: badgeCard.sigColor
+                                color: badgeWrap.sigColor
+                                style: Text.Outline
+                                styleColor: "#D9040406"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.pixelSize: 18
                             }
 
                             Text {
+                                visible: nc.unseenPriorityCount > 1
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: String(nc.unseenPriorityCount)
                                 color: nc.fgPrimary
+                                style: Text.Outline
+                                styleColor: "#D9040406"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                                 font.bold: true
