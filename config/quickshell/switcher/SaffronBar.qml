@@ -123,6 +123,9 @@ Item {
             var w = wins[i];
             if (w && w.workspace && w.workspace.id > 0) out.push(w);
         }
+        out.sort(function(a, b) {
+            return (a.workspace ? a.workspace.id : 999) - (b.workspace ? b.workspace.id : 999);
+        });
         return out;
     }
 
@@ -379,6 +382,7 @@ Item {
                                     readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
                                     readonly property string ico: sb.resolveIcon(cls)
                                     readonly property bool focused: modelData ? modelData.activated : false
+                                    readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
                                     readonly property string fallbackChar: cls.length > 0 ? cls.charAt(0).toUpperCase() : "•"
 
                                     width: 30
@@ -412,6 +416,27 @@ Item {
                                             opacity: sWin.focused ? 1.0 : (sWinMa.containsMouse ? 0.96 : 0.62)
                                             mipmap: true
                                             Behavior on opacity { NumberAnimation { duration: 120 } }
+                                        }
+
+                                        Rectangle {
+                                            visible: sWin.wsId > 0
+                                            anchors.bottom: parent.bottom
+                                            anchors.right: parent.right
+                                            width: sWin.wsId >= 10 ? 15 : 12
+                                            height: 12
+                                            radius: 3
+                                            color: "#EB040406"
+                                            border.width: 1
+                                            border.color: sWin.focused ? sb.accentColor : "#26FFFFFF"
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: String(sWin.wsId)
+                                                color: sWin.focused ? sb.accentColor : sb.fgPrimary
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 9
+                                                font.bold: true
+                                            }
                                         }
 
                                         Text {

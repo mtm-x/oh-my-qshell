@@ -357,6 +357,7 @@ Item {
                                 readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
                                 readonly property string ico: yz.resolveIcon(cls)
                                 readonly property bool focused: modelData ? modelData.activated : false
+                                readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
                                 readonly property bool valid: modelData && modelData.workspace && modelData.workspace.id > 0
 
                                 visible: valid
@@ -388,6 +389,27 @@ Item {
                                         radius: 1
                                         color: yz.accentColor
                                         Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
+                                    }
+
+                                    Rectangle {
+                                        visible: yzApp.wsId > 0
+                                        anchors.top: parent.top
+                                        anchors.right: parent.right
+                                        width: yzApp.wsId >= 10 ? 15 : 12
+                                        height: 12
+                                        radius: 3
+                                        color: "#EB040406"
+                                        border.width: 1
+                                        border.color: yzApp.focused ? yz.accentColor : "#26FFFFFF"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: String(yzApp.wsId)
+                                            color: yzApp.focused ? yz.accentColor : yz.fgPrimary
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                        }
                                     }
 
                                     MouseArea {

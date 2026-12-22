@@ -123,6 +123,9 @@ Item {
             var w = wins[i];
             if (w && w.workspace && w.workspace.id > 0) out.push(w);
         }
+        out.sort(function(a, b) {
+            return (a.workspace ? a.workspace.id : 999) - (b.workspace ? b.workspace.id : 999);
+        });
         return out;
     }
 
@@ -365,6 +368,7 @@ Item {
                                     readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
                                     readonly property string ico: mb.resolveIcon(cls)
                                     readonly property bool focused: modelData ? modelData.activated : false
+                                    readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
                                     readonly property string fallbackChar: cls.length > 0 ? cls.charAt(0).toUpperCase() : "•"
 
                                     width: 30
@@ -408,6 +412,27 @@ Item {
                                             radius: 1
                                             color: mb.accentColor
                                             Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
+                                        }
+
+                                        Rectangle {
+                                            visible: mWin.wsId > 0
+                                            anchors.top: parent.top
+                                            anchors.right: parent.right
+                                            width: mWin.wsId >= 10 ? 15 : 12
+                                            height: 12
+                                            radius: 3
+                                            color: "#EB040406"
+                                            border.width: 1
+                                            border.color: mWin.focused ? mb.accentColor : "#26FFFFFF"
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: String(mWin.wsId)
+                                                color: mWin.focused ? mb.accentColor : mb.fgPrimary
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 9
+                                                font.bold: true
+                                            }
                                         }
 
                                         MouseArea {

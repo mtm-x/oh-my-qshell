@@ -360,6 +360,7 @@ Item {
                                         readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
                                         readonly property string ico: tb.resolveIcon(cls)
                                         readonly property bool focused: modelData ? modelData.activated : false
+                                        readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
                                         readonly property bool valid: modelData && modelData.workspace && modelData.workspace.id > 0
 
                                         visible: valid
@@ -389,6 +390,27 @@ Item {
                                                 height: 2
                                                 color: sumiWin.focused ? tb.accentColor : "transparent"
                                                 Behavior on color { ColorAnimation { duration: 140 } }
+                                            }
+
+                                            Rectangle {
+                                                visible: sumiWin.wsId > 0
+                                                anchors.top: parent.top
+                                                anchors.right: parent.right
+                                                width: sumiWin.wsId >= 10 ? 15 : 12
+                                                height: 12
+                                                radius: 2
+                                                color: "#EB040406"
+                                                border.width: 1
+                                                border.color: sumiWin.focused ? tb.accentColor : "#26FFFFFF"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: String(sumiWin.wsId)
+                                                    color: sumiWin.focused ? tb.accentColor : "#F0FFFFFF"
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                }
                                             }
 
                                             MouseArea {
@@ -869,6 +891,7 @@ Item {
                                         readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
                                         readonly property string ico: tb.resolveIcon(cls)
                                         readonly property bool focused: modelData ? modelData.activated : false
+                                        readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
                                         readonly property bool valid: modelData && modelData.workspace && modelData.workspace.id > 0
 
                                         visible: valid
@@ -899,6 +922,27 @@ Item {
                                                 radius: 1
                                                 color: tb.accentColor
                                                 Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+                                            }
+
+                                            Rectangle {
+                                                visible: monoWin.wsId > 0
+                                                anchors.top: parent.top
+                                                anchors.right: parent.right
+                                                width: monoWin.wsId >= 10 ? 15 : 12
+                                                height: 12
+                                                radius: 3
+                                                color: "#EB040406"
+                                                border.width: 1
+                                                border.color: monoWin.focused ? tb.accentColor : "#26FFFFFF"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: String(monoWin.wsId)
+                                                    color: monoWin.focused ? tb.accentColor : "#F0FFFFFF"
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                }
                                             }
 
                                             MouseArea {
@@ -1407,6 +1451,7 @@ Item {
                                         readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
                                         readonly property string ico: tb.resolveIcon(cls)
                                         readonly property bool focused: modelData ? modelData.activated : false
+                                        readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
                                         readonly property bool valid: modelData && modelData.workspace && modelData.workspace.id > 0
 
                                         visible: valid
@@ -1438,6 +1483,27 @@ Item {
                                                 radius: 1
                                                 color: "#e8cf9a"
                                                 Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+                                            }
+
+                                            Rectangle {
+                                                visible: winItem.wsId > 0
+                                                anchors.top: parent.top
+                                                anchors.right: parent.right
+                                                width: winItem.wsId >= 10 ? 15 : 12
+                                                height: 12
+                                                radius: 3
+                                                color: "#EB040406"
+                                                border.width: 1
+                                                border.color: winItem.focused ? "#e8cf9a" : "#26FFFFFF"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: String(winItem.wsId)
+                                                    color: winItem.focused ? "#e8cf9a" : "#F0FFFFFF"
+                                                    font.family: "JetBrainsMono Nerd Font"
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                }
                                             }
 
                                             MouseArea {
