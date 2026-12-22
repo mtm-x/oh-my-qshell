@@ -261,6 +261,7 @@ hl.bind(MOD .. " + SHIFT + X", hl.dsp.window.resize(), { mouse = true, descripti
 
 -- Custom Shell (Quickshell Launcher/Bar/Notifications/Switcher, Theme Switcher, Lock, Logout)
 hl.bind(MOD .. " + A",         hl.dsp.exec_cmd("qs -c switcher ipc call launcher toggle"),                                                 { description = "Application launcher" })
+hl.bind(MOD .. " + BackSpace", hl.dsp.focus({ workspace = "previous" }),                                                                   { description = "Previous workspace (ping-pong)" })
 hl.bind(MOD .. " + N",         hl.dsp.exec_cmd("qs -c switcher ipc call notify toggle"),                                                  { description = "Notifications drawer" })
 hl.bind(MOD .. " + Z",         hl.dsp.exec_cmd(home .. "/.config/personal_scripts/theme-switch.sh --bar-toggle"),                         { description = "Toggle bar / deck" })
 hl.bind(MOD .. " + SHIFT + T", hl.dsp.exec_cmd(home .. "/.config/personal_scripts/theme-switch.sh --menu"),                              { description = "Theme & style deck" })
@@ -324,9 +325,14 @@ hl.bind(MOD .. " + T",         hl.dsp.exec_cmd(terminal),                       
 hl.bind(MOD .. " + ALT + T",   hl.dsp.exec_cmd("kitty --single-instance --class floating-kitty"),    { description = "Floating terminal" })
 hl.bind(MOD .. " + E",         hl.dsp.exec_cmd(terminal .. " -e " .. explorer),                      { description = "File explorer (yazi)" })
 hl.bind(MOD .. " + ALT + E",   hl.dsp.exec_cmd('qs -c switcher ipc call files toggle ""'),            { description = "File manager (QML)" })
-hl.bind(MOD .. " + B",         hl.dsp.exec_cmd(browser),                                             { description = "Web browser" })
-hl.bind(MOD .. " + D",         hl.dsp.exec_cmd("discord"),                                           { description = "Discord" })
-hl.bind(MOD .. " + F",         hl.dsp.exec_cmd("sioyek"),                                            { description = "Sioyek PDF reader" })
+local function focus_or_launch(class_regex, cmd)
+    return hl.dsp.exec_cmd(home .. "/.config/personal_scripts/focus-or-launch.sh '" .. class_regex .. "' " .. cmd)
+end
+
+hl.bind(MOD .. " + grave",     focus_or_launch("^(kitty|kitty-ws-.+)$", terminal),                     { description = "Terminal (focus / cycle / launch)" })
+hl.bind(MOD .. " + B",         focus_or_launch("^(zen|zen-alpha|zen-browser)$", browser),            { description = "Web browser (focus or launch)" })
+hl.bind(MOD .. " + D",         focus_or_launch("^(discord|vesktop)$", "discord"),                    { description = "Discord (focus or launch)" })
+hl.bind(MOD .. " + F",         focus_or_launch("^sioyek$", "sioyek"),                                { description = "Sioyek PDF (focus or launch)" })
 hl.bind(MOD .. " + V",         hl.dsp.exec_cmd("qs -c switcher ipc call clipboard toggle"),           { description = "Clipboard palette" })
 hl.bind(MOD .. " + C",         hl.dsp.exec_cmd("qs -c switcher ipc call clock toggle"),               { description = "Floating clock" })
 hl.bind(MOD .. " + M",         hl.dsp.exec_cmd("qs -c switcher ipc call media toggle"),                   { description = "Media visualizer studio" })
