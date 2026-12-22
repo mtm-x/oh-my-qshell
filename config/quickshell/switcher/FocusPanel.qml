@@ -725,9 +725,54 @@ Item {
                     }
                 }
 
+                property string selectedTaskId: ""
+
+                function orderedTasks() {
+                    return (fp.pendingTasks || []).concat(fp.finishedTasks || []);
+                }
+
+                function stepTask(delta) {
+                    var list = focusStage.orderedTasks();
+                    if (list.length === 0) {
+                        focusStage.selectedTaskId = "";
+                        return;
+                    }
+                    var idx = -1;
+                    for (var i = 0; i < list.length; i++) {
+                        if (list[i].id === focusStage.selectedTaskId) { idx = i; break; }
+                    }
+                    if (idx === -1) idx = (delta > 0) ? 0 : (list.length - 1);
+                    else idx = (idx + delta + list.length) % list.length;
+                    focusStage.selectedTaskId = list[idx].id;
+                }
+
+                function currentTask() {
+                    var list = focusStage.orderedTasks();
+                    if (list.length === 0) return null;
+                    for (var i = 0; i < list.length; i++) {
+                        if (list[i].id === focusStage.selectedTaskId) return list[i];
+                    }
+                    return list[0];
+                }
+
                 Keys.onPressed: function(ev) {
                     if (taskInput.activeFocus || listTitleInput.activeFocus || fp.editingTaskId !== "") return;
-                    if (ev.key === Qt.Key_Space) { fp.toggleRun(); ev.accepted = true; }
+                    if (ev.key === Qt.Key_Q) { fp.close(); ev.accepted = true; }
+                    else if (ev.key === Qt.Key_J || ev.key === Qt.Key_Down) { focusStage.stepTask(1); ev.accepted = true; }
+                    else if (ev.key === Qt.Key_K || ev.key === Qt.Key_Up) { focusStage.stepTask(-1); ev.accepted = true; }
+                    else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
+                        var t = focusStage.currentTask();
+                        if (t) fp.toggleTaskDone(t.id);
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_X) {
+                        var td = focusStage.currentTask();
+                        if (td) {
+                            focusStage.stepTask(1);
+                            if (focusStage.selectedTaskId === td.id) focusStage.selectedTaskId = "";
+                            fp.deleteTask(td.id);
+                        }
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_Space) { fp.toggleRun(); ev.accepted = true; }
                     else if (ev.key === Qt.Key_R) { fp.resetTimer(); ev.accepted = true; }
                     else if (ev.key === Qt.Key_S) { fp.advancePhase(false); ev.accepted = true; }
                     else if (ev.key === Qt.Key_1) { fp.setPhase("focus"); ev.accepted = true; }
@@ -1522,11 +1567,24 @@ Item {
                         id: tRow
                         readonly property bool isPinned: fp.pinnedTaskId === modelData.id
                         readonly property bool isEditing: fp.editingTaskId === modelData.id
+                        readonly property bool kbSelected: focusStage.selectedTaskId === modelData.id
                         readonly property bool hovered: tRowMa.containsMouse || urgMa.containsMouse || pinMa.containsMouse || editMa.containsMouse || delMa.containsMouse
                         width: taskCol.width
                         height: 34
                         radius: fp.innerRadius
-                        color: isEditing ? "#16FFFFFF" : (hovered ? "#0EFFFFFF" : "transparent")
+                        color: isEditing ? "#16FFFFFF" : (kbSelected ? "#12FFFFFF" : (hovered ? "#0EFFFFFF" : "transparent"))
+
+                        Rectangle {
+                            visible: tRow.kbSelected
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.topMargin: 5
+                            anchors.bottomMargin: 5
+                            width: 2
+                            radius: 1
+                            color: fp.accentColor
+                        }
 
                         MouseArea {
                             id: tRowMa

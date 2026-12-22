@@ -1111,7 +1111,63 @@ Item {
                 anchors.fill: parent
                 focus: true
 
+                property int selectedFeedIdx: -1
+
+                function stepNotification(delta) {
+                    var m = nc.feedModel || [];
+                    var indices = [];
+                    for (var i = 0; i < m.length; i++) {
+                        if (m[i] && !m[i].isGroupHeader) indices.push(i);
+                    }
+                    if (indices.length === 0) {
+                        selectedFeedIdx = -1;
+                        return;
+                    }
+                    var pos = indices.indexOf(selectedFeedIdx);
+                    if (pos === -1) pos = (delta > 0) ? 0 : (indices.length - 1);
+                    else pos = (pos + delta + indices.length) % indices.length;
+                    selectedFeedIdx = indices[pos];
+                    feedList.positionViewAtIndex(selectedFeedIdx, ListView.Contain);
+                }
+
+                function currentNotif() {
+                    var m = nc.feedModel || [];
+                    if (selectedFeedIdx >= 0 && selectedFeedIdx < m.length && m[selectedFeedIdx] && !m[selectedFeedIdx].isGroupHeader)
+                        return m[selectedFeedIdx];
+                    for (var i = 0; i < m.length; i++) {
+                        if (m[i] && !m[i].isGroupHeader) return m[i];
+                    }
+                    return null;
+                }
+
                 Keys.onEscapePressed: nc.drawerOpen = false
+                Keys.onPressed: function(ev) {
+                    if (ev.key === Qt.Key_Q) {
+                        nc.drawerOpen = false;
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_J || ev.key === Qt.Key_Down) {
+                        drawerRoot.stepNotification(1);
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_K || ev.key === Qt.Key_Up) {
+                        drawerRoot.stepNotification(-1);
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
+                        var act = drawerRoot.currentNotif();
+                        if (act) nc.activateNotification(act, true);
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_X) {
+                        var del = drawerRoot.currentNotif();
+                        if (del) nc.dismissNotification(del.id);
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_C && (ev.modifiers & Qt.ShiftModifier)) {
+                        nc.clearAll();
+                        drawerRoot.selectedFeedIdx = -1;
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_D && (ev.modifiers & Qt.ShiftModifier)) {
+                        nc.toggleDnd();
+                        ev.accepted = true;
+                    }
+                }
 
                 // Invisible click-outside dismiss area
                 MouseArea {
@@ -1591,6 +1647,8 @@ Item {
                                 delegate: Item {
                                     id: feedRow
                                     required property var modelData
+                                    required property int index
+                                    readonly property bool kbSelected: drawerRoot.selectedFeedIdx === index && !modelData.isGroupHeader
                                     width: feedList.width - (feedList.contentHeight > feedList.height + 1 ? 10 : 0)
                                     implicitHeight: modelData.isGroupHeader ? 24 : card.implicitHeight
 
@@ -1643,9 +1701,9 @@ Item {
                                         width: parent.width
                                         implicitHeight: cardInner.implicitHeight + 22
                                         radius: nc.trayRadius
-                                        color: cardHover.containsMouse ? nc.cardHover : nc.cardBg
+                                        color: (cardHover.containsMouse || feedRow.kbSelected) ? nc.cardHover : nc.cardBg
                                         border.width: 1
-                                        border.color: feedRow.modelData.critical ? "#66E56B64" : "#14FFFFFF"
+                                        border.color: feedRow.kbSelected ? nc.accentColor : (feedRow.modelData.critical ? "#66E56B64" : "#14FFFFFF")
 
                                         Behavior on color {
                                             ColorAnimation { duration: 120 }
