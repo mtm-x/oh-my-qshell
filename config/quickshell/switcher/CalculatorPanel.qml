@@ -333,6 +333,19 @@ Item {
                     num += s[i++];
                 }
                 if (num === ".") return "";
+                if (i < s.length && (s[i] === "e" || s[i] === "E")) {
+                    var expStart = i;
+                    var expStr = s[i++];
+                    if (i < s.length && (s[i] === "+" || s[i] === "-"))
+                        expStr += s[i++];
+                    var expDigits = 0;
+                    while (i < s.length && s[i] >= "0" && s[i] <= "9") {
+                        expStr += s[i++];
+                        expDigits++;
+                    }
+                    if (expDigits > 0) num += expStr;
+                    else i = expStart;
+                }
                 tokens.push({ t: "num", v: parseFloat(num) });
             } else if ("+-*/%^()".indexOf(ch) !== -1) {
                 tokens.push({ t: "op", v: ch });
@@ -419,10 +432,30 @@ Item {
         return formatNum(result);
     }
 
+    function evalBasicPartial(raw) {
+        if (!raw) return "";
+        var s = String(raw).trim();
+        while (s.length > 0 && "+-*/%^(".indexOf(s[s.length - 1]) !== -1)
+            s = s.slice(0, -1);
+        if (s === "") return "";
+        return calc.evalBasicExpr(s);
+    }
+
     readonly property string basicLiveResult: {
         if (calc.basicExpr.trim() === "") return calc.basicAns;
         var r = calc.evalBasicExpr(calc.basicExpr);
         return r !== "" ? r : "";
+    }
+
+    readonly property string basicPartialResult: {
+        if (calc.basicExpr.trim() === "") return calc.basicAns;
+        if (calc.basicLiveResult !== "") return calc.basicLiveResult;
+        return calc.evalBasicPartial(calc.basicExpr);
+    }
+
+    readonly property bool basicHasOp: {
+        if (calc.basicExpr === "") return false;
+        return !/^[+-]?\d*\.?\d*(?:[eE][+-]?\d+)?$/.test(calc.basicExpr);
     }
 
     function basicAppend(tok) {
@@ -503,7 +536,7 @@ Item {
         var res = calc.evalBasicExpr(calc.basicExpr);
         if (res === "") return;
         if (calc.basicJustEvaluated && calc.basicExpr === res) return;
-        var pretty = calc.basicExpr.replace(/\*/g, "×").replace(/\//g, "÷").replace(/-/g, "−");
+        var pretty = calc.prettyBasicExpr(calc.basicExpr).trim();
         var nextH = [{ expr: pretty, rawExpr: calc.basicExpr, result: res }];
         for (var i = 0; i < calc.basicHistory.length && nextH.length < 50; i++)
             nextH.push(calc.basicHistory[i]);
@@ -516,7 +549,32 @@ Item {
     }
 
     function prettyBasicExpr(e) {
-        return String(e || "").replace(/\*/g, " × ").replace(/\//g, " ÷ ").replace(/\+/g, " + ").replace(/\^/g, "^").replace(/%/g, " % ");
+        var s = String(e || "");
+        var out = "";
+        for (var i = 0; i < s.length; i++) {
+            var ch = s[i];
+            var prev = i > 0 ? s[i - 1] : "";
+            if (ch === "*") out += " × ";
+            else if (ch === "/") out += " ÷ ";
+            else if (ch === "%") out += " % ";
+            else if (ch === "^") out += "^";
+            else if (ch === "+") {
+                if (prev === "e" || prev === "E" || prev === "" || "(+-*/%^".indexOf(prev) !== -1)
+                    out += "+";
+                else
+                    out += " + ";
+            } else if (ch === "-") {
+                if (prev === "e" || prev === "E")
+                    out += "-";
+                else if (prev === "" || "(+-*/%^".indexOf(prev) !== -1)
+                    out += "−";
+                else
+                    out += " − ";
+            } else {
+                out += ch;
+            }
+        }
+        return out;
     }
 
     // delta: +1 = older, -1 = newer; resultOnly: load result instead of expression (Basic mode)
@@ -628,6 +686,14 @@ Item {
     // =====================================================================
     Process { id: copyProc; running: false }
 
+    Process {
+        id: pasteProc
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: calc.handlePasteText(this.text)
+        }
+    }
+
     Timer {
         id: copyFlashTimer
         interval: 950
@@ -651,6 +717,116 @@ Item {
             var val = calc.basicLiveResult !== "" ? calc.basicLiveResult : calc.basicAns;
             calc.copyText(val);
         }
+    }
+
+    function pasteFromClipboard(usePrimary) {
+        pasteProc.running = false;
+        var cmd = usePrimary
+            ? "(wl-paste -p -n -t text 2>/dev/null || wl-paste -n -t text 2>/dev/null) | head -c 512"
+            : "wl-paste -n -t text 2>/dev/null | head -c 512";
+        pasteProc.command = ["sh", "-c", cmd];
+        pasteProc.running = true;
+    }
+
+    function handlePasteText(raw) {
+        if (!raw) return;
+        var lines = String(raw).replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+        var line = "";
+        for (var i = 0; i < lines.length; i++) {
+            var trimmed = lines[i].trim();
+            if (trimmed !== "") { line = trimmed; break; }
+        }
+        if (line === "") return;
+
+        if (calc.mode === "prog") {
+            calc.pasteProg(line);
+        } else {
+            calc.pasteBasic(line);
+        }
+    }
+
+    function pasteBasic(line) {
+        var s = line.replace(/^=+/, "").replace(/=+$/, "").trim();
+        if (s === "") return;
+
+        // Convert single prefixed hex/bin/oct literal (e.g. 0xFF, 0b1010, 0o755)
+        var prefClean = s.replace(/[_\s]/g, "");
+        var mHex = prefClean.match(/^(-?)0[xX]([0-9a-fA-F]+)$/);
+        var mBin = prefClean.match(/^(-?)0[bB]([01]+)$/);
+        var mOct = prefClean.match(/^(-?)0[oO]([0-7]+)$/);
+        if (mHex) s = mHex[1] + String(parseInt(mHex[2], 16));
+        else if (mBin) s = mBin[1] + String(parseInt(mBin[2], 2));
+        else if (mOct) s = mOct[1] + String(parseInt(mOct[2], 8));
+        else {
+            s = s.replace(/[$€£¥₹]/g, "");
+            while (/(\d)_(\d)/.test(s)) s = s.replace(/(\d)_(\d)/g, "$1$2");
+            while (/(\d),(\d{3})(?!\d)/.test(s)) s = s.replace(/(\d),(\d{3})(?!\d)/g, "$1$2");
+            s = s.replace(/[×·⋅✕]/g, "*")
+                 .replace(/[÷⁄]/g, "/")
+                 .replace(/[−–—]/g, "-")
+                 .replace(/\*\*/g, "^")
+                 .replace(/[\[\{]/g, "(")
+                 .replace(/[\]\}]/g, ")")
+                 .replace(/\s+/g, "");
+            s = s.replace(/(\d|\))\(/g, "$1*(").replace(/\)(\d)/g, ")*$1");
+        }
+
+        var pasted = "";
+        var withoutSci = s.replace(/\d[eE][+-]?\d/g, "0");
+        if (/^[0-9.+\-*/%^()]+$/.test(withoutSci) && /[0-9]/.test(s)) {
+            pasted = s;
+        } else if (!/https?:\/\//i.test(line) && line.length <= 48) {
+            var nums = s.match(/[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g);
+            if (nums && nums.length === 1) pasted = nums[0];
+        }
+        if (pasted === "") return;
+
+        calc.basicHistIdx = -1;
+        calc.basicHistDraft = null;
+        var startsWithBinOp = ("+*/%^".indexOf(pasted[0]) !== -1);
+        if (calc.basicJustEvaluated) {
+            calc.basicExpr = startsWithBinOp ? (calc.basicAns + pasted) : pasted;
+            calc.basicJustEvaluated = false;
+            return;
+        }
+        if (calc.basicExpr === "") {
+            calc.basicExpr = startsWithBinOp ? (calc.basicAns + pasted) : pasted;
+            return;
+        }
+        if (startsWithBinOp && "+-*/%^".indexOf(calc.basicExpr[calc.basicExpr.length - 1]) !== -1) {
+            calc.basicExpr = calc.basicExpr.slice(0, -1) + pasted;
+            return;
+        }
+        calc.basicExpr += pasted;
+    }
+
+    function pasteProg(line) {
+        var c = line.replace(/[\s_,]/g, "");
+        if (c === "") return;
+
+        var neg = false;
+        if (c.startsWith("-")) { neg = true; c = c.substring(1); }
+        else if (c.startsWith("+")) { c = c.substring(1); }
+
+        var radix = calc.progBase;
+        if (/^0[xX]/.test(c)) { radix = 16; c = c.substring(2); }
+        else if (/^0[bB]/.test(c)) { radix = 2; c = c.substring(2); }
+        else if (/^0[oO]/.test(c)) { radix = 8; c = c.substring(2); }
+        if (c === "") return;
+
+        var val = u64(0, 0);
+        var baseU = u64(0, radix);
+        for (var i = 0; i < c.length; i++) {
+            var d = parseInt(c[i], 16);
+            if (isNaN(d) || d < 0 || d >= radix) return;
+            val = u64Add(u64Mul(val, baseU), u64(0, d));
+        }
+        if (neg) val = u64Sub(u64(0, 0), val);
+
+        calc.progVal = u64Mask(val, calc.progBits);
+        calc.progFresh = false;
+        calc.progHistIdx = -1;
+        calc.progHistDraft = null;
     }
 
     Process { id: focusProc; running: false }
@@ -888,9 +1064,17 @@ Item {
                         ev.accepted = true;
                         return;
                     }
+                    if (ev.key === Qt.Key_Insert && shift) {
+                        calc.pasteFromClipboard(false);
+                        ev.accepted = true;
+                        return;
+                    }
                     if (ctrl) {
                         if (ev.key === Qt.Key_C) {
                             calc.copyActiveResult();
+                            ev.accepted = true;
+                        } else if (ev.key === Qt.Key_V) {
+                            calc.pasteFromClipboard(false);
                             ev.accepted = true;
                         } else if (ev.key === Qt.Key_U) {
                             if (calc.mode === "prog") calc.progClear();
@@ -1193,9 +1377,9 @@ Item {
                                                 Layout.fillWidth: true
                                                 horizontalAlignment: Text.AlignRight
                                                 text: modelData.item.expr + " ="
-                                                color: isSel ? calc.fgPrimary : (exprHistMa.containsMouse ? calc.fgMuted : "#48FFFFFF")
+                                                color: isSel ? calc.fgPrimary : (exprHistMa.containsMouse ? calc.fgMuted : "#68FFFFFF")
                                                 font.family: calc.monoFont
-                                                font.pixelSize: 10
+                                                font.pixelSize: 11
                                                 elide: Text.ElideLeft
 
                                                 MouseArea {
@@ -1225,7 +1409,7 @@ Item {
                                                 text: modelData.item.result
                                                 color: (isSel || histMa.containsMouse) ? calc.accentColor : calc.fgMuted
                                                 font.family: calc.monoFont
-                                                font.pixelSize: 10
+                                                font.pixelSize: 11
                                                 font.bold: true
 
                                                 MouseArea {
@@ -1254,45 +1438,87 @@ Item {
                                     }
                                 }
 
-                                // Expression line
+                                // Expression line (fixed height, high contrast, never shrinks/jumps while typing)
                                 Text {
                                     Layout.fillWidth: true
+                                    Layout.preferredHeight: 24
+                                    Layout.topMargin: (calc.mode === "prog" ? calc.progHistory.length : calc.basicHistory.length) > 0 ? 4 : 0
+                                    verticalAlignment: Text.AlignVCenter
                                     horizontalAlignment: Text.AlignRight
                                     text: calc.mode === "prog"
                                         ? (calc.progExprLine !== "" ? calc.progExprLine : " ")
-                                        : (calc.basicExpr !== "" ? calc.prettyBasicExpr(calc.basicExpr) : " ")
-                                    color: calc.fgMuted
+                                        : ((!calc.basicJustEvaluated && calc.basicExpr !== "") ? calc.prettyBasicExpr(calc.basicExpr) : " ")
+                                    color: "#E2F4F1EA"
                                     font.family: calc.monoFont
-                                    font.pixelSize: 12
-                                    elide: Text.ElideLeft
-                                }
-
-                                // Primary tabular readout
-                                Text {
-                                    Layout.fillWidth: true
-                                    horizontalAlignment: Text.AlignRight
-                                    text: {
-                                        if (calc.mode === "prog")
-                                            return calc.u64Display(calc.progVal, calc.progBase);
-                                        if (calc.basicLiveResult !== "")
-                                            return calc.basicLiveResult;
-                                        return calc.basicExpr !== "" ? calc.basicExpr : "0";
-                                    }
-                                    color: calc.fgPrimary
-                                    font.family: calc.monoFont
+                                    font.weight: Font.Medium
                                     font.pixelSize: {
                                         var len = text.length;
-                                        if (len > 22) return 15;
-                                        if (len > 15) return 20;
-                                        return 26;
+                                        if (len > 28) return 13;
+                                        if (len > 21) return 15;
+                                        return 18;
                                     }
-                                    font.bold: true
                                     elide: Text.ElideLeft
 
                                     MouseArea {
                                         anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: calc.copyActiveResult()
+                                        acceptedButtons: Qt.MiddleButton
+                                        onClicked: calc.pasteFromClipboard(true)
+                                    }
+                                }
+
+                                // Primary tabular readout (fixed height, left-click copies, middle-click pastes)
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 36
+                                    spacing: 8
+
+                                    Text {
+                                        visible: calc.mode === "basic" && !calc.basicJustEvaluated && calc.basicExpr !== "" && calc.basicHasOp
+                                        Layout.alignment: Qt.AlignVCenter
+                                        text: "="
+                                        color: calc.basicLiveResult !== "" ? calc.accentColor : "#48F4F1EA"
+                                        font.family: calc.monoFont
+                                        font.pixelSize: 18
+                                        font.bold: true
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
+                                        horizontalAlignment: Text.AlignRight
+                                        text: {
+                                            if (calc.mode === "prog")
+                                                return calc.u64Display(calc.progVal, calc.progBase);
+                                            if (calc.basicExpr === "")
+                                                return calc.basicAns;
+                                            if (calc.basicLiveResult !== "")
+                                                return calc.basicLiveResult;
+                                            if (calc.basicPartialResult !== "")
+                                                return calc.basicPartialResult;
+                                            return "—";
+                                        }
+                                        color: (calc.mode === "basic" && calc.basicExpr !== "" && calc.basicLiveResult === "")
+                                            ? "#58F4F1EA"
+                                            : calc.fgPrimary
+                                        font.family: calc.monoFont
+                                        font.pixelSize: {
+                                            var len = text.length;
+                                            if (len > 20) return 16;
+                                            if (len > 14) return 22;
+                                            return 28;
+                                        }
+                                        font.bold: true
+                                        elide: Text.ElideLeft
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: function(ev) {
+                                                if (ev.button === Qt.MiddleButton) calc.pasteFromClipboard(true);
+                                                else calc.copyActiveResult();
+                                            }
+                                        }
                                     }
                                 }
                             }
