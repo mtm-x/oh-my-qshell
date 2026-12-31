@@ -675,9 +675,12 @@ Item {
                     }
 
                     if (cmd === "places") {
-                        fm.places = data.places || [];
-                        fm.bookmarks = data.bookmarks || [];
-                        fm.devices = data.devices || [];
+                        var nextP = data.places || [];
+                        var nextB = data.bookmarks || [];
+                        var nextD = data.devices || [];
+                        if (JSON.stringify(nextP) !== JSON.stringify(fm.places)) fm.places = nextP;
+                        if (JSON.stringify(nextB) !== JSON.stringify(fm.bookmarks)) fm.bookmarks = nextB;
+                        if (JSON.stringify(nextD) !== JSON.stringify(fm.devices)) fm.devices = nextD;
                     } else if (cmd === "list") {
                         fm.currentDir = data.dir || fm.currentDir;
                         fm.parentDir = data.parent || "";
@@ -811,7 +814,7 @@ Item {
             implicitWidth: 1120
             implicitHeight: 700
             minimumSize: Qt.size(720, 460)
-            color: "#FF0C0C10"
+            color: "#FF08080B"
             visible: true
 
             onVisibleChanged: {
@@ -975,23 +978,6 @@ Item {
                     }
                 }
 
-                // Subtle top accent hairline (kept minimal so it doesn't clash with Hyprland window border)
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 1
-                    opacity: 0.35
-                    z: 20
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.3; color: fm.accentColor }
-                        GradientStop { position: 0.7; color: fm.accentAlt }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
-                }
-
                 ColumnLayout {
                     anchors.fill: parent
                     spacing: 0
@@ -1000,7 +986,7 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 40
-                        color: "#FF111116"
+                        color: "#FF0B0B0F"
 
                         RowLayout {
                             anchors.fill: parent
@@ -2181,7 +2167,7 @@ Item {
                                     visible: !fm.gridView && fm.displayedEntries.length > 0
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
-                                    model: fm.displayedEntries
+                                    model: !fm.gridView ? fm.displayedEntries : []
                                     clip: true
                                     boundsBehavior: Flickable.StopAtBounds
                                     topMargin: 4
@@ -2190,14 +2176,16 @@ Item {
                                     SlimScrollBar { target: fileList }
 
                                     delegate: Rectangle {
+                                        required property var modelData
+                                        required property int index
                                         width: fileList.width
                                         height: 34
                                         readonly property bool isSel: fm.isPathSelected(modelData.path)
                                         readonly property bool isAct: index === fm.activeIndex
                                         readonly property bool isCut: fm.clipOp === "cut" && fm.clipPaths.indexOf(modelData.path) !== -1
                                         opacity: isCut ? 0.45 : 1.0
-                                        color: isSel ? Qt.rgba(fm.accentColor.r, fm.accentColor.g, fm.accentColor.b, 0.20)
-                                                     : (isAct ? "#14FFFFFF" : (rowMa.containsMouse ? "#0DFFFFFF" : "transparent"))
+                                        color: isSel ? "#18FFFFFF"
+                                                     : (isAct ? "#12FFFFFF" : (rowMa.containsMouse ? "#0AFFFFFF" : "transparent"))
 
                                         Rectangle {
                                             visible: isSel
@@ -2292,7 +2280,7 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     Layout.margins: 12
-                                    model: fm.displayedEntries
+                                    model: fm.gridView ? fm.displayedEntries : []
                                     clip: true
                                     cellWidth: Math.max(128, Math.floor(width / Math.max(2, Math.floor(width / 142))))
                                     cellHeight: 142
@@ -2301,6 +2289,8 @@ Item {
                                     SlimScrollBar { target: gridList }
 
                                     delegate: Item {
+                                        required property var modelData
+                                        required property int index
                                         width: gridList.cellWidth
                                         height: gridList.cellHeight
                                         readonly property bool isSel: fm.isPathSelected(modelData.path)
@@ -2310,13 +2300,12 @@ Item {
                                         Rectangle {
                                             anchors.fill: parent
                                             anchors.margins: 5
-                                            radius: 10
+                                            radius: 8
                                             opacity: isCut ? 0.45 : 1.0
-                                            color: isSel ? Qt.rgba(fm.accentColor.r, fm.accentColor.g, fm.accentColor.b, 0.16)
-                                                         : (isAct ? "#12FFFFFF" : (gMa.containsMouse ? "#0DFFFFFF" : "transparent"))
-                                            border.width: 1
-                                            border.color: isSel ? Qt.rgba(fm.accentColor.r, fm.accentColor.g, fm.accentColor.b, 0.65)
-                                                                : (isAct ? "#24FFFFFF" : (gMa.containsMouse ? "#14FFFFFF" : "transparent"))
+                                            color: isSel ? "#1AFFFFFF"
+                                                         : (isAct ? "#12FFFFFF" : (gMa.containsMouse ? "#0AFFFFFF" : "transparent"))
+                                            border.width: isSel ? 1 : 0
+                                            border.color: fm.accentColor
 
                                             ColumnLayout {
                                                 anchors.fill: parent
@@ -2336,7 +2325,7 @@ Item {
                                                         source: modelData.isImage ? fm.toFileUrl(modelData.path) : ""
                                                         fillMode: Image.PreserveAspectFit
                                                         asynchronous: true
-                                                        cache: false
+                                                        cache: true
                                                         sourceSize: Qt.size(160, 120)
                                                     }
 
@@ -2438,7 +2427,7 @@ Item {
                                         source: (fm.activeEntry && fm.activeEntry.isImage) ? fm.toFileUrl(fm.activeEntry.path) : ""
                                         fillMode: Image.PreserveAspectFit
                                         asynchronous: true
-                                        cache: false
+                                        cache: true
                                         sourceSize: Qt.size(420, 420)
                                     }
 

@@ -835,16 +835,16 @@ Item {
                     }
                 }
 
-                // Main File Chooser Card (solid high-opacity dark surface, zero backdrop bleed)
+                // Main File Chooser Card (smoked obsidian)
                 Rectangle {
                     id: card
                     anchors.centerIn: parent
                     width: Math.min(fcWin.screen.width - 100, 1080)
                     height: Math.min(fcWin.screen.height - 100, 680)
-                    radius: fc.panelRadius + 4
-                    color: "#F70C0C10"
+                    radius: fc.themeId === "sumi-ink" ? 6 : 14
+                    color: "#F408080B"
                     border.width: 1
-                    border.color: fc.borderColor
+                    border.color: "#16FFFFFF"
                     clip: true
                     scale: 0.97
 
@@ -855,23 +855,6 @@ Item {
                     // Absorb background clicks
                     MouseArea { anchors.fill: parent }
 
-                    // Subtle accent top crown
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.min(parent.width * 0.36, 300)
-                        height: 2
-                        radius: 1
-                        z: 5
-                        gradient: Gradient {
-                            orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: 0.35; color: fc.accentColor }
-                            GradientStop { position: 0.65; color: fc.accentAlt }
-                            GradientStop { position: 1.0; color: "transparent" }
-                        }
-                    }
-
                     ColumnLayout {
                         anchors.fill: parent
                         spacing: 0
@@ -879,8 +862,8 @@ Item {
                         // ── TOP TITLE + TOOLBAR ──
                         Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 54
-                            color: "#FF111116"
+                            Layout.preferredHeight: 52
+                            color: "#FF0B0B0F"
 
                             RowLayout {
                                 anchors.fill: parent
@@ -888,41 +871,14 @@ Item {
                                 anchors.rightMargin: 14
                                 spacing: 10
 
-                                // Mode accent dot + title
-                                Rectangle {
-                                    width: 8
-                                    height: 8
-                                    radius: 4
-                                    color: fc.accentColor
-                                }
-
                                 Text {
                                     text: fc.dialogTitle
-                                    color: "#f2ede6"
+                                    color: "#f4f1ea"
                                     font.family: fc.uiFont
                                     font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
-                                    Layout.maximumWidth: 260
-                                }
-
-                                // Mode badge
-                                Rectangle {
-                                    visible: fc.multiple || fc.mode === "save" || fc.directoryOnly
-                                    radius: 5
-                                    color: "#18FFFFFF"
-                                    implicitWidth: modeLbl.implicitWidth + 12
-                                    implicitHeight: 20
-
-                                    Text {
-                                        id: modeLbl
-                                        anchors.centerIn: parent
-                                        text: fc.mode === "save" ? "SAVE" : (fc.directoryOnly ? "FOLDER" : "MULTI")
-                                        color: "#a1a1aa"
-                                        font.family: fc.monoFont
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                    }
+                                    Layout.maximumWidth: 280
                                 }
 
                                 Item { Layout.fillWidth: true }
@@ -931,10 +887,8 @@ Item {
                                 Rectangle {
                                     Layout.preferredWidth: 220
                                     Layout.preferredHeight: 32
-                                    radius: 8
-                                    color: "#14FFFFFF"
-                                    border.width: 1
-                                    border.color: searchInput.activeFocus ? fc.accentColor : "#16FFFFFF"
+                                    radius: fc.themeId === "sumi-ink" ? 4 : 8
+                                    color: "#10FFFFFF"
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -1723,7 +1677,7 @@ Item {
                                         visible: !fc.gridView && fc.filteredEntries.length > 0
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
-                                        model: fc.filteredEntries
+                                        model: !fc.gridView ? fc.filteredEntries : []
                                         clip: true
                                         boundsBehavior: Flickable.StopAtBounds
                                         topMargin: 4
@@ -1732,12 +1686,14 @@ Item {
                                         SlimScrollBar { target: fileList }
 
                                         delegate: Rectangle {
+                                            required property var modelData
+                                            required property int index
                                             width: fileList.width
                                             height: 34
                                             readonly property bool isSel: fc.isPathSelected(modelData.path)
                                             readonly property bool isAct: index === fc.activeIndex
-                                            color: isSel ? Qt.rgba(fc.accentColor.r, fc.accentColor.g, fc.accentColor.b, 0.20)
-                                                         : (isAct ? "#14FFFFFF" : (rowMa.containsMouse ? "#0DFFFFFF" : "transparent"))
+                                            color: isSel ? "#18FFFFFF"
+                                                         : (isAct ? "#12FFFFFF" : (rowMa.containsMouse ? "#0AFFFFFF" : "transparent"))
 
                                             // Subtle left bar for selected items
                                             Rectangle {
@@ -1818,7 +1774,7 @@ Item {
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
                                         Layout.margins: 10
-                                        model: fc.filteredEntries
+                                        model: fc.gridView ? fc.filteredEntries : []
                                         clip: true
                                         cellWidth: Math.max(128, Math.floor(width / Math.max(2, Math.floor(width / 142))))
                                         cellHeight: 142
@@ -1827,6 +1783,8 @@ Item {
                                         SlimScrollBar { target: gridList }
 
                                         delegate: Item {
+                                            required property var modelData
+                                            required property int index
                                             width: gridList.cellWidth
                                             height: gridList.cellHeight
 
@@ -1836,12 +1794,11 @@ Item {
                                             Rectangle {
                                                 anchors.fill: parent
                                                 anchors.margins: 5
-                                                radius: 10
-                                                color: isSel ? Qt.rgba(fc.accentColor.r, fc.accentColor.g, fc.accentColor.b, 0.16)
-                                                             : (isAct ? "#12FFFFFF" : (gMa.containsMouse ? "#0DFFFFFF" : "transparent"))
-                                                border.width: 1
-                                                border.color: isSel ? Qt.rgba(fc.accentColor.r, fc.accentColor.g, fc.accentColor.b, 0.65)
-                                                                    : (isAct ? "#24FFFFFF" : (gMa.containsMouse ? "#14FFFFFF" : "transparent"))
+                                                radius: 8
+                                                color: isSel ? "#1AFFFFFF"
+                                                             : (isAct ? "#12FFFFFF" : (gMa.containsMouse ? "#0AFFFFFF" : "transparent"))
+                                                border.width: isSel ? 1 : 0
+                                                border.color: fc.accentColor
 
                                                 ColumnLayout {
                                                     anchors.fill: parent
@@ -1861,7 +1818,7 @@ Item {
                                                             source: modelData.isImage ? fc.toFileUrl(modelData.path) : ""
                                                             fillMode: Image.PreserveAspectFit
                                                             asynchronous: true
-                                                            cache: false
+                                                            cache: true
                                                             sourceSize: Qt.size(160, 120)
                                                         }
 
@@ -1947,7 +1904,7 @@ Item {
                                             source: (fc.activeEntry && fc.activeEntry.isImage) ? fc.toFileUrl(fc.activeEntry.path) : ""
                                             fillMode: Image.PreserveAspectFit
                                             asynchronous: true
-                                            cache: false
+                                            cache: true
                                             sourceSize: Qt.size(400, 400)
                                         }
 
