@@ -268,7 +268,7 @@ Item {
                     return String(pl.metadata["mpris:artUrl"]);
                 var pageUrl = (pl.metadata && pl.metadata["xesam:url"]) ? String(pl.metadata["xesam:url"]) : "";
                 var yt = pageUrl.match(/(?:youtube\.com\/watch\?[^#]*v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
-                if (yt && yt[1]) return "https://i.ytimg.com/vi/" + yt[1] + "/hqdefault.jpg";
+                if (yt && yt[1]) return "https://i.ytimg.com/vi/" + yt[1] + "/mqdefault.jpg";
                 return "";
             }
             readonly property string cleanTitle: {

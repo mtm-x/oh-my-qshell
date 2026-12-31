@@ -19,10 +19,58 @@ Item {
     property color borderColor: "#1AFFFFFF"
     property int panelRadius: 10
 
-    // Overlay visibility (LazyLoaded = 0 KB RAM & 0 cava processes when closed)
+    // Overlay visibility (0 KB RAM until first open, then instant <5ms reopen)
     property bool open: false
     property bool closing: false
+    property bool _everOpened: false
+    property bool _cavaWarm: false
     property int playerIndex: 0
+
+    // Local tmpfs cache for YouTube/YTM cover art (prefetched on track change = 0ms image load on SUPER+M)
+    property string cachedYtId: ""
+    property string cachedYtArtUrl: ""
+    readonly property string activeYtId: {
+        var p = ms.activePlayer;
+        if (!p || !p.metadata || !p.metadata["xesam:url"]) return "";
+        var u = String(p.metadata["xesam:url"]);
+        var m = u.match(/(?:youtube\.com\/watch\?[^#]*v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
+        return (m && m[1]) ? m[1] : "";
+    }
+
+    onActiveYtIdChanged: {
+        var id = ms.activeYtId;
+        if (id === "") {
+            ms.cachedYtId = "";
+            ms.cachedYtArtUrl = "";
+            return;
+        }
+        if (id === ms.cachedYtId && ms.cachedYtArtUrl !== "") return;
+        ytArtProc.running = false;
+        ytArtProc.targetId = id;
+        ytArtProc.command = [
+            "sh", "-c",
+            "d=/tmp/qs-yt-art; mkdir -p \"$d\"; f=\"$d/$1.jpg\"; " +
+            "[ -s \"$f\" ] || curl -fsSL --max-time 4 \"https://i.ytimg.com/vi/$1/mqdefault.jpg\" -o \"$f.tmp\" && [ -s \"$f.tmp\" ] && mv -f \"$f.tmp\" \"$f\" || true; " +
+            "[ -s \"$f\" ] && printf '%s\\n' \"$f\"",
+            "sh", id
+        ];
+        ytArtProc.running = true;
+    }
+
+    Process {
+        id: ytArtProc
+        property string targetId: ""
+        running: false
+        stdout: SplitParser {
+            onRead: function(line) {
+                var p = line.trim();
+                if (p !== "" && ytArtProc.targetId === ms.activeYtId) {
+                    ms.cachedYtId = ytArtProc.targetId;
+                    ms.cachedYtArtUrl = "file://" + p;
+                }
+            }
+        }
+    }
 
     // Caches kept across open/close cycles
     property var lengthCache: ({})
@@ -81,7 +129,10 @@ Item {
 
     function openStudio() {
         closeUnloadTimer.stop();
+        cavaCooldownTimer.stop();
         ms.selectDefaultPlayer();
+        ms._everOpened = true;
+        ms._cavaWarm = true;
         ms.closing = false;
         ms.open = true;
     }
@@ -90,6 +141,7 @@ Item {
         if (!ms.open || ms.closing) return;
         ms.closing = true;
         closeUnloadTimer.restart();
+        cavaCooldownTimer.restart();
     }
 
     function formatDuration(sec) {
@@ -313,9 +365,16 @@ Item {
         while (idx < n) out[idx++] = 0;
     }
 
+    Timer {
+        id: cavaCooldownTimer
+        interval: 30000
+        repeat: false
+        onTriggered: if (!ms.open) ms._cavaWarm = false
+    }
+
     Process {
         id: cavaProc
-        running: ms.open && !ms.closing
+        running: ms.open || ms._cavaWarm
         command: [
             "sh", "-c",
             "command -v cava >/dev/null 2>&1 || exit 0\n" +
@@ -371,23 +430,17 @@ Item {
     }
 
     LazyLoader {
-        active: ms.open
+        active: ms._everOpened || ms.open
 
         PanelWindow {
             id: studioWin
+            visible: ms.open
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-mediastudio"
-            WlrLayershell.keyboardFocus: studioWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: ms.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: studioWin._focusReleased = true
-            }
 
             anchors {
                 top: true
@@ -413,9 +466,10 @@ Item {
                 if (pl.trackArtUrl && String(pl.trackArtUrl) !== "") return String(pl.trackArtUrl);
                 if (pl.metadata && pl.metadata["mpris:artUrl"] && String(pl.metadata["mpris:artUrl"]) !== "")
                     return String(pl.metadata["mpris:artUrl"]);
-                var pageUrl = (pl.metadata && pl.metadata["xesam:url"]) ? String(pl.metadata["xesam:url"]) : "";
-                var yt = pageUrl.match(/(?:youtube\.com\/watch\?[^#]*v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
-                if (yt && yt[1]) return "https://i.ytimg.com/vi/" + yt[1] + "/hqdefault.jpg";
+                if (ms.activeYtId !== "" && ms.cachedYtId === ms.activeYtId && ms.cachedYtArtUrl !== "")
+                    return ms.cachedYtArtUrl;
+                if (ms.activeYtId !== "")
+                    return "https://i.ytimg.com/vi/" + ms.activeYtId + "/mqdefault.jpg";
                 return "";
             }
             readonly property string rawTitle: pl ? (pl.trackTitle || "").trim() : ""
@@ -562,7 +616,7 @@ Item {
             property bool _hadVizFrame: true
 
             Timer {
-                interval: 33
+                interval: 16
                 running: ms.open && !ms.closing
                 repeat: true
                 onTriggered: studioWin.stepVisualizer()
@@ -610,6 +664,13 @@ Item {
                 target: ms
                 function onPosAnchorChanged() { studioWin.syncPos(false); }
                 function onAccentColorChanged() { if (vizCanvas) vizCanvas.requestPaint(); }
+                function onOpenChanged() {
+                    if (ms.open) {
+                        studioWin.syncPos(false);
+                        ms.primePlayer(studioWin.pl, studioWin.hasLength);
+                        studioStage.forceActiveFocus();
+                    }
+                }
             }
 
             onPlChanged: {
@@ -626,6 +687,7 @@ Item {
             }
 
             Item {
+                id: studioStage
                 anchors.fill: parent
                 focus: true
 
@@ -684,8 +746,8 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     color: "#A0040406"
-                    opacity: ms.closing ? 0 : (deckShell.entered ? 1 : 0)
-                    Behavior on opacity { NumberAnimation { duration: ms.closing ? 130 : 160; easing.type: Easing.OutCubic } }
+                    opacity: (ms.open && !ms.closing) ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: ms.closing ? 110 : 120; easing.type: Easing.OutCubic } }
 
                     MouseArea {
                         anchors.fill: parent
@@ -699,14 +761,11 @@ Item {
                     width: Math.min(studioWin.width - 72, 600)
                     height: cardContent.implicitHeight + 36
 
-                    property bool entered: false
-                    opacity: ms.closing ? 0 : (entered ? 1 : 0)
-                    scale: ms.closing ? 0.96 : (entered ? 1.0 : 0.96)
+                    opacity: (ms.open && !ms.closing) ? 1 : 0
+                    scale: (ms.open && !ms.closing) ? 1.0 : 0.96
 
-                    Component.onCompleted: entered = true
-
-                    Behavior on opacity { NumberAnimation { duration: ms.closing ? 130 : 170; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: ms.closing ? 130 : 210; easing.type: Easing.OutExpo } }
+                    Behavior on opacity { NumberAnimation { duration: ms.closing ? 110 : 130; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: ms.closing ? 110 : 150; easing.type: Easing.OutExpo } }
 
                     WheelHandler {
                         target: null
