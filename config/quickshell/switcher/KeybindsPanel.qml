@@ -16,9 +16,9 @@ Item {
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 2 : 6
-    readonly property color oledSurface: "#F4040406"
+    readonly property int cardRadius: isSumi ? 6 : 14
+    readonly property int innerRadius: isSumi ? 4 : 8
+    readonly property color oledSurface: "#F208080B"
 
     property bool open: false
     property string query: ""
@@ -316,9 +316,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 36
                                 radius: kb.innerRadius
-                                color: "#FF070709"
-                                border.width: 1
-                                border.color: kbSearch.activeFocus ? kb.accentColor : "#1AFFFFFF"
+                                color: "#10FFFFFF"
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -525,9 +523,7 @@ Item {
                                                     width: chipTxt.implicitWidth + 10
                                                     height: 22
                                                     radius: kb.innerRadius
-                                                    color: "#FF070709"
-                                                    border.width: 1
-                                                    border.color: isMod ? "#1CFFFFFF" : kb.accentColor
+                                                    color: isMod ? "#10FFFFFF" : Qt.rgba(kb.accentColor.r, kb.accentColor.g, kb.accentColor.b, 0.16)
 
                                                     Text {
                                                         id: chipTxt

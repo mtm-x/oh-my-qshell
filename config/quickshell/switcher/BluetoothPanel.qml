@@ -373,24 +373,23 @@ Item {
                                 }
                             }
 
-                            // Crisp editorial ON / OFF toggle (no M3 sliding switch)
+                            // Soft tonal power button (zero chalk border)
                             Rectangle {
                                 Layout.preferredWidth: 42
                                 Layout.preferredHeight: 28
                                 radius: bt.innerRadius
-                                color: btPowMa.containsMouse ? "#12FFFFFF" : bt.cardBg
-                                border.width: 1
-                                border.color: btWin.powered ? bt.accentColor : "#1AFFFFFF"
+                                color: btWin.powered
+                                    ? Qt.rgba(bt.accentColor.r, bt.accentColor.g, bt.accentColor.b, btPowMa.containsMouse ? 0.24 : 0.16)
+                                    : (btPowMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
                                 Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: btWin.powered ? "ON" : "OFF"
+                                    text: btWin.powered ? "On" : "Off"
                                     color: btWin.powered ? bt.accentColor : bt.fgMuted
-                                    font.family: bt.iconFont
+                                    font.family: bt.uiFont
                                     font.pixelSize: 11
-                                    font.bold: true
+                                    font.weight: Font.DemiBold
                                 }
 
                                 MouseArea {

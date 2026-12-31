@@ -1473,14 +1473,14 @@ Item {
                                 }
                             }
 
-                            // Single clear Do Not Disturb toggle (suppresses both audio + floating popups)
+                            // Single clear Do Not Disturb toggle (soft tonal, zero chalk border)
                             Rectangle {
-                                height: 26
-                                width: dndRow.implicitWidth + 16
+                                height: 28
+                                width: dndRow.implicitWidth + 18
                                 radius: nc.innerRadius
-                                color: dndHover.containsMouse ? "#12FFFFFF" : "#FF070709"
-                                border.width: 1
-                                border.color: nc.dnd ? nc.accentColor : "#1AFFFFFF"
+                                color: nc.dnd
+                                    ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, dndHover.containsMouse ? 0.24 : 0.16)
+                                    : (dndHover.containsMouse ? "#16FFFFFF" : "#0DFFFFFF")
 
                                 Row {
                                     id: dndRow
@@ -1497,11 +1497,11 @@ Item {
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: nc.dnd ? "DND ON" : "DND"
+                                        text: nc.dnd ? "Silent" : "Do Not Disturb"
                                         color: nc.dnd ? nc.accentColor : nc.fgMuted
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 10
-                                        font.bold: true
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                        font.weight: nc.dnd ? Font.DemiBold : Font.Normal
                                     }
                                 }
 

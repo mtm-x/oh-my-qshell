@@ -30,8 +30,8 @@ Item {
     property var _pinBuf: ({})
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 2 : 6
+    readonly property int cardRadius: isSumi ? 6 : 14
+    readonly property int innerRadius: isSumi ? 4 : 8
 
     readonly property var pinsByPath: {
         var map = {};
@@ -344,9 +344,9 @@ Item {
                     width: Math.min(wpWin.screen.width - 80, 1180)
                     height: 364
                     radius: wp.cardRadius
-                    color: "#F4040406"
+                    color: "#F208080B"
                     border.width: 1
-                    border.color: "#1AFFFFFF"
+                    border.color: "#16FFFFFF"
                     scale: wp.applying ? 1.04 : 0.96
 
                     Behavior on scale {
@@ -564,15 +564,13 @@ Item {
                                 font.pixelSize: 11
                             }
 
-                            // Unpin active theme (shown when active theme is pinned to a different wallpaper)
+                            // Unpin active theme (soft tonal, zero chalk border)
                             Rectangle {
                                 visible: wp.activeThemePinPath !== "" && !wp.currentItemPinnedHere
-                                Layout.preferredWidth: unpinRow.implicitWidth + 16
+                                Layout.preferredWidth: unpinRow.implicitWidth + 18
                                 Layout.preferredHeight: 28
                                 radius: wp.innerRadius
-                                color: unpinMa.containsMouse ? "#12FFFFFF" : "#FF070709"
-                                border.width: 1
-                                border.color: "#1AFFFFFF"
+                                color: unpinMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF"
 
                                 Row {
                                     id: unpinRow
@@ -591,7 +589,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "U"
-                                        color: "#76726c"
+                                        color: "#6e6a64"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                     }
@@ -611,9 +609,9 @@ Item {
                                 Layout.preferredWidth: pinBtnRow.implicitWidth + 18
                                 Layout.preferredHeight: 28
                                 radius: wp.innerRadius
-                                color: pinMa.containsMouse ? "#12FFFFFF" : "#FF070709"
-                                border.width: 1
-                                border.color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.accentColor : "#1AFFFFFF"
+                                color: wp.currentItemPinnedHere
+                                    ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, pinMa.containsMouse ? 0.24 : 0.16)
+                                    : (pinMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
 
                                 Row {
                                     id: pinBtnRow
@@ -634,7 +632,7 @@ Item {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: "T"
-                                        color: (wp.currentItemPinnedHere || pinMa.containsMouse) ? wp.accentColor : "#76726c"
+                                        color: wp.currentItemPinnedHere ? wp.accentColor : "#6e6a64"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                     }
@@ -654,9 +652,7 @@ Item {
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 28
                                 radius: wp.innerRadius
-                                color: shufMa.containsMouse ? "#12FFFFFF" : "#FF070709"
-                                border.width: 1
-                                border.color: shufMa.containsMouse ? wp.accentColor : "#1AFFFFFF"
+                                color: shufMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF"
 
                                 Text {
                                     anchors.centerIn: parent

@@ -16,9 +16,9 @@ Item {
     property color fgMuted: "#7d7973"
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int tileRadius: isSumi ? 3 : 6
-    readonly property color pitchBg: "#F4040406"
+    readonly property int cardRadius: isSumi ? 6 : 14
+    readonly property int tileRadius: isSumi ? 4 : 8
+    readonly property color pitchBg: "#F208080B"
 
     property bool open: false
     property bool annotate: true // true -> satty, false -> direct wl-copy
@@ -320,12 +320,9 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     radius: cap.tileRadius
-                                    color: active ? "#12FFFFFF" : (tileMa.containsMouse ? "#09FFFFFF" : "#FF070709")
-                                    border.width: 1
-                                    border.color: active ? cap.accentColor : "#16FFFFFF"
+                                    color: active ? "#18FFFFFF" : (tileMa.containsMouse ? "#0EFFFFFF" : "#08FFFFFF")
 
                                     Behavior on color { ColorAnimation { duration: 100 } }
-                                    Behavior on border.color { ColorAnimation { duration: 100 } }
 
                                     Text {
                                         anchors.top: parent.top

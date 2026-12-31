@@ -21,23 +21,23 @@ Item {
 
     readonly property bool isSumi: themeId === "sumi-ink"
     property bool isSideRail: themeId === "terracotta"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int trayRadius: isSumi ? 3 : 8
-    readonly property int innerRadius: isSumi ? 2 : 6
+    readonly property int cardRadius: isSumi ? 6 : 14
+    readonly property int trayRadius: isSumi ? 4 : 10
+    readonly property int innerRadius: isSumi ? 4 : 8
 
     readonly property string uiFont: "Inter"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
 
-    // Pitch-black OLED glass + surgical theme accent
-    readonly property color surfaceBase: "#F4040406"
-    readonly property color tonalBg: "#FF070709"
-    readonly property color tonalHover: "#0EFFFFFF"
-    readonly property color accentSoft: "#10FFFFFF"
-    readonly property color cardBorder: "#1AFFFFFF"
-    readonly property color hairline: "#14FFFFFF"
-    readonly property color textPrimary: "#f2efe9"
-    readonly property color textSub: "#b6b2aa"
-    readonly property color textMuted: "#78746d"
+    // Smoked obsidian glass + tonal elevation (zero harsh inner chalk borders)
+    readonly property color surfaceBase: "#F208080B"
+    readonly property color tonalBg: "#12FFFFFF"
+    readonly property color tonalHover: "#1AFFFFFF"
+    readonly property color accentSoft: "#14FFFFFF"
+    readonly property color cardBorder: "#16FFFFFF"
+    readonly property color hairline: "#10FFFFFF"
+    readonly property color textPrimary: "#f4f1ea"
+    readonly property color textSub: "#b8b4ac"
+    readonly property color textMuted: "#7a766f"
 
     property bool open: false
     property int selectedIdx: 0
@@ -441,15 +441,13 @@ Item {
                                 }
                             }
 
-                            // Crisp Scan Trigger
+                            // Borderless tonal Scan Trigger
                             Rectangle {
                                 visible: wfWin.powered && wf.wifiDevice !== null
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 28
                                 radius: wf.innerRadius
-                                color: scanMa.containsMouse ? wf.tonalHover : wf.tonalBg
-                                border.width: 1
-                                border.color: wfWin.scanning ? wf.accentColor : "#1AFFFFFF"
+                                color: wfWin.scanning ? Qt.rgba(wf.accentColor.r, wf.accentColor.g, wf.accentColor.b, 0.16) : (scanMa.containsMouse ? "#16FFFFFF" : "transparent")
 
                                 Text {
                                     anchors.centerIn: parent
@@ -476,22 +474,22 @@ Item {
                                 }
                             }
 
-                            // Editorial ON / OFF hairline toggle (matches BluetoothPanel)
+                            // Soft tonal power button (zero chalk border)
                             Rectangle {
                                 Layout.preferredWidth: 42
                                 Layout.preferredHeight: 28
                                 radius: wf.innerRadius
-                                color: powerToggleMa.containsMouse ? wf.tonalHover : wf.tonalBg
-                                border.width: 1
-                                border.color: wfWin.powered ? wf.accentColor : "#1AFFFFFF"
+                                color: wfWin.powered
+                                    ? Qt.rgba(wf.accentColor.r, wf.accentColor.g, wf.accentColor.b, powerToggleMa.containsMouse ? 0.24 : 0.16)
+                                    : (powerToggleMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: wfWin.powered ? "ON" : "OFF"
+                                    text: wfWin.powered ? "On" : "Off"
                                     color: wfWin.powered ? wf.accentColor : wf.textMuted
-                                    font.family: wf.iconFont
+                                    font.family: wf.uiFont
                                     font.pixelSize: 11
-                                    font.bold: true
+                                    font.weight: Font.DemiBold
                                 }
 
                                 MouseArea {
