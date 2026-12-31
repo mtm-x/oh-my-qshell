@@ -63,30 +63,11 @@ Item {
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
 
-    readonly property int cardRadius: themeId === "sumi-ink" ? 4 : Math.min(panelRadius, 14)
-    readonly property int innerRadius: themeId === "sumi-ink" ? 3 : 8
-
-    readonly property color surfaceBg: {
-        if (themeId === "sumi-ink") return "#F80A0A0D";
-        if (themeId === "kintsugi") return "#F80B0B0F";
-        if (themeId === "nordic") return "#F80F131A";
-        if (themeId === "matcha") return "#F8090C0A";
-        if (themeId === "terracotta") return "#F80A0807";
-        if (themeId === "yozakura") return "#F80F0B12";
-        if (themeId === "saffron") return "#F80B0A07";
-        return "#F80B0B0E";
-    }
-
-    readonly property color railBg: {
-        if (themeId === "sumi-ink") return "#FF070709";
-        if (themeId === "kintsugi") return "#FF08080C";
-        if (themeId === "nordic") return "#FF0C1016";
-        if (themeId === "matcha") return "#FF070A08";
-        if (themeId === "terracotta") return "#FF070504";
-        if (themeId === "yozakura") return "#FF0B080E";
-        if (themeId === "saffron") return "#FF080705";
-        return "#FF08080B";
-    }
+    readonly property int cardRadius: themeId === "sumi-ink" ? 6 : 14
+    readonly property int innerRadius: themeId === "sumi-ink" ? 4 : 8
+    readonly property color surfaceBg: "#F208080B"
+    readonly property color railBg: "#FF0B0B0F"
+    property string confirmDeleteListId: ""
 
     readonly property string barLabel: {
         if (!running && remainingSeconds === totalSeconds) return "";
@@ -1009,20 +990,23 @@ Item {
                                         Layout.fillWidth: true
                                     }
 
+                                    // Soft tonal Auto-DND button (zero M3 sliding switch)
                                     Rectangle {
                                         id: dndToggle
-                                        Layout.preferredWidth: 30
-                                        Layout.preferredHeight: 16
-                                        radius: 8
-                                        color: fp.autoDnd ? fp.accentColor : "#20FFFFFF"
-                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                        Layout.preferredWidth: 38
+                                        Layout.preferredHeight: 22
+                                        radius: fp.innerRadius
+                                        color: fp.autoDnd
+                                            ? Qt.rgba(fp.accentColor.r, fp.accentColor.g, fp.accentColor.b, 0.18)
+                                            : "#12FFFFFF"
 
-                                        Rectangle {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            x: fp.autoDnd ? 16 : 2
-                                            width: 12; height: 12; radius: 6
-                                            color: fp.autoDnd ? fp.fgOnAccent : "#9a9aa4"
-                                            Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: fp.autoDnd ? "On" : "Off"
+                                            color: fp.autoDnd ? fp.accentColor : "#7a766f"
+                                            font.family: fp.uiFont
+                                            font.pixelSize: 10
+                                            font.weight: Font.DemiBold
                                         }
 
                                         MouseArea {
@@ -1123,19 +1107,27 @@ Item {
                                     Text {
                                         id: delListBtn
                                         visible: fp.taskLists.length > 0
-                                        text: "󰆴"
-                                        color: delListMa.containsMouse ? "#f87171" : "#63636c"
-                                        font.family: fp.iconFont
-                                        font.pixelSize: 12
+                                        text: fp.confirmDeleteListId === fp.activeListId ? "Confirm?" : "󰆴"
+                                        color: (fp.confirmDeleteListId === fp.activeListId || delListMa.containsMouse) ? "#f87171" : "#63636c"
+                                        font.family: fp.confirmDeleteListId === fp.activeListId ? fp.uiFont : fp.iconFont
+                                        font.pixelSize: fp.confirmDeleteListId === fp.activeListId ? 11 : 12
                                         MouseArea {
                                             id: delListMa
                                             anchors.fill: parent
                                             anchors.margins: -3
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onEntered: fp.showTip(delListBtn, focusStage, "Delete list")
+                                            onEntered: fp.showTip(delListBtn, focusStage, fp.confirmDeleteListId === fp.activeListId ? "Click again to delete list" : "Delete list")
                                             onExited: fp.hideTip()
-                                            onClicked: { fp.hideTip(); fp.deleteList(fp.activeListId); }
+                                            onClicked: {
+                                                fp.hideTip();
+                                                if (fp.confirmDeleteListId !== fp.activeListId) {
+                                                    fp.confirmDeleteListId = fp.activeListId;
+                                                    return;
+                                                }
+                                                fp.confirmDeleteListId = "";
+                                                fp.deleteList(fp.activeListId);
+                                            }
                                         }
                                     }
                                 }
@@ -1388,18 +1380,12 @@ Item {
                                             font.bold: true
                                         }
 
-                                        // Minimal 4-session cycle dots
-                                        Row {
+                                        Text {
                                             anchors.horizontalCenter: parent.horizontalCenter
-                                            spacing: 6
-                                            Repeater {
-                                                model: 4
-                                                delegate: Rectangle {
-                                                    width: 5; height: 5; radius: 3
-                                                    color: (index < (fp.completedSessions % 4)) || (fp.completedSessions > 0 && fp.completedSessions % 4 === 0)
-                                                           ? fp.accentColor : "#22FFFFFF"
-                                                }
-                                            }
+                                            text: "Session " + ((fp.completedSessions % 4) + 1) + " / 4"
+                                            color: "#6c6861"
+                                            font.family: fp.monoFont
+                                            font.pixelSize: 10
                                         }
                                     }
                                 }
@@ -1666,15 +1652,15 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: function(ev) {
                                         if (ev.button === Qt.RightButton) fp.toggleTaskUrgent(modelData.id);
+                                        else if (!modelData.done) fp.editingTaskId = modelData.id;
                                         else fp.toggleTaskDone(modelData.id);
                                     }
-                                    onDoubleClicked: { if (!modelData.done) fp.editingTaskId = modelData.id; }
                                 }
                             }
 
-                            // Quiet inline due-date label (tabular monospace, zero pill boxes)
+                            // Quiet inline due-date label (stays visible on hover)
                             Text {
-                                visible: !tRow.isEditing && !tRow.hovered && Boolean(modelData.due)
+                                visible: !tRow.isEditing && Boolean(modelData.due)
                                 text: fp.formatDueLabel(modelData.due || "", modelData.time || "")
                                 color: {
                                     if (modelData.done) return "#4a4a52";

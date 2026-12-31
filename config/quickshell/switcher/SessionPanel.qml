@@ -59,30 +59,11 @@ Item {
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property string scriptPath: "$HOME/.config/personal_scripts/session-manager.py"
 
-    readonly property int cardRadius: themeId === "sumi-ink" ? 4 : Math.min(panelRadius, 14)
-    readonly property int innerRadius: themeId === "sumi-ink" ? 3 : 8
-
-    readonly property color surfaceBg: {
-        if (themeId === "sumi-ink") return "#F80A0A0D";
-        if (themeId === "kintsugi") return "#F80B0B0F";
-        if (themeId === "nordic") return "#F80F131A";
-        if (themeId === "matcha") return "#F8090C0A";
-        if (themeId === "terracotta") return "#F80A0807";
-        if (themeId === "yozakura") return "#F80F0B12";
-        if (themeId === "saffron") return "#F80B0A07";
-        return "#F80B0B0E";
-    }
-
-    readonly property color railBg: {
-        if (themeId === "sumi-ink") return "#FF070709";
-        if (themeId === "kintsugi") return "#FF08080C";
-        if (themeId === "nordic") return "#FF0C1016";
-        if (themeId === "matcha") return "#FF070A08";
-        if (themeId === "terracotta") return "#FF070504";
-        if (themeId === "yozakura") return "#FF0B080E";
-        if (themeId === "saffron") return "#FF080705";
-        return "#FF08080B";
-    }
+    readonly property int cardRadius: themeId === "sumi-ink" ? 6 : 14
+    readonly property int innerRadius: themeId === "sumi-ink" ? 4 : 8
+    readonly property color surfaceBg: "#F208080B"
+    readonly property color railBg: "#FF0B0B0F"
+    property bool confirmSwitchRestore: false
 
     function appIconUrl(appClass) {
         if (!appClass) return "";
@@ -526,7 +507,15 @@ Item {
                         if (sp.selectedIndex > 0) sp.selectSnapshot(sp.selectedIndex - 1);
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
-                        if (sp.selectedSnap) sp.restoreSelected();
+                        if (sp.selectedSnap) {
+                            if (sp.switchSession && !sp.confirmSwitchRestore) {
+                                sp.confirmSwitchRestore = true;
+                                sp.statusMsg = "Press Enter again to close current windows & restore";
+                            } else {
+                                sp.confirmSwitchRestore = false;
+                                sp.restoreSelected();
+                            }
+                        }
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_N) {
                         sp.openSaveDrawer();
@@ -795,60 +784,62 @@ Item {
                                     Layout.topMargin: 2
                                     spacing: 6
 
-                                    // Toggle 1: 5m Autosave
+                                    // Toggle 1: 5m Autosave (soft tonal On/Off)
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Text {
                                             Layout.fillWidth: true
                                             text: "Autosave (5m)"
-                                            color: sp.autosaveEnabled ? "#c4c4cc" : "#5a5a64"
+                                            color: sp.autosaveEnabled ? "#d4d0c8" : "#6c6861"
                                             font.family: sp.uiFont
                                             font.pixelSize: 11
                                         }
                                         Rectangle {
-                                            width: 28; height: 15; radius: 8
-                                            color: sp.autosaveEnabled ? sp.accentColor : "#1EFFFFFF"
-                                            Behavior on color { ColorAnimation { duration: 120 } }
-                                            Rectangle {
-                                                width: 11; height: 11; radius: 6
-                                                y: 2
-                                                x: sp.autosaveEnabled ? 15 : 2
-                                                color: sp.autosaveEnabled ? sp.fgOnAccent : "#71717a"
-                                                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                            width: 36; height: 22; radius: sp.innerRadius
+                                            color: sp.autosaveEnabled
+                                                ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.18)
+                                                : "#12FFFFFF"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: sp.autosaveEnabled ? "On" : "Off"
+                                                color: sp.autosaveEnabled ? sp.accentColor : "#7a766f"
+                                                font.family: sp.uiFont
+                                                font.pixelSize: 10
+                                                font.weight: Font.DemiBold
                                             }
                                             MouseArea {
                                                 anchors.fill: parent
-                                                anchors.margins: -4
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: sp.toggleAutosave()
                                             }
                                         }
                                     }
 
-                                    // Toggle 2: Pre-shutdown / logout save
+                                    // Toggle 2: Pre-shutdown / logout save (soft tonal On/Off)
                                     RowLayout {
                                         Layout.fillWidth: true
                                         Text {
                                             Layout.fillWidth: true
                                             text: "Save on exit"
-                                            color: sp.shutdownSaveEnabled ? "#c4c4cc" : "#5a5a64"
+                                            color: sp.shutdownSaveEnabled ? "#d4d0c8" : "#6c6861"
                                             font.family: sp.uiFont
                                             font.pixelSize: 11
                                         }
                                         Rectangle {
-                                            width: 28; height: 15; radius: 8
-                                            color: sp.shutdownSaveEnabled ? sp.accentColor : "#1EFFFFFF"
-                                            Behavior on color { ColorAnimation { duration: 120 } }
-                                            Rectangle {
-                                                width: 11; height: 11; radius: 6
-                                                y: 2
-                                                x: sp.shutdownSaveEnabled ? 15 : 2
-                                                color: sp.shutdownSaveEnabled ? sp.fgOnAccent : "#71717a"
-                                                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                            width: 36; height: 22; radius: sp.innerRadius
+                                            color: sp.shutdownSaveEnabled
+                                                ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.18)
+                                                : "#12FFFFFF"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: sp.shutdownSaveEnabled ? "On" : "Off"
+                                                color: sp.shutdownSaveEnabled ? sp.accentColor : "#7a766f"
+                                                font.family: sp.uiFont
+                                                font.pixelSize: 10
+                                                font.weight: Font.DemiBold
                                             }
                                             MouseArea {
                                                 anchors.fill: parent
-                                                anchors.margins: -4
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: sp.toggleShutdownSave()
                                             }
@@ -1397,32 +1388,20 @@ Item {
                                                         spacing: 4
 
                                                         Repeater {
-                                                            model: wsCard.entries
+                                                            model: wsCard.expanded ? wsCard.entries : []
                                                             delegate: RowLayout {
+                                                                required property var modelData
                                                                 Layout.fillWidth: true
                                                                 spacing: 8
 
-                                                                Rectangle {
-                                                                    Layout.preferredWidth: tagLbl.implicitWidth + 10
-                                                                    Layout.preferredHeight: 16
-                                                                    radius: 4
-                                                                    color: modelData.kind === "vim" ? "#2622c55e"
-                                                                           : (modelData.kind === "cmd" ? "#24f59e0b"
-                                                                           : (modelData.kind === "gui" ? "#248b5cf6" : "#14FFFFFF"))
-
-                                                                    Text {
-                                                                        id: tagLbl
-                                                                        anchors.centerIn: parent
-                                                                        text: modelData.kind === "vim" ? "VIM"
-                                                                              : (modelData.kind === "cmd" ? "CMD"
-                                                                              : (modelData.kind === "gui" ? "APP" : "SH"))
-                                                                        color: modelData.kind === "vim" ? "#86efac"
-                                                                               : (modelData.kind === "cmd" ? "#fcd34d"
-                                                                               : (modelData.kind === "gui" ? "#c4b5fd" : "#8a8a93"))
-                                                                        font.family: sp.monoFont
-                                                                        font.pixelSize: 8
-                                                                        font.bold: true
-                                                                    }
+                                                                Text {
+                                                                    Layout.preferredWidth: 28
+                                                                    text: modelData.kind === "vim" ? "vim"
+                                                                          : (modelData.kind === "cmd" ? "cmd"
+                                                                          : (modelData.kind === "gui" ? "app" : "sh"))
+                                                                    color: modelData.kind === "gui" ? sp.accentColor : "#7a766f"
+                                                                    font.family: sp.monoFont
+                                                                    font.pixelSize: 10
                                                                 }
 
                                                                 Text {
@@ -1504,20 +1483,21 @@ Item {
                                             RowLayout {
                                                 id: skipR
                                                 anchors.centerIn: parent
-                                                spacing: 6
-                                                Rectangle {
-                                                    width: 7; height: 7; radius: 4
-                                                    color: sp.skipRunning ? sp.accentColor : "#3f3f46"
+                                                spacing: 5
+                                                Text {
+                                                    text: sp.skipRunning ? "✓" : "·"
+                                                    color: sp.skipRunning ? sp.accentColor : "#52525b"
+                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
                                                 }
                                                 Text {
-                                                    text: "Skip open apps"
-                                                    color: sp.skipRunning ? "#c4c4cc" : "#5a5a64"
+                                                    text: "Skip open"
+                                                    color: sp.skipRunning ? "#f4f1ea" : "#6c6861"
                                                     font.family: sp.uiFont; font.pixelSize: 11
                                                 }
                                             }
                                             MouseArea {
                                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onEntered: sp.showTip(parent, stage, "Don't duplicate Discord, Zen, etc. if already running")
+                                                onEntered: sp.showTip(parent, stage, "Don't duplicate apps already running")
                                                 onExited: sp.hideTip()
                                                 onClicked: sp.skipRunning = !sp.skipRunning
                                             }
@@ -1525,58 +1505,62 @@ Item {
 
                                         // Restore option 2: Shift to empty workspaces
                                         Item {
-                                            Layout.preferredWidth: empR.implicitWidth + 4
+                                            Layout.preferredWidth: empR.implicitWidth + 8
                                             Layout.preferredHeight: 26
                                             RowLayout {
                                                 id: empR
                                                 anchors.centerIn: parent
-                                                spacing: 6
-                                                Rectangle {
-                                                    width: 7; height: 7; radius: 4
-                                                    color: sp.offsetWorkspaces ? sp.accentColor : "#3f3f46"
+                                                spacing: 5
+                                                Text {
+                                                    text: sp.offsetWorkspaces ? "✓" : "·"
+                                                    color: sp.offsetWorkspaces ? sp.accentColor : "#52525b"
+                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
                                                 }
                                                 Text {
-                                                    text: "Open on empty WS"
-                                                    color: sp.offsetWorkspaces ? "#c4c4cc" : "#5a5a64"
+                                                    text: "Empty WS"
+                                                    color: sp.offsetWorkspaces ? "#f4f1ea" : "#6c6861"
                                                     font.family: sp.uiFont; font.pixelSize: 11
                                                 }
                                             }
                                             MouseArea {
                                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onEntered: sp.showTip(parent, stage, "Place restored windows on unused workspaces instead of original IDs")
+                                                onEntered: sp.showTip(parent, stage, "Place restored windows on unused workspaces")
                                                 onExited: sp.hideTip()
                                                 onClicked: {
                                                     sp.offsetWorkspaces = !sp.offsetWorkspaces;
                                                     if (sp.offsetWorkspaces) sp.switchSession = false;
+                                                    sp.confirmSwitchRestore = false;
                                                 }
                                             }
                                         }
 
                                         // Restore option 3: Project switch (close current session first)
                                         Item {
-                                            Layout.preferredWidth: swR.implicitWidth + 4
+                                            Layout.preferredWidth: swR.implicitWidth + 8
                                             Layout.preferredHeight: 26
                                             RowLayout {
                                                 id: swR
                                                 anchors.centerIn: parent
-                                                spacing: 6
-                                                Rectangle {
-                                                    width: 7; height: 7; radius: 4
-                                                    color: sp.switchSession ? sp.accentColor : "#3f3f46"
+                                                spacing: 5
+                                                Text {
+                                                    text: sp.switchSession ? "✓" : "·"
+                                                    color: sp.switchSession ? sp.accentColor : "#52525b"
+                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
                                                 }
                                                 Text {
                                                     text: "Close current"
-                                                    color: sp.switchSession ? "#c4c4cc" : "#5a5a64"
+                                                    color: sp.switchSession ? "#f4f1ea" : "#6c6861"
                                                     font.family: sp.uiFont; font.pixelSize: 11
                                                 }
                                             }
                                             MouseArea {
                                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onEntered: sp.showTip(parent, stage, "Switch project: close current windows first (apps the snapshot also uses are kept & moved)")
+                                                onEntered: sp.showTip(parent, stage, "Close current windows before restoring")
                                                 onExited: sp.hideTip()
                                                 onClicked: {
                                                     sp.switchSession = !sp.switchSession;
                                                     if (sp.switchSession) sp.offsetWorkspaces = false;
+                                                    sp.confirmSwitchRestore = false;
                                                 }
                                             }
                                         }
@@ -1584,19 +1568,20 @@ Item {
                                         // Restore option 3b: Save current session before switching
                                         Item {
                                             visible: sp.switchSession
-                                            Layout.preferredWidth: svR.implicitWidth + 4
+                                            Layout.preferredWidth: svR.implicitWidth + 8
                                             Layout.preferredHeight: 26
                                             RowLayout {
                                                 id: svR
                                                 anchors.centerIn: parent
-                                                spacing: 6
-                                                Rectangle {
-                                                    width: 7; height: 7; radius: 4
-                                                    color: sp.saveFirst ? sp.accentColor : "#3f3f46"
+                                                spacing: 5
+                                                Text {
+                                                    text: sp.saveFirst ? "✓" : "·"
+                                                    color: sp.saveFirst ? sp.accentColor : "#52525b"
+                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
                                                 }
                                                 Text {
                                                     text: "Save first"
-                                                    color: sp.saveFirst ? "#c4c4cc" : "#5a5a64"
+                                                    color: sp.saveFirst ? "#f4f1ea" : "#6c6861"
                                                     font.family: sp.uiFont; font.pixelSize: 11
                                                 }
                                             }
