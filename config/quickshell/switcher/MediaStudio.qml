@@ -411,16 +411,20 @@ Item {
             readonly property string artUrl: {
                 if (!pl) return "";
                 if (pl.trackArtUrl && String(pl.trackArtUrl) !== "") return String(pl.trackArtUrl);
-                if (pl.metadata && pl.metadata["mpris:artUrl"]) return String(pl.metadata["mpris:artUrl"]);
+                if (pl.metadata && pl.metadata["mpris:artUrl"] && String(pl.metadata["mpris:artUrl"]) !== "")
+                    return String(pl.metadata["mpris:artUrl"]);
+                var pageUrl = (pl.metadata && pl.metadata["xesam:url"]) ? String(pl.metadata["xesam:url"]) : "";
+                var yt = pageUrl.match(/(?:youtube\.com\/watch\?[^#]*v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
+                if (yt && yt[1]) return "https://i.ytimg.com/vi/" + yt[1] + "/hqdefault.jpg";
                 return "";
             }
             readonly property string rawTitle: pl ? (pl.trackTitle || "").trim() : ""
             readonly property string trackArtist: pl ? (pl.trackArtist || "").trim() : ""
             readonly property string trackAlbum: pl ? (pl.trackAlbum || "").trim() : ""
             readonly property string sourceLabel: {
-                if (!pl) return "NO PLAYER";
+                if (!pl) return "No Player";
                 var id = (pl.identity || "").trim();
-                return id !== "" ? id.toUpperCase() : "MEDIA";
+                return id !== "" ? id : "Media";
             }
             readonly property string displayTitle: {
                 if (rawTitle === "") return "No Active Track";

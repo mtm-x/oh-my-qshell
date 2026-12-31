@@ -261,13 +261,30 @@ Item {
             readonly property bool canSeek: hasLength && pl !== null && pl.canSeek
             readonly property bool hasVolume: pl !== null && pl.volumeSupported
             readonly property real safeVol: (pl && hasVolume && !isNaN(pl.volume)) ? Math.max(0, Math.min(1, pl.volume)) : 1.0
-            readonly property string artUrl: (pl && pl.trackArtUrl) ? pl.trackArtUrl : ""
+            readonly property string artUrl: {
+                if (!pl) return "";
+                if (pl.trackArtUrl && String(pl.trackArtUrl) !== "") return String(pl.trackArtUrl);
+                if (pl.metadata && pl.metadata["mpris:artUrl"] && String(pl.metadata["mpris:artUrl"]) !== "")
+                    return String(pl.metadata["mpris:artUrl"]);
+                var pageUrl = (pl.metadata && pl.metadata["xesam:url"]) ? String(pl.metadata["xesam:url"]) : "";
+                var yt = pageUrl.match(/(?:youtube\.com\/watch\?[^#]*v=|youtu\.be\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
+                if (yt && yt[1]) return "https://i.ytimg.com/vi/" + yt[1] + "/hqdefault.jpg";
+                return "";
+            }
+            readonly property string cleanTitle: {
+                var t = (pl && pl.trackTitle) ? pl.trackTitle.trim() : "";
+                if (t === "") return "Nothing playing";
+                return t.replace(/\s*\|\s*(YouTube Music|YouTube|Spotify|SoundCloud)$/i, "").trim();
+            }
             readonly property string subtitleText: {
                 if (!pl) return "";
                 var a = pl.trackArtist || "";
                 var alb = pl.trackAlbum || "";
                 if (a !== "" && alb !== "" && alb !== pl.trackTitle) return a + " · " + alb;
-                return a !== "" ? a : alb;
+                if (a !== "") return a;
+                if (alb !== "") return alb;
+                var m = (pl.trackTitle || "").match(/\s*\|\s*(YouTube Music|YouTube|Spotify|SoundCloud)$/i);
+                return m ? m[1] : "";
             }
 
             property real livePos: (pl && pl.positionSupported) ? Math.max(0, pl.position) : 0
@@ -406,6 +423,7 @@ Item {
                             spacing: 14
 
                             ClippingRectangle {
+                                visible: popWin.artUrl !== "" && artImg.status !== Image.Error
                                 Layout.preferredWidth: 72
                                 Layout.preferredHeight: 72
                                 radius: mp.artRadius
@@ -444,7 +462,7 @@ Item {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: (popWin.pl && popWin.pl.trackTitle) ? popWin.pl.trackTitle : "Nothing playing"
+                                    text: popWin.cleanTitle
                                     color: titleMa.containsMouse ? mp.accentColor : mp.textPrimary
                                     font.family: "Inter"
                                     font.pixelSize: 14
