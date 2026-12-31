@@ -202,8 +202,15 @@ Item {
         else if (op === "+")  res = u64Add(a, b);
         else if (op === "-")  res = u64Sub(a, b);
         else if (op === "*")  res = u64Mul(a, b);
-        else if (op === "/")  res = u64DivMod(a, b).q;
-        else if (op === "%")  res = u64DivMod(a, b).r;
+        else if (op === "/") {
+            var dmQ = u64DivMod(a, b);
+            if (dmQ.err) return null;
+            res = dmQ.q;
+        } else if (op === "%") {
+            var dmR = u64DivMod(a, b);
+            if (dmR.err) return null;
+            res = dmR.r;
+        }
         else return u64Mask(b, bits);
         return u64Mask(res, bits);
     }
@@ -265,7 +272,15 @@ Item {
         calc.progHistDraft = null;
         var cur = u64Mask(calc.progVal, calc.progBits);
         if (calc.progAcc !== null && calc.progOp !== "" && !calc.progFresh) {
-            cur = progApplyBinary(calc.progAcc, calc.progOp, cur);
+            var applied = progApplyBinary(calc.progAcc, calc.progOp, cur);
+            if (applied === null) {
+                calc.progExprLine = "Cannot divide by zero";
+                calc.progAcc = null;
+                calc.progOp = "";
+                calc.progFresh = true;
+                return;
+            }
+            cur = applied;
             calc.progVal = cur;
         }
         calc.progAcc = cur;
@@ -280,6 +295,13 @@ Item {
         var rhs = u64Mask(calc.progVal, calc.progBits);
         var op = calc.progOp;
         var out = progApplyBinary(lhs, op, rhs);
+        if (out === null) {
+            calc.progExprLine = "Cannot divide by zero";
+            calc.progAcc = null;
+            calc.progOp = "";
+            calc.progFresh = true;
+            return;
+        }
         var exprStr = u64ToRawString(lhs, calc.progBase) + " " + op + " " + u64ToRawString(rhs, calc.progBase);
         var resStr = u64ToRawString(out, calc.progBase);
 
@@ -829,145 +851,17 @@ Item {
         calc.progHistDraft = null;
     }
 
-    Process { id: focusProc; running: false }
-    Process { id: warpProc; running: false }
-
-    Timer {
-        id: warpTimer
-        interval: 120
-        repeat: false
-        onTriggered: {
-            if (calc.winFocused) calc.pendingOpenWarp = false;
-            calc.warpCursorToCalc();
-        }
-    }
-
-    function warpCursorToCalc() {
-        warpProc.running = false;
-        warpProc.command = [
-            "hyprctl", "eval",
-            "for _, w in ipairs(hl.get_windows()) do " +
-            "if w.title == 'Calculator' and w.at and w.size then " +
-            "local ax = w.at.x or w.at[1]; local ay = w.at.y or w.at[2]; " +
-            "local sw = w.size.x or w.size[1]; local sh = w.size.y or w.size[2]; " +
-            "if ax and ay and sw and sh and sw > 0 and sh > 0 then " +
-            "hl.dispatch(hl.dsp.cursor.move({ x = math.floor(ax + sw / 2), y = math.floor(ay + sh / 2) })); " +
-            "break end end end"
-        ];
-        warpProc.running = true;
-    }
-
-    function normAddr(a) {
-        if (!a || a === "") return "";
-        return a.startsWith("0x") ? a : ("0x" + a);
-    }
-
-    function captureActiveApp() {
-        Hyprland.refreshToplevels();
-        var cur = Hyprland.activeToplevel;
-        if (cur && cur.address && cur.title !== "Calculator") {
-            calc.lastAppAddr = normAddr(cur.address);
-        }
-    }
-
-    Connections {
-        target: Hyprland
-        function onActiveToplevelChanged() {
-            var cur = Hyprland.activeToplevel;
-            if (cur && cur.address && cur.title === "Calculator") {
-                if (calc.pendingOpenWarp) {
-                    warpTimer.interval = 35;
-                    warpTimer.restart();
-                }
-            } else if (cur && cur.address && cur.title !== "Calculator") {
-                calc.lastAppAddr = calc.normAddr(cur.address);
-            }
-        }
-    }
-
-    function findFallbackAppAddr() {
-        Hyprland.refreshToplevels();
-        var list = Hyprland.toplevels ? Hyprland.toplevels.values : [];
-        var curWs = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : -1;
-        var best = null;
-        var bestHist = 999999;
-        var bestSameWs = false;
-
-        for (var i = 0; i < list.length; i++) {
-            var t = list[i];
-            if (!t || !t.address || t.title === "Calculator") continue;
-            var addr = normAddr(t.address);
-            if (addr === calc.lastAppAddr) return addr;
-            var sameWs = (t.workspace && t.workspace.id === curWs);
-            var ipc = t.lastIpcObject || {};
-            var hist = (ipc.focusHistoryID !== undefined) ? ipc.focusHistoryID : 999;
-            if ((sameWs && !bestSameWs) || (sameWs === bestSameWs && hist < bestHist)) {
-                best = addr;
-                bestHist = hist;
-                bestSameWs = sameWs;
-            }
-        }
-        return best || "";
-    }
-
-    function findCalcAddr() {
-        Hyprland.refreshToplevels();
-        var list = Hyprland.toplevels ? Hyprland.toplevels.values : [];
-        for (var i = 0; i < list.length; i++) {
-            var t = list[i];
-            if (t && t.address && t.title === "Calculator")
-                return normAddr(t.address);
-        }
-        return "";
-    }
-
-    function focusWindowSelector(selector) {
-        if (!selector || selector === "") return;
-        focusProc.running = false;
-        focusProc.command = [
-            "hyprctl", "eval",
-            "hl.dispatch(hl.dsp.focus({ window = '" + selector + "' }))"
-        ];
-        focusProc.running = true;
-    }
-
     function toggle() {
-        if (!calc.open) {
-            captureActiveApp();
-            calc.pendingOpenWarp = true;
-            calc.open = true;
-            warpTimer.interval = 120;
-            warpTimer.restart();
+        if (calc.open) {
+            calc.close();
             return;
         }
-        // Smart keyboard focus ping-pong:
-        // If Calculator currently has focus -> jump straight back to last app (keep Calculator open).
-        // Otherwise -> save current app and jump focus + cursor straight into Calculator.
-        var cur = Hyprland.activeToplevel;
-        var isCalcFocused = calc.winFocused || (cur && cur.title === "Calculator");
-        if (isCalcFocused) {
-            var backAddr = findFallbackAppAddr();
-            if (backAddr !== "")
-                focusWindowSelector("address:" + backAddr);
-        } else {
-            captureActiveApp();
-            var cAddr = findCalcAddr();
-            focusWindowSelector(cAddr !== "" ? ("address:" + cAddr) : "title:^Calculator$");
-            warpCursorToCalc();
-        }
+        calc.open = true;
     }
 
     function close() {
-        var wasFocused = calc.winFocused;
-        calc.pendingOpenWarp = false;
-        warpTimer.stop();
         calc.winFocused = false;
         calc.open = false;
-        if (wasFocused) {
-            var backAddr = findFallbackAppAddr();
-            if (backAddr !== "")
-                focusWindowSelector("address:" + backAddr);
-        }
     }
 
     // =====================================================================
@@ -980,18 +874,16 @@ Item {
             id: calcWin
             title: "Calculator"
             readonly property int targetW: calc.mode === "prog" ? 376 : 316
-            readonly property int targetH: Math.max(360, Math.ceil(cardCol.implicitHeight) + 28)
+            readonly property int targetH: calc.mode === "prog" ? 640 : 496
             implicitWidth: targetW
             implicitHeight: targetH
             minimumSize: Qt.size(targetW, targetH)
             maximumSize: Qt.size(targetW, targetH)
-            color: "#FF040406"
+            color: "#FF08080B"
             visible: true
 
             onVisibleChanged: {
                 if (!visible && calc.open) {
-                    calc.pendingOpenWarp = false;
-                    warpTimer.stop();
                     calc.winFocused = false;
                     calc.open = false;
                 }
