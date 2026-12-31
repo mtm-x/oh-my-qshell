@@ -26,11 +26,11 @@ Item {
     property string themeMark: ""
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 2 : 6
-    readonly property color oledSurface: "#F4040406"
-    readonly property color innerSurface: "#FF070709"
-    readonly property color hairline: "#1AFFFFFF"
+    readonly property int cardRadius: isSumi ? 6 : 14
+    readonly property int innerRadius: isSumi ? 4 : 8
+    readonly property color oledSurface: "#F208080B"
+    readonly property color innerSurface: "#FF0E0E13"
+    readonly property color hairline: "#16FFFFFF"
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
 
@@ -719,24 +719,25 @@ Item {
                     onClicked: lp.close()
                 }
 
-                // Shared reusable search header + mode underline tabs
+                // Shared clean search header + quiet mode switcher
                 Component {
                     id: headerBlock
                     ColumnLayout {
                         id: hdr
                         property int navCols: 1
                         property alias searchInput: inp
-                        spacing: 10
+                        spacing: 12
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 10
+                            Layout.preferredHeight: 36
+                            spacing: 12
 
                             Text {
                                 text: lp.effectiveMode === "windows" ? "󰖯" : (lp.effectiveMode === "run" ? "󰆍" : "󰍉")
                                 color: lp.accentColor
                                 font.family: lp.monoFont
-                                font.pixelSize: 15
+                                font.pixelSize: 16
                             }
 
                             TextInput {
@@ -746,7 +747,7 @@ Item {
                                 selectionColor: lp.accentColor
                                 selectedTextColor: lp.fgOnAccent
                                 font.family: lp.uiFont
-                                font.pixelSize: 15
+                                font.pixelSize: 16
                                 clip: true
                                 selectByMouse: true
                                 text: lp.query
@@ -775,58 +776,35 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: inp.text === ""
                                     text: lp.effectiveMode === "windows"
-                                        ? "Switch window…"
-                                        : (lp.effectiveMode === "run" ? "Run command…" : "Search apps, =math, @win, >run…")
+                                        ? "Switch window"
+                                        : (lp.effectiveMode === "run" ? "Run command" : "Search")
                                     color: lp.fgDim
                                     font.family: lp.uiFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 16
                                 }
                             }
 
-                            // Inline calculator result chip when expression is valid
-                            Rectangle {
+                            // Clean inline math result (borderless, clickable to copy)
+                            Text {
                                 visible: lp.calcResult !== ""
-                                Layout.preferredWidth: calcTxt.implicitWidth + 16
-                                Layout.preferredHeight: 24
-                                radius: lp.innerRadius
-                                color: lp.innerSurface
-                                border.width: 1
-                                border.color: lp.accentColor
-
-                                Text {
-                                    id: calcTxt
-                                    anchors.centerIn: parent
-                                    text: "= " + lp.calcResult
-                                    color: lp.accentColor
-                                    font.family: lp.monoFont
-                                    font.pixelSize: 12
-                                    font.bold: true
-                                }
+                                text: "= " + lp.calcResult
+                                color: lp.accentColor
+                                font.family: lp.monoFont
+                                font.pixelSize: 14
+                                font.bold: true
 
                                 MouseArea {
                                     anchors.fill: parent
+                                    anchors.margins: -6
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: lp.copyCalc()
                                 }
                             }
-                        }
 
-                        // Underline mode tabs
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 24
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 1
-                                color: "#14FFFFFF"
-                            }
-
+                            // Quiet mode tabs right-aligned in header (no separate noisy strip)
                             Row {
-                                anchors.fill: parent
-                                spacing: 16
+                                visible: lp.calcResult === ""
+                                spacing: 2
 
                                 Repeater {
                                     model: [
@@ -834,30 +812,23 @@ Item {
                                         { id: "windows", label: "Windows" },
                                         { id: "run", label: "Run" }
                                     ]
-                                    delegate: Item {
+                                    delegate: Rectangle {
                                         id: mTab
                                         required property var modelData
                                         readonly property bool active: lp.effectiveMode === modelData.id
-                                        width: mTxt.implicitWidth + 4
-                                        height: 24
+                                        width: mTxt.implicitWidth + 16
+                                        height: 26
+                                        radius: lp.innerRadius
+                                        color: active ? "#16FFFFFF" : (mMa.containsMouse ? "#0BFFFFFF" : "transparent")
 
                                         Text {
                                             id: mTxt
                                             anchors.centerIn: parent
                                             text: mTab.modelData.label
-                                            color: mTab.active ? lp.fgPrimary : (mMa.containsMouse ? "#b6b2aa" : lp.fgMuted)
+                                            color: mTab.active ? lp.fgPrimary : (mMa.containsMouse ? "#c6c1b8" : lp.fgMuted)
                                             font.family: lp.uiFont
                                             font.pixelSize: 11
                                             font.weight: mTab.active ? Font.DemiBold : Font.Normal
-                                        }
-
-                                        Rectangle {
-                                            visible: mTab.active
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.bottom: parent.bottom
-                                            height: 2
-                                            color: lp.accentColor
                                         }
 
                                         MouseArea {
@@ -873,20 +844,17 @@ Item {
                                     }
                                 }
                             }
+                        }
 
-                            Text {
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: String(lp.filteredItems.length)
-                                color: lp.fgDim
-                                font.family: lp.monoFont
-                                font.pixelSize: 10
-                            }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: "#12FFFFFF"
                         }
                     }
                 }
 
-                // Shared flat obsidian list delegate
+                // Shared effortless list row (tonal selection, zero chalk borders)
                 Component {
                     id: listRowDelegate
                     Rectangle {
@@ -896,37 +864,25 @@ Item {
                         readonly property bool sel: index === lp.selectedIdx
 
                         width: ListView.view ? ListView.view.width : 400
-                        height: 44
+                        height: 48
                         radius: lp.innerRadius
-                        color: sel ? "#12FFFFFF" : (rowMa.containsMouse ? "#08FFFFFF" : "transparent")
-
-                        Rectangle {
-                            visible: rowItem.sel
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.topMargin: 8
-                            anchors.bottomMargin: 8
-                            width: 2
-                            radius: 1
-                            color: lp.accentColor
-                        }
+                        color: sel ? "#16FFFFFF" : (rowMa.containsMouse ? "#0AFFFFFF" : "transparent")
 
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 12
-                            anchors.rightMargin: 10
-                            spacing: 11
+                            anchors.rightMargin: 12
+                            spacing: 12
 
                             Item {
-                                Layout.preferredWidth: 24
-                                Layout.preferredHeight: 24
+                                Layout.preferredWidth: 26
+                                Layout.preferredHeight: 26
 
                                 IconImage {
                                     anchors.centerIn: parent
                                     visible: (rowItem.modelData.iconUrl || "") !== ""
                                     source: rowItem.modelData.iconUrl || ""
-                                    implicitSize: 22
+                                    implicitSize: 24
                                     mipmap: true
                                 }
 
@@ -936,7 +892,7 @@ Item {
                                     text: rowItem.modelData.glyph || rowItem.modelData.initial || "·"
                                     color: rowItem.sel ? lp.accentColor : lp.fgMuted
                                     font.family: lp.monoFont
-                                    font.pixelSize: 14
+                                    font.pixelSize: 15
                                 }
                             }
 
@@ -947,7 +903,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: rowItem.modelData.name || ""
-                                    color: rowItem.sel ? lp.fgPrimary : "#d2cec6"
+                                    color: rowItem.sel ? lp.fgPrimary : "#d8d4cc"
                                     font.family: lp.uiFont
                                     font.pixelSize: 13
                                     font.weight: rowItem.sel ? Font.DemiBold : Font.Normal
@@ -960,7 +916,7 @@ Item {
                                     text: rowItem.modelData.subtitle || ""
                                     color: lp.fgMuted
                                     font.family: lp.uiFont
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                     elide: Text.ElideRight
                                 }
                             }
@@ -970,8 +926,16 @@ Item {
                                 text: rowItem.modelData.wsName || ""
                                 color: rowItem.sel ? lp.accentColor : lp.fgDim
                                 font.family: lp.monoFont
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 font.bold: true
+                            }
+
+                            Text {
+                                visible: rowItem.sel && rowItem.modelData.kind !== "window"
+                                text: "↵"
+                                color: "#58FFFFFF"
+                                font.family: lp.monoFont
+                                font.pixelSize: 12
                             }
                         }
 
@@ -1142,7 +1106,7 @@ Item {
 
                                     ColumnLayout {
                                         anchors.fill: parent
-                                        anchors.margins: 20
+                                        anchors.margins: 24
                                         spacing: 10
                                         visible: lp.selectedItem !== null
 
@@ -1151,7 +1115,7 @@ Item {
                                         IconImage {
                                             visible: lp.selectedItem && (lp.selectedItem.iconUrl || "") !== ""
                                             source: lp.selectedItem ? (lp.selectedItem.iconUrl || "") : ""
-                                            implicitSize: 44
+                                            implicitSize: 52
                                             mipmap: true
                                         }
 
@@ -1160,7 +1124,7 @@ Item {
                                             text: lp.selectedItem ? (lp.selectedItem.name || "") : ""
                                             color: lp.fgPrimary
                                             font.family: lp.uiFont
-                                            font.pixelSize: 16
+                                            font.pixelSize: 17
                                             font.weight: Font.DemiBold
                                             wrapMode: Text.WordWrap
                                             maximumLineCount: 2
@@ -1173,38 +1137,10 @@ Item {
                                             text: lp.selectedItem ? (lp.selectedItem.subtitle || "") : ""
                                             color: lp.fgMuted
                                             font.family: lp.uiFont
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             wrapMode: Text.WordWrap
                                             maximumLineCount: 3
                                             elide: Text.ElideRight
-                                        }
-
-                                        Rectangle {
-                                            Layout.topMargin: 6
-                                            Layout.preferredWidth: launchTxt.implicitWidth + 24
-                                            Layout.preferredHeight: 30
-                                            radius: lp.innerRadius
-                                            color: launchBtnMa.containsMouse ? "#18FFFFFF" : lp.innerSurface
-                                            border.width: 1
-                                            border.color: lp.accentColor
-
-                                            Text {
-                                                id: launchTxt
-                                                anchors.centerIn: parent
-                                                text: lp.effectiveMode === "windows" ? "Focus" : (lp.effectiveMode === "run" ? "Run" : "Launch")
-                                                color: lp.accentColor
-                                                font.family: lp.monoFont
-                                                font.pixelSize: 11
-                                                font.bold: true
-                                            }
-
-                                            MouseArea {
-                                                id: launchBtnMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: lp.activateSelected(false)
-                                            }
                                         }
                                     }
                                 }
@@ -1273,25 +1209,23 @@ Item {
                                             anchors.fill: parent
                                             anchors.margins: 4
                                             radius: lp.innerRadius
-                                            color: gCell.sel ? "#12FFFFFF" : (gMa.containsMouse ? "#08FFFFFF" : "transparent")
-                                            border.width: 1
-                                            border.color: gCell.sel ? lp.accentColor : "transparent"
+                                            color: gCell.sel ? "#18FFFFFF" : (gMa.containsMouse ? "#0CFFFFFF" : "transparent")
 
                                             ColumnLayout {
                                                 anchors.fill: parent
                                                 anchors.margins: 8
-                                                spacing: 6
+                                                spacing: 7
 
                                                 Item {
                                                     Layout.alignment: Qt.AlignHCenter
-                                                    Layout.preferredWidth: 36
-                                                    Layout.preferredHeight: 36
+                                                    Layout.preferredWidth: 42
+                                                    Layout.preferredHeight: 42
 
                                                     IconImage {
                                                         anchors.centerIn: parent
                                                         visible: (gCell.modelData.iconUrl || "") !== ""
                                                         source: gCell.modelData.iconUrl || ""
-                                                        implicitSize: 34
+                                                        implicitSize: 40
                                                         mipmap: true
                                                     }
 
@@ -1301,7 +1235,7 @@ Item {
                                                         text: gCell.modelData.glyph || gCell.modelData.initial || "·"
                                                         color: gCell.sel ? lp.accentColor : lp.fgMuted
                                                         font.family: lp.monoFont
-                                                        font.pixelSize: 22
+                                                        font.pixelSize: 24
                                                     }
                                                 }
 

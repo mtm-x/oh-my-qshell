@@ -12,14 +12,12 @@ Item {
     property color fgOnAccent: "#09090b"
     property color surfaceBg: "#09090c"
     property color tonalBg: "#131318"
-    property color fgPrimary: "#f2efe9"
-    property color fgMuted: "#7d7973"
-    property color borderColor: "#1AFFFFFF"
+    property color fgPrimary: "#f4f1ea"
+    property color fgMuted: "#86827b"
+    property color borderColor: "#16FFFFFF"
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 2 : 6
-    readonly property color surfaceBase: "#F4040406"
+    readonly property int innerRadius: isSumi ? 4 : 8
     readonly property string uiFont: "Inter"
     readonly property string numFont: "JetBrainsMono Nerd Font"
 
@@ -54,10 +52,7 @@ Item {
         }
     }
 
-    Process {
-        id: saveClockStyle
-        running: false
-    }
+    Process { id: saveClockStyle; running: false }
 
     function setStyle(id) {
         var norm = clk.normalizeStyle(id);
@@ -113,7 +108,7 @@ Item {
             seconds: d.getSeconds(),
             weekday: days[d.getDay()],
             date: months[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear(),
-            fullDate: days[d.getDay()] + " · " + months[d.getMonth()] + " " + d.getDate()
+            fullDate: days[d.getDay()] + ", " + months[d.getMonth()] + " " + d.getDate()
         };
     }
 
@@ -129,12 +124,7 @@ Item {
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
+            anchors { top: true; bottom: true; left: true; right: true }
 
             Item {
                 id: clkStage
@@ -149,7 +139,7 @@ Item {
                     clkStage.forceActiveFocus();
                 }
 
-                Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                 Keys.onEscapePressed: clk.close()
                 Keys.onLeftPressed: clk.stepStyle(-1)
@@ -167,62 +157,59 @@ Item {
                     }
                 }
 
+                // Deep smoked ambient backdrop (no boxed container around typography)
                 Rectangle {
                     anchors.fill: parent
-                    color: "#68040406"
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: clk.close()
+                    color: "#A8040406"
+                    MouseArea { anchors.fill: parent; onClicked: clk.close() }
+                }
+
+                Loader {
+                    anchors.centerIn: parent
+                    sourceComponent: {
+                        if (clk.clockStyle === "editorial") return editorialComp;
+                        if (clk.clockStyle === "analog") return analogComp;
+                        return minimalComp;
                     }
                 }
 
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 12
+                // Whisper-quiet bottom switcher (fades in on hover)
+                Item {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 36
+                    width: ctrlRow.implicitWidth + 24
+                    height: 36
+                    opacity: ctrlHover.hovered ? 0.95 : 0.28
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
 
-                    // Only the active clock style is instantiated
-                    Loader {
-                        id: clockLoader
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        sourceComponent: {
-                            if (clk.clockStyle === "editorial") return editorialComp;
-                            if (clk.clockStyle === "analog") return analogComp;
-                            return minimalComp;
-                        }
-                    }
+                    HoverHandler { id: ctrlHover }
 
-                    // Quiet visible mode bar (no mystery-meat hidden clicks)
                     Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 14
+                        id: ctrlRow
+                        anchors.centerIn: parent
+                        spacing: 4
 
                         Repeater {
                             model: clk.styles
 
-                            delegate: Item {
+                            delegate: Rectangle {
                                 id: stTab
                                 required property var modelData
                                 readonly property bool active: clk.clockStyle === modelData.id
-                                width: stTxt.implicitWidth + 4
-                                height: 22
+                                width: stTxt.implicitWidth + 18
+                                height: 26
+                                radius: clk.innerRadius
+                                color: active ? "#1AFFFFFF" : (stMa.containsMouse ? "#0EFFFFFF" : "transparent")
 
                                 Text {
                                     id: stTxt
                                     anchors.centerIn: parent
                                     text: stTab.modelData.name
-                                    color: stTab.active ? clk.fgPrimary : (stMa.containsMouse ? "#b6b2aa" : "#68645e")
+                                    color: stTab.active ? clk.fgPrimary : "#9e9a93"
                                     font.family: clk.uiFont
                                     font.pixelSize: 11
                                     font.weight: stTab.active ? Font.DemiBold : Font.Normal
-                                }
-
-                                Rectangle {
-                                    visible: stTab.active
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    height: 2
-                                    color: clk.accentColor
                                 }
 
                                 MouseArea {
@@ -235,17 +222,24 @@ Item {
                             }
                         }
 
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: clk.use12Hour ? "12h" : "24h"
-                            color: fmtMa.containsMouse ? clk.fgPrimary : "#68645e"
-                            font.family: clk.numFont
-                            font.pixelSize: 11
+                        Rectangle {
+                            width: fmtTxt.implicitWidth + 16
+                            height: 26
+                            radius: clk.innerRadius
+                            color: fmtMa.containsMouse ? "#12FFFFFF" : "transparent"
+
+                            Text {
+                                id: fmtTxt
+                                anchors.centerIn: parent
+                                text: clk.use12Hour ? "12h" : "24h"
+                                color: fmtMa.containsMouse ? clk.fgPrimary : "#9e9a93"
+                                font.family: clk.numFont
+                                font.pixelSize: 11
+                            }
 
                             MouseArea {
                                 id: fmtMa
                                 anchors.fill: parent
-                                anchors.margins: -4
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: clk.use12Hour = !clk.use12Hour
@@ -254,233 +248,194 @@ Item {
                     }
                 }
 
-                // ── 1. MINIMAL (Clean Horizontal Digital) ──
+                // ── 1. MINIMAL (Pure Floating Typography) ──
                 Component {
                     id: minimalComp
-                    Rectangle {
-                        width: Math.max(380, minCol.implicitWidth + 72)
-                        height: minCol.implicitHeight + 52
-                        radius: clk.cardRadius
-                        color: clk.surfaceBase
-                        border.width: 1
-                        border.color: "#1AFFFFFF"
+                    Column {
+                        spacing: 12
 
-                        MouseArea { anchors.fill: parent }
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 10
 
-                        Column {
-                            id: minCol
-                            anchors.centerIn: parent
-                            spacing: 8
+                            Text {
+                                text: clkStage.now.hh + ":" + clkStage.now.mm
+                                color: clk.fgPrimary
+                                font.family: clk.numFont
+                                font.pixelSize: 108
+                                font.weight: Font.Light
+                            }
 
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                spacing: 6
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 4
 
                                 Text {
-                                    text: clkStage.now.hh + ":" + clkStage.now.mm
-                                    color: clk.fgPrimary
+                                    text: clkStage.now.sec
+                                    color: clk.accentColor
                                     font.family: clk.numFont
-                                    font.pixelSize: 82
-                                    font.weight: Font.Light
+                                    font.pixelSize: 24
+                                    font.weight: Font.Medium
                                 }
 
-                                Column {
-                                    anchors.baseline: parent.children[0].baseline
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
-
-                                    Text {
-                                        text: clkStage.now.sec
-                                        color: clk.accentColor
-                                        font.family: clk.numFont
-                                        font.pixelSize: 20
-                                        font.weight: Font.Medium
-                                    }
-
-                                    Text {
-                                        visible: clk.use12Hour
-                                        text: clkStage.now.ampm
-                                        color: clk.fgMuted
-                                        font.family: clk.numFont
-                                        font.pixelSize: 11
-                                    }
+                                Text {
+                                    visible: clk.use12Hour
+                                    text: clkStage.now.ampm
+                                    color: clk.fgMuted
+                                    font.family: clk.numFont
+                                    font.pixelSize: 12
                                 }
+                            }
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: clkStage.now.fullDate
+                            color: clk.fgMuted
+                            font.family: clk.uiFont
+                            font.pixelSize: 15
+                            font.weight: Font.Normal
+                        }
+                    }
+                }
+
+                // ── 2. EDITORIAL (Floating Stacked Numerals + Vertical Hairline) ──
+                Component {
+                    id: editorialComp
+                    Row {
+                        spacing: 32
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: -18
+
+                            Text {
+                                text: clkStage.now.hh
+                                color: clk.fgPrimary
+                                font.family: clk.numFont
+                                font.pixelSize: 96
+                                font.weight: Font.Bold
                             }
 
                             Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: clkStage.now.fullDate
+                                text: clkStage.now.mm
+                                color: clk.accentColor
+                                font.family: clk.numFont
+                                font.pixelSize: 96
+                                font.weight: Font.Light
+                            }
+                        }
+
+                        Rectangle {
+                            width: 1
+                            height: 150
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: "#22FFFFFF"
+                        }
+
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 8
+
+                            Text {
+                                text: clkStage.now.weekday
+                                color: clk.fgPrimary
+                                font.family: clk.uiFont
+                                font.pixelSize: 20
+                                font.weight: Font.Medium
+                            }
+
+                            Text {
+                                text: clkStage.now.date
                                 color: clk.fgMuted
                                 font.family: clk.uiFont
-                                font.pixelSize: 13
+                                font.pixelSize: 14
+                            }
+
+                            Text {
+                                topPadding: 14
+                                text: ":" + clkStage.now.sec + (clk.use12Hour ? (" " + clkStage.now.ampm) : "")
+                                color: "#78FFFFFF"
+                                font.family: clk.numFont
+                                font.pixelSize: 15
                             }
                         }
                     }
                 }
 
-                // ── 2. EDITORIAL (Stacked Tabular Split) ──
+                // ── 3. ANALOG (Recessed Precision Matte Dial) ──
                 Component {
-                    id: editorialComp
+                    id: analogComp
                     Rectangle {
-                        width: 340
-                        height: 236
-                        radius: clk.cardRadius
-                        color: clk.surfaceBase
+                        width: 304
+                        height: 304
+                        radius: 152
+                        color: "#EE0A0A0E"
                         border.width: 1
                         border.color: "#1AFFFFFF"
 
                         MouseArea { anchors.fill: parent }
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.margins: 28
-                            spacing: 24
-
-                            Column {
-                                Layout.alignment: Qt.AlignVCenter
-                                spacing: -14
-
-                                Text {
-                                    text: clkStage.now.hh
-                                    color: clk.fgPrimary
-                                    font.family: clk.numFont
-                                    font.pixelSize: 78
-                                    font.weight: Font.Bold
-                                }
-
-                                Text {
-                                    text: clkStage.now.mm
-                                    color: clk.accentColor
-                                    font.family: clk.numFont
-                                    font.pixelSize: 78
-                                    font.weight: Font.Light
-                                }
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: 1
-                                Layout.fillHeight: true
-                                Layout.topMargin: 10
-                                Layout.bottomMargin: 10
-                                color: "#1AFFFFFF"
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                spacing: 6
-
-                                Text {
-                                    text: clkStage.now.weekday
-                                    color: clk.fgPrimary
-                                    font.family: clk.uiFont
-                                    font.pixelSize: 15
-                                    font.weight: Font.DemiBold
-                                }
-
-                                Text {
-                                    text: clkStage.now.date
-                                    color: clk.fgMuted
-                                    font.family: clk.uiFont
-                                    font.pixelSize: 12
-                                }
-
-                                Text {
-                                    Layout.topMargin: 12
-                                    text: ":" + clkStage.now.sec + (clk.use12Hour ? (" " + clkStage.now.ampm) : "")
-                                    color: clk.fgMuted
-                                    font.family: clk.numFont
-                                    font.pixelSize: 14
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ── 3. ANALOG (Precision Circular Dial — Zero Canvas Repaint) ──
-                Component {
-                    id: analogComp
-                    Rectangle {
-                        width: 284
-                        height: 284
-                        radius: 142
-                        color: clk.surfaceBase
-                        border.width: 1
-                        border.color: "#1EFFFFFF"
-
-                        MouseArea { anchors.fill: parent }
-
-                        // 12 precision hour markers
                         Repeater {
-                            model: 12
+                            model: 60
                             delegate: Item {
                                 required property int index
+                                readonly property bool isHour: index % 5 === 0
+                                readonly property bool isQuarter: index % 15 === 0
                                 anchors.fill: parent
-                                rotation: index * 30
+                                rotation: index * 6
 
                                 Rectangle {
                                     anchors.top: parent.top
                                     anchors.topMargin: 14
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    width: (index % 3 === 0) ? 2 : 1
-                                    height: (index % 3 === 0) ? 12 : 6
-                                    color: (index % 3 === 0) ? clk.fgPrimary : "#44FFFFFF"
+                                    width: parent.isQuarter ? 2 : 1
+                                    height: parent.isQuarter ? 14 : (parent.isHour ? 8 : 3)
+                                    color: parent.isQuarter ? clk.fgPrimary : (parent.isHour ? "#66FFFFFF" : "#22FFFFFF")
                                 }
                             }
                         }
 
-                        // Quiet date readout below center
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 66
+                            anchors.bottomMargin: 72
                             text: clkStage.now.fullDate
                             color: clk.fgMuted
                             font.family: clk.uiFont
                             font.pixelSize: 11
                         }
 
-                        // Hour hand
                         Rectangle {
-                            width: 3
-                            height: 66
-                            radius: 1
-                            color: clk.fgPrimary
-                            x: parent.width / 2 - width / 2
-                            y: parent.height / 2 - height + 10
-                            transformOrigin: Item.Bottom
-                            rotation: (clkStage.now.hours + clkStage.now.minutes / 60.0) * 30.0
-                        }
-
-                        // Minute hand
-                        Rectangle {
-                            width: 2
-                            height: 98
-                            radius: 1
+                            width: 3; height: 70; radius: 1
                             color: clk.fgPrimary
                             x: parent.width / 2 - width / 2
                             y: parent.height / 2 - height + 12
                             transformOrigin: Item.Bottom
+                            rotation: (clkStage.now.hours + clkStage.now.minutes / 60.0) * 30.0
+                        }
+
+                        Rectangle {
+                            width: 2; height: 104; radius: 1
+                            color: clk.fgPrimary
+                            x: parent.width / 2 - width / 2
+                            y: parent.height / 2 - height + 14
+                            transformOrigin: Item.Bottom
                             rotation: (clkStage.now.minutes + clkStage.now.seconds / 60.0) * 6.0
                         }
 
-                        // Second hand
                         Rectangle {
-                            width: 1
-                            height: 112
+                            width: 1; height: 118
                             color: clk.accentColor
-                            x: parent.width / 2
-                            y: parent.height / 2 - height + 18
+                            x: parent.width / 2 - width / 2
+                            y: parent.height / 2 - height + 20
                             transformOrigin: Item.Bottom
                             rotation: clkStage.now.seconds * 6.0
                         }
 
-                        // Center pin
                         Rectangle {
                             anchors.centerIn: parent
-                            width: 7
-                            height: 7
-                            radius: 4
+                            width: 7; height: 7; radius: 4
                             color: clk.accentColor
                         }
                     }

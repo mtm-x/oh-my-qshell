@@ -13,9 +13,9 @@ Item {
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
     property color fgOnAccent: "#ffffff"
-    property color bgColor: "#F4040406"
-    property color borderColor: "#1AFFFFFF"
-    property int panelRadius: 10
+    property color bgColor: "#F208080B"
+    property color borderColor: "#16FFFFFF"
+    property int panelRadius: 12
 
     signal toggleMusic()
 
@@ -33,27 +33,26 @@ Item {
     property int lengthCacheRev: 0
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardWidth: 344
+    readonly property int cardWidth: 364
     readonly property int bridgeSize: 12
     readonly property int pad: 8
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 2 : 6
+    readonly property int cardRadius: isSumi ? 6 : 14
+    readonly property int artRadius: isSumi ? 4 : 8
+    readonly property int btnRadius: isSumi ? 4 : 8
     readonly property bool sideMode: anchorX > 0 && anchorX < 90 && barBottomY > 60
 
-    readonly property color oledSurface: "#F4040406"
-    readonly property color innerSurface: "#070709"
-    readonly property color hairline: "#1AFFFFFF"
-    readonly property color textPrimary: "#f2efe9"
-    readonly property color textSub: "#a6a29a"
-    readonly property color textMuted: "#6c6963"
+    readonly property color oledSurface: "#F408080B"
+    readonly property color hairline: "#16FFFFFF"
+    readonly property color textPrimary: "#f4f1ea"
+    readonly property color textSub: "#a8a49c"
+    readonly property color textMuted: "#6c6861"
 
     readonly property var validPlayers: {
         var list = Mpris.players ? Mpris.players.values : [];
         var res = [];
         for (var i = 0; i < list.length; i++) {
             var p = list[i];
-            if (p && (p.trackTitle || "") !== "")
-                res.push(p);
+            if (p && (p.trackTitle || "") !== "") res.push(p);
         }
         return res;
     }
@@ -61,8 +60,7 @@ Item {
     readonly property var activePlayer: {
         var list = mp.validPlayers;
         if (list.length === 0) return null;
-        if (mp.playerIndex >= 0 && mp.playerIndex < list.length)
-            return list[mp.playerIndex];
+        if (mp.playerIndex >= 0 && mp.playerIndex < list.length) return list[mp.playerIndex];
         for (var i = 0; i < list.length; i++) {
             if (list[i].isPlaying) return list[i];
         }
@@ -80,16 +78,13 @@ Item {
     readonly property int clampedTop: {
         if (!mp.sideMode) return mp.barBottomY;
         var sh = (mp.targetScreen && mp.targetScreen.height > 0) ? mp.targetScreen.height : 1080;
-        return Math.max(12, Math.min(sh - 240, mp.barBottomY - 90));
+        return Math.max(12, Math.min(sh - 250, mp.barBottomY - 96));
     }
 
     function selectDefaultPlayer() {
         var list = mp.validPlayers;
         for (var i = 0; i < list.length; i++) {
-            if (list[i].isPlaying) {
-                mp.playerIndex = i;
-                return;
-            }
+            if (list[i].isPlaying) { mp.playerIndex = i; return; }
         }
         mp.playerIndex = 0;
     }
@@ -102,11 +97,7 @@ Item {
         if (bottomY > 0) mp.barBottomY = bottomY;
         closeTimer.stop();
         unloadTimer.stop();
-
-        if (mp.mounted) {
-            mp.closing = false;
-            return;
-        }
+        if (mp.mounted) { mp.closing = false; return; }
         mp.selectDefaultPlayer();
         openTimer.restart();
     }
@@ -114,8 +105,7 @@ Item {
     function leaveBar() {
         mp.barHovered = false;
         openTimer.stop();
-        if (mp.mounted && !mp.popupHovered && !mp.seeking)
-            closeTimer.restart();
+        if (mp.mounted && !mp.popupHovered && !mp.seeking) closeTimer.restart();
     }
 
     function closeNow() {
@@ -146,12 +136,9 @@ Item {
 
     function cycleLoop(p) {
         if (!p || !p.loopSupported) return;
-        if (p.loopState === MprisLoopState.None)
-            p.loopState = MprisLoopState.Playlist;
-        else if (p.loopState === MprisLoopState.Playlist)
-            p.loopState = MprisLoopState.Track;
-        else
-            p.loopState = MprisLoopState.None;
+        if (p.loopState === MprisLoopState.None) p.loopState = MprisLoopState.Playlist;
+        else if (p.loopState === MprisLoopState.Playlist) p.loopState = MprisLoopState.Track;
+        else p.loopState = MprisLoopState.None;
     }
 
     function openPlayerApp(p) {
@@ -257,14 +244,8 @@ Item {
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
-            anchors {
-                top: true
-                left: true
-            }
-            margins {
-                top: mp.clampedTop
-                left: mp.clampedLeft
-            }
+            anchors { top: true; left: true }
+            margins { top: mp.clampedTop; left: mp.clampedLeft }
 
             readonly property var pl: mp.activePlayer
             readonly property bool playing: pl !== null && pl.isPlaying
@@ -280,6 +261,7 @@ Item {
             readonly property bool canSeek: hasLength && pl !== null && pl.canSeek
             readonly property bool hasVolume: pl !== null && pl.volumeSupported
             readonly property real safeVol: (pl && hasVolume && !isNaN(pl.volume)) ? Math.max(0, Math.min(1, pl.volume)) : 1.0
+            readonly property string artUrl: (pl && pl.trackArtUrl) ? pl.trackArtUrl : ""
             readonly property string subtitleText: {
                 if (!pl) return "";
                 var a = pl.trackArtist || "";
@@ -300,10 +282,7 @@ Item {
                 }
             }
 
-            onPlChanged: {
-                mp.rememberLength(pl);
-                syncPos(true);
-            }
+            onPlChanged: { mp.rememberLength(pl); syncPos(true); }
 
             Timer {
                 interval: 500
@@ -315,7 +294,7 @@ Item {
                 }
             }
 
-            readonly property int cardH: Math.ceil(cardCol.implicitHeight) + 28
+            readonly property int cardH: Math.ceil(cardCol.implicitHeight) + 32
             implicitWidth: mp.cardWidth + (mp.sideMode ? (mp.bridgeSize + mp.pad) : (mp.pad * 2))
             implicitHeight: cardH + (mp.sideMode ? (mp.pad * 2) : (mp.bridgeSize + mp.pad))
 
@@ -338,7 +317,7 @@ Item {
                     }
                 }
 
-                Rectangle {
+                ClippingRectangle {
                     id: card
                     x: mp.sideMode ? mp.bridgeSize : mp.pad
                     y: mp.sideMode ? mp.pad : mp.bridgeSize
@@ -354,30 +333,51 @@ Item {
                     Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
+                    // Subtle cached ambient art wash (zero MultiEffect, reuses same texture cache)
+                    Image {
+                        anchors.fill: parent
+                        source: popWin.artUrl
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: true
+                        sourceSize: Qt.size(144, 144)
+                        opacity: status === Image.Ready ? 0.14 : 0.0
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "#7008080B" }
+                            GradientStop { position: 0.55; color: "#E408080B" }
+                            GradientStop { position: 1.0; color: "#F608080B" }
+                        }
+                    }
+
                     ColumnLayout {
                         id: cardCol
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.margins: 14
-                        spacing: 11
+                        anchors.margins: 16
+                        spacing: 14
 
-                        // Optional player tabs when multiple MPRIS players exist
-                        RowLayout {
+                        // Multi-player switcher (only when 2+ players exist)
+                        Row {
                             visible: mp.validPlayers.length > 1
-                            Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 4
 
                             Repeater {
                                 model: mp.validPlayers
 
-                                delegate: Item {
+                                delegate: Rectangle {
                                     id: pTab
                                     required property var modelData
                                     required property int index
                                     readonly property bool active: index === mp.playerIndex
-                                    Layout.preferredWidth: pTabTxt.implicitWidth + 4
-                                    Layout.preferredHeight: 22
+                                    width: pTabTxt.implicitWidth + 16
+                                    height: 22
+                                    radius: mp.btnRadius
+                                    color: active ? "#18FFFFFF" : (pTabMa.containsMouse ? "#0CFFFFFF" : "transparent")
 
                                     Text {
                                         id: pTabTxt
@@ -389,47 +389,36 @@ Item {
                                         font.weight: pTab.active ? Font.DemiBold : Font.Normal
                                     }
 
-                                    Rectangle {
-                                        visible: pTab.active
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        height: 2
-                                        color: mp.accentColor
-                                    }
-
                                     MouseArea {
+                                        id: pTabMa
                                         anchors.fill: parent
+                                        hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: mp.playerIndex = pTab.index
                                     }
                                 }
                             }
-
-                            Item { Layout.fillWidth: true }
                         }
 
-                        // Header: square cover art + track info + open studio
+                        // Hero row: generous 72px album art + typography + quiet studio button
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 14
 
                             ClippingRectangle {
-                                Layout.preferredWidth: 56
-                                Layout.preferredHeight: 56
-                                radius: mp.innerRadius
-                                color: mp.innerSurface
-                                border.width: 1
-                                border.color: "#14FFFFFF"
+                                Layout.preferredWidth: 72
+                                Layout.preferredHeight: 72
+                                radius: mp.artRadius
+                                color: "#14FFFFFF"
 
                                 Image {
                                     id: artImg
                                     anchors.fill: parent
-                                    source: (popWin.pl && popWin.pl.trackArtUrl) ? popWin.pl.trackArtUrl : ""
+                                    source: popWin.artUrl
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
                                     cache: true
-                                    sourceSize: Qt.size(112, 112)
+                                    sourceSize: Qt.size(144, 144)
                                 }
 
                                 Text {
@@ -438,7 +427,7 @@ Item {
                                     text: "♪"
                                     color: mp.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 20
+                                    font.pixelSize: 22
                                 }
 
                                 MouseArea {
@@ -451,14 +440,14 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 Layout.alignment: Qt.AlignVCenter
-                                spacing: 3
+                                spacing: 4
 
                                 Text {
                                     Layout.fillWidth: true
                                     text: (popWin.pl && popWin.pl.trackTitle) ? popWin.pl.trackTitle : "Nothing playing"
                                     color: titleMa.containsMouse ? mp.accentColor : mp.textPrimary
                                     font.family: "Inter"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
 
@@ -477,26 +466,25 @@ Item {
                                     text: popWin.subtitleText
                                     color: mp.textSub
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
                             }
 
+                            // Quiet borderless Studio trigger
                             Rectangle {
-                                Layout.preferredWidth: 26
-                                Layout.preferredHeight: 26
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
                                 Layout.alignment: Qt.AlignTop
-                                radius: mp.innerRadius
-                                color: studioMa.containsMouse ? "#12FFFFFF" : mp.innerSurface
-                                border.width: 1
-                                border.color: studioMa.containsMouse ? mp.accentColor : "#16FFFFFF"
+                                radius: mp.btnRadius
+                                color: studioMa.containsMouse ? "#16FFFFFF" : "transparent"
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰎈"
-                                    color: studioMa.containsMouse ? mp.accentColor : mp.textMuted
+                                    color: studioMa.containsMouse ? mp.textPrimary : mp.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                 }
 
                                 MouseArea {
@@ -509,7 +497,7 @@ Item {
                             }
                         }
 
-                        // Seek fader (only when duration is known)
+                        // Seek scrubber (shown only when duration is exposed)
                         ColumnLayout {
                             visible: popWin.hasLength
                             Layout.fillWidth: true
@@ -548,141 +536,67 @@ Item {
                             }
                         }
 
-                        // Transport controls + optional player volume
+                        // Tactile Transport Row (borderless secondary, crisp solid primary Play)
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 6
 
-                            // Shuffle
                             Rectangle {
                                 visible: popWin.pl !== null && popWin.pl.shuffleSupported
-                                Layout.preferredWidth: 26
-                                Layout.preferredHeight: 26
-                                radius: mp.innerRadius
-                                color: shufMa.containsMouse ? "#10FFFFFF" : "transparent"
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰒟"
-                                    color: (popWin.pl && popWin.pl.shuffle) ? mp.accentColor : mp.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
-                                }
-
-                                MouseArea {
-                                    id: shufMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: if (popWin.pl && popWin.pl.shuffleSupported) popWin.pl.shuffle = !popWin.pl.shuffle
-                                }
+                                Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: mp.btnRadius
+                                color: shufMa.containsMouse ? "#14FFFFFF" : "transparent"
+                                Text { anchors.centerIn: parent; text: "󰒟"; color: (popWin.pl && popWin.pl.shuffle) ? mp.accentColor : mp.textMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
+                                MouseArea { id: shufMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (popWin.pl && popWin.pl.shuffleSupported) popWin.pl.shuffle = !popWin.pl.shuffle }
                             }
 
-                            // Prev
                             Rectangle {
-                                Layout.preferredWidth: 28
-                                Layout.preferredHeight: 28
-                                radius: mp.innerRadius
-                                color: prevMa.containsMouse ? "#10FFFFFF" : "transparent"
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰒮"
-                                    color: prevMa.containsMouse ? mp.textPrimary : mp.textSub
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 14
-                                }
-
-                                MouseArea {
-                                    id: prevMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: if (popWin.pl && popWin.pl.canGoPrevious) popWin.pl.previous()
-                                }
+                                Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: mp.btnRadius
+                                color: prevMa.containsMouse ? "#14FFFFFF" : "transparent"
+                                Text { anchors.centerIn: parent; text: "󰒮"; color: prevMa.containsMouse ? mp.textPrimary : mp.textSub; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                                MouseArea { id: prevMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (popWin.pl && popWin.pl.canGoPrevious) popWin.pl.previous() }
                             }
 
-                            // Play / Pause (surgical hairline border)
                             Rectangle {
-                                Layout.preferredWidth: 34
-                                Layout.preferredHeight: 28
-                                radius: mp.innerRadius
-                                color: playMa.containsMouse ? "#14FFFFFF" : mp.innerSurface
-                                border.width: 1
-                                border.color: popWin.playing ? mp.accentColor : "#26FFFFFF"
+                                Layout.preferredWidth: 36; Layout.preferredHeight: 36
+                                radius: mp.isSumi ? 4 : 18
+                                color: mp.accentColor
+                                opacity: playMa.pressed ? 0.85 : 1.0
+                                scale: playMa.pressed ? 0.94 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 90 } }
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: popWin.playing ? "󰏤" : "󰐊"
-                                    color: popWin.playing ? mp.accentColor : mp.textPrimary
+                                    color: mp.fgOnAccent
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 15
                                 }
-
                                 MouseArea {
-                                    id: playMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
+                                    id: playMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                     onClicked: if (popWin.pl && popWin.pl.canTogglePlaying) popWin.pl.togglePlaying()
                                 }
                             }
 
-                            // Next
                             Rectangle {
-                                Layout.preferredWidth: 28
-                                Layout.preferredHeight: 28
-                                radius: mp.innerRadius
-                                color: nextMa.containsMouse ? "#10FFFFFF" : "transparent"
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "󰒭"
-                                    color: nextMa.containsMouse ? mp.textPrimary : mp.textSub
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 14
-                                }
-
-                                MouseArea {
-                                    id: nextMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: if (popWin.pl && popWin.pl.canGoNext) popWin.pl.next()
-                                }
+                                Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: mp.btnRadius
+                                color: nextMa.containsMouse ? "#14FFFFFF" : "transparent"
+                                Text { anchors.centerIn: parent; text: "󰒭"; color: nextMa.containsMouse ? mp.textPrimary : mp.textSub; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                                MouseArea { id: nextMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (popWin.pl && popWin.pl.canGoNext) popWin.pl.next() }
                             }
 
-                            // Loop
                             Rectangle {
                                 visible: popWin.pl !== null && popWin.pl.loopSupported
-                                Layout.preferredWidth: 26
-                                Layout.preferredHeight: 26
-                                radius: mp.innerRadius
-                                color: loopMa.containsMouse ? "#10FFFFFF" : "transparent"
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: (popWin.pl && popWin.pl.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"
-                                    color: (popWin.pl && popWin.pl.loopState !== MprisLoopState.None) ? mp.accentColor : mp.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
-                                }
-
-                                MouseArea {
-                                    id: loopMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: mp.cycleLoop(popWin.pl)
-                                }
+                                Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: mp.btnRadius
+                                color: loopMa.containsMouse ? "#14FFFFFF" : "transparent"
+                                Text { anchors.centerIn: parent; text: (popWin.pl && popWin.pl.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"; color: (popWin.pl && popWin.pl.loopState !== MprisLoopState.None) ? mp.accentColor : mp.textMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
+                                MouseArea { id: loopMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mp.cycleLoop(popWin.pl) }
                             }
 
                             Item { Layout.fillWidth: true }
 
-                            // Player volume fader (only when supported)
                             RowLayout {
                                 visible: popWin.hasVolume
-                                Layout.preferredWidth: 104
+                                Layout.preferredWidth: 108
                                 spacing: 6
 
                                 Text {
