@@ -28,8 +28,13 @@ PanelWindow {
     property int themeWallRev: 0
 
     property int activeTab: 0 // 0=Theme, 1=Bar, 2=Launcher, 3=Lock, 4=Clock, 5=Power
-    onActiveTabChanged: pickerWin.syncIndexForTab(pickerWin.activeTab)
+    onActiveTabChanged: {
+        pickerWin.hoveredIdx = -1;
+        pickerWin.syncIndexForTab(pickerWin.activeTab);
+    }
     property int pickerIndex: 0
+    property int hoveredIdx: -1
+    readonly property int focusIdx: pickerWin.hoveredIdx >= 0 ? pickerWin.hoveredIdx : pickerWin.pickerIndex
 
     signal closeRequested()
     signal selectTheme(string themeId)
@@ -272,7 +277,7 @@ PanelWindow {
             ColumnLayout {
                 id: deckCol
                 anchors.fill: parent
-                anchors.margins: 20
+                anchors.margins: 24
                 spacing: 16
 
                 // Clean top tab bar
@@ -358,8 +363,8 @@ PanelWindow {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         columns: pickerWin.gridCols
-                        rowSpacing: 14
-                        columnSpacing: 14
+                        rowSpacing: 16
+                        columnSpacing: 16
 
                         Repeater {
                             model: pickerWin.activeCatalog
@@ -374,15 +379,21 @@ PanelWindow {
                                     if (pickerWin.supportsAuto && pickerWin.isTabAuto) return false;
                                     return modelData.id === pickerWin.effectiveCurrentId;
                                 }
-                                readonly property bool isSel: index === pickerWin.pickerIndex
+                                readonly property bool isFocus: index === pickerWin.focusIdx
                                 readonly property color cardAcc: (pickerWin.activeTab === 0 && modelData.accent) ? modelData.accent : pickerWin.accentColor
 
+                                z: isFocus ? 30 : (isCur ? 5 : 1)
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: pickerWin.singleRowTab ? (pickerWin.gridCols === 3 ? 236 : 204) : 172
+                                Layout.preferredHeight: pickerWin.singleRowTab ? (pickerWin.gridCols === 3 ? 232 : 200) : 168
 
                             ColumnLayout {
                                 anchors.fill: parent
                                 spacing: 7
+                                scale: vCard.isFocus ? 1.075 : 0.95
+                                opacity: vCard.isFocus ? 1.0 : (vCard.isCur ? 0.92 : 0.72)
+
+                                Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
+                                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                                 // Framed Visual Miniature Preview
                                 ClippingRectangle {
@@ -390,10 +401,8 @@ PanelWindow {
                                     Layout.fillHeight: true
                                     radius: pickerWin.cardRadius
                                     color: pickerWin.innerSurface
-                                    border.width: (vCard.isCur || vCard.isSel) ? 2 : 1
-                                    border.color: vCard.isCur ? vCard.cardAcc : (vCard.isSel ? "#66FFFFFF" : (cardMa.containsMouse ? "#2CFFFFFF" : "#12FFFFFF"))
-                                    scale: cardMa.containsMouse ? 1.012 : 1.0
-                                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                    border.width: (vCard.isCur || vCard.isFocus) ? 2 : 1
+                                    border.color: vCard.isCur ? vCard.cardAcc : (vCard.isFocus ? "#70FFFFFF" : "#12FFFFFF")
 
                                     Loader {
                                         anchors.fill: parent
@@ -414,6 +423,8 @@ PanelWindow {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
+                                        onEntered: pickerWin.hoveredIdx = vCard.index
+                                        onExited: if (pickerWin.hoveredIdx === vCard.index) pickerWin.hoveredIdx = -1
                                         onClicked: pickerWin.commitIndex(vCard.index)
                                     }
                                 }
@@ -427,10 +438,10 @@ PanelWindow {
                                     Text {
                                         Layout.fillWidth: true
                                         text: vCard.modelData.name || vCard.modelData.id
-                                        color: vCard.isCur ? vCard.cardAcc : (cardMa.containsMouse ? pickerWin.fgPrimary : "#b8b4ac")
+                                        color: vCard.isCur ? vCard.cardAcc : (vCard.isFocus ? pickerWin.fgPrimary : "#9a968e")
                                         font.family: pickerWin.uiFont
                                         font.pixelSize: 12
-                                        font.weight: vCard.isCur ? Font.DemiBold : Font.Medium
+                                        font.weight: (vCard.isCur || vCard.isFocus) ? Font.DemiBold : Font.Medium
                                         elide: Text.ElideRight
                                     }
 
