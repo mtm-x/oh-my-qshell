@@ -55,7 +55,7 @@ Item {
 
     Timer {
         id: launchDelay
-        interval: 160
+        interval: 90
         repeat: false
         onTriggered: {
             var act = cap.pendingAction;
@@ -205,92 +205,99 @@ Item {
                         anchors.margins: 12
                         spacing: 10
 
-                        // Top header: title + full-hitbox Annotate / Copy toggle
+                        // Top header: title + Annotate / Copy toggle (muted when Color picker is active)
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.preferredHeight: 24
                             spacing: 12
+                            readonly property bool isColor: cap.actions[cap.focusedIdx] && cap.actions[cap.focusedIdx].id === "color"
 
                             Text {
-                                text: "CAPTURE"
-                                color: cap.fgMuted
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 10
-                                font.bold: true
-                                font.letterSpacing: 1
+                                text: "Capture"
+                                color: cap.fgPrimary
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
                             }
 
                             Item { Layout.fillWidth: true }
 
-                            Rectangle {
-                                Layout.preferredWidth: annTxt.implicitWidth + 16
-                                Layout.preferredHeight: 24
-                                radius: cap.tileRadius
-                                color: annMa.containsMouse ? "#10FFFFFF" : "transparent"
+                            Row {
+                                spacing: 4
+                                opacity: parent.isColor ? 0.3 : 1.0
+                                enabled: !parent.isColor
+                                Behavior on opacity { NumberAnimation { duration: 110 } }
 
-                                Text {
-                                    id: annTxt
-                                    anchors.centerIn: parent
-                                    text: "Annotate"
-                                    color: cap.annotate ? cap.fgPrimary : (annMa.containsMouse ? cap.fgPrimary : cap.fgMuted)
-                                    font.family: "Inter"
-                                    font.pixelSize: 11
-                                    font.weight: cap.annotate ? Font.DemiBold : Font.Normal
+                                Rectangle {
+                                    width: annTxt.implicitWidth + 16
+                                    height: 24
+                                    radius: cap.tileRadius
+                                    color: annMa.containsMouse ? "#10FFFFFF" : "transparent"
+
+                                    Text {
+                                        id: annTxt
+                                        anchors.centerIn: parent
+                                        text: "Annotate"
+                                        color: cap.annotate ? cap.fgPrimary : (annMa.containsMouse ? cap.fgPrimary : cap.fgMuted)
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                        font.weight: cap.annotate ? Font.DemiBold : Font.Normal
+                                    }
+
+                                    Rectangle {
+                                        visible: cap.annotate
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.leftMargin: 6
+                                        anchors.rightMargin: 6
+                                        anchors.bottom: parent.bottom
+                                        height: 2
+                                        color: cap.accentColor
+                                    }
+
+                                    MouseArea {
+                                        id: annMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: cap.annotate = true
+                                    }
                                 }
 
                                 Rectangle {
-                                    visible: cap.annotate
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.leftMargin: 6
-                                    anchors.rightMargin: 6
-                                    anchors.bottom: parent.bottom
-                                    height: 2
-                                    color: cap.accentColor
-                                }
+                                    width: cpyTxt.implicitWidth + 16
+                                    height: 24
+                                    radius: cap.tileRadius
+                                    color: cpyMa.containsMouse ? "#10FFFFFF" : "transparent"
 
-                                MouseArea {
-                                    id: annMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: cap.annotate = true
-                                }
-                            }
+                                    Text {
+                                        id: cpyTxt
+                                        anchors.centerIn: parent
+                                        text: "Copy"
+                                        color: !cap.annotate ? cap.fgPrimary : (cpyMa.containsMouse ? cap.fgPrimary : cap.fgMuted)
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                        font.weight: !cap.annotate ? Font.DemiBold : Font.Normal
+                                    }
 
-                            Rectangle {
-                                Layout.preferredWidth: cpyTxt.implicitWidth + 16
-                                Layout.preferredHeight: 24
-                                radius: cap.tileRadius
-                                color: cpyMa.containsMouse ? "#10FFFFFF" : "transparent"
+                                    Rectangle {
+                                        visible: !cap.annotate
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.leftMargin: 6
+                                        anchors.rightMargin: 6
+                                        anchors.bottom: parent.bottom
+                                        height: 2
+                                        color: cap.accentColor
+                                    }
 
-                                Text {
-                                    id: cpyTxt
-                                    anchors.centerIn: parent
-                                    text: "Copy"
-                                    color: !cap.annotate ? cap.fgPrimary : (cpyMa.containsMouse ? cap.fgPrimary : cap.fgMuted)
-                                    font.family: "Inter"
-                                    font.pixelSize: 11
-                                    font.weight: !cap.annotate ? Font.DemiBold : Font.Normal
-                                }
-
-                                Rectangle {
-                                    visible: !cap.annotate
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.leftMargin: 6
-                                    anchors.rightMargin: 6
-                                    anchors.bottom: parent.bottom
-                                    height: 2
-                                    color: cap.accentColor
-                                }
-
-                                MouseArea {
-                                    id: cpyMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: cap.annotate = false
+                                    MouseArea {
+                                        id: cpyMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: cap.annotate = false
+                                    }
                                 }
                             }
                         }

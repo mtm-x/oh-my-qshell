@@ -32,7 +32,7 @@ Item {
     signal toggleMusic()
     signal openThemePicker()
     signal toggleTheme()
-    signal openTrayMenu(var trayItem, int anchorX)
+    signal openTrayMenu(var trayItem, int anchorX, int anchorY)
     signal mediaHoverEnter(var targetScreen, int anchorX, int barBottomY)
     signal mediaHoverExit()
     signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
@@ -147,7 +147,7 @@ Item {
 
     function setVolumeFraction(frac) {
         if (sink && sink.audio) {
-            var clamped = Math.max(0.0, Math.min(1.5, frac));
+            var clamped = Math.max(0.0, Math.min(1.0, frac));
             sink.audio.volume = clamped;
             if (sink.audio.muted && clamped > 0) sink.audio.muted = false;
         }
@@ -182,9 +182,13 @@ Item {
         execSh("hyprctl eval \"hl.dispatch(hl.dsp.focus({ window = 'address:" + a + "' })); hl.dispatch(hl.dsp.window.fullscreen(0))\"");
     }
 
+    property var iconCache: ({})
+
     function resolveIcon(cls) {
         var raw = (cls || "").trim();
         if (!raw) return "";
+        if (tc.iconCache[raw] !== undefined) return tc.iconCache[raw];
+        var key = raw;
         raw = /^(kitty-ws-.+|kitty-session.*|floating-kitty|bluetui-window|nmtui-window|tty-clock-window)$/i.test(raw) ? "kitty" : raw;
         var low = raw.toLowerCase();
         var map = {
@@ -215,11 +219,13 @@ Item {
         candidates.push(low, raw);
         var entry = DesktopEntries.heuristicLookup(raw);
         if (entry && entry.icon) candidates.push(entry.icon);
+        var resolved = "";
         for (var i = 0; i < candidates.length; i++) {
             var p = Quickshell.iconPath(candidates[i], true);
-            if (p && p !== "") return p;
+            if (p && p !== "") { resolved = p; break; }
         }
-        return "";
+        tc.iconCache[key] = resolved;
+        return resolved;
     }
 
     function resolvedTrayIcon(item) {
@@ -239,13 +245,12 @@ Item {
         return label.length > 0 ? label.charAt(0).toUpperCase() : "•";
     }
 
-    property date now: new Date()
-    Timer {
-        interval: 1000
-        running: tc.barVisible
-        repeat: true
-        onTriggered: tc.now = new Date()
+    SystemClock {
+        id: tcClock
+        enabled: tc.barVisible
+        precision: SystemClock.Minutes
     }
+    readonly property date now: tcClock.date || new Date()
 
     function pad2(n) { return n < 10 ? "0" + n : String(n); }
     function formatHours() { return pad2(now.getHours()); }
@@ -511,7 +516,7 @@ Item {
                             width: 34
                             height: 68
                             radius: 8
-                            color: tcClockMa.containsMouse ? tc.tonalBg : tc.tonalBg
+                            color: tcClockMa.containsMouse ? tc.aTint(0.11) : tc.tonalBg
                             border.width: 1
                             border.color: tcClockMa.containsMouse ? tc.aTint(0.333) : tc.fgTint(0.102)
                             Behavior on color { ColorAnimation { duration: 130 } }
@@ -730,11 +735,13 @@ Item {
                                         onClicked: function(ev) {
                                             var it = tcTrayBtn.modelData;
                                             if (!it) return;
-                                            var menuAnchorX = tcWin.margins.left + tcWin.implicitWidth + 128;
-                                            if (ev.button === Qt.RightButton) tc.openTrayMenu(it, menuAnchorX);
+                                            var pt = tcTrayBtn.mapToItem(null, tcTrayBtn.width, Math.round(tcTrayBtn.height / 2));
+                                            var menuAnchorX = tcWin.margins.left + tcWin.implicitWidth;
+                                            var menuAnchorY = tcWin.margins.top + Math.round(pt.y);
+                                            if (ev.button === Qt.RightButton) tc.openTrayMenu(it, menuAnchorX, menuAnchorY);
                                             else if (ev.button === Qt.MiddleButton) it.secondaryActivate();
                                             else {
-                                                if (it.onlyMenu && it.hasMenu) tc.openTrayMenu(it, menuAnchorX);
+                                                if (it.onlyMenu && it.hasMenu) tc.openTrayMenu(it, menuAnchorX, menuAnchorY);
                                                 else it.activate();
                                             }
                                         }

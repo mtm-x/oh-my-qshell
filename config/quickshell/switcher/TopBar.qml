@@ -56,7 +56,7 @@ Item {
 
     readonly property bool isSumi: themeId === "sumi-ink"
     readonly property bool isMonolith: themeId === "monolith"
-    readonly property bool isKintsugi: themeId === "kintsugi"
+    property var iconCache: ({})
 
     // Track default PipeWire sink reactively (0 polling)
     PwObjectTracker {
@@ -119,13 +119,16 @@ Item {
 
     function resolveIcon(appClass) {
         if (!appClass) return "";
+        if (tb.iconCache[appClass] !== undefined) return tb.iconCache[appClass];
         // Custom kitty classes (session-manager kitty-ws-N, scratchpads) -> kitty icon
-        appClass = /^(kitty-ws-.+|kitty-session.*|floating-kitty|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
-        var mapped = (appClass === "firefoxdeveloperedition") ? "firefox-developer-edition" : appClass;
+        var norm = /^(kitty-ws-.+|kitty-session.*|floating-kitty|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
+        var mapped = (norm === "firefoxdeveloperedition") ? "firefox-developer-edition" : norm;
         var entry = DesktopEntries.heuristicLookup(mapped);
-        if (entry && entry.icon)
-            return Quickshell.iconPath(entry.icon, true);
-        return Quickshell.iconPath(mapped.toLowerCase(), true);
+        var url = (entry && entry.icon)
+            ? Quickshell.iconPath(entry.icon, true)
+            : Quickshell.iconPath(mapped.toLowerCase(), true);
+        tb.iconCache[appClass] = url || "";
+        return tb.iconCache[appClass];
     }
 
     function volIcon() {
@@ -185,6 +188,7 @@ Item {
     }
 
     function execSh(cmd) {
+        runProc.running = false;
         runProc.command = ["sh", "-c", cmd];
         runProc.running = true;
     }
@@ -269,11 +273,11 @@ Item {
                 }
                 margins {
                     top: tb.isSumi ? 0 : 8
-                    left: tb.isSumi ? 0 : (tb.isMonolith ? 12 : 14)
-                    right: tb.isSumi ? 0 : (tb.isMonolith ? 12 : 14)
+                    left: tb.isSumi ? 0 : 12
+                    right: tb.isSumi ? 0 : 12
                 }
 
-                implicitHeight: tb.isSumi ? 34 : (tb.isMonolith ? 36 : 38)
+                implicitHeight: tb.isSumi ? 34 : 36
 
                 Item {
                     anchors.fill: parent
@@ -352,10 +356,11 @@ Item {
                                 spacing: 4
 
                                 Repeater {
-                                    model: Hyprland.toplevels.values
+                                    model: tb.isSumi ? Hyprland.toplevels.values : []
 
                                     delegate: Item {
                                         id: sumiWin
+                                        required property var modelData
                                         readonly property var ipcObj: modelData ? (modelData.lastIpcObject || {}) : {}
                                         readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
                                         readonly property string ico: tb.resolveIcon(cls)
@@ -883,10 +888,11 @@ Item {
                                 spacing: 4
 
                                 Repeater {
-                                    model: Hyprland.toplevels.values
+                                    model: tb.isMonolith ? Hyprland.toplevels.values : []
 
                                     delegate: Item {
                                         id: monoWin
+                                        required property var modelData
                                         readonly property var ipcObj: modelData ? (modelData.lastIpcObject || {}) : {}
                                         readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
                                         readonly property string ico: tb.resolveIcon(cls)
@@ -1379,500 +1385,6 @@ Item {
                         }
                     }
 
-                    // =====================================================
-                    // THEME 3: KINTSUGI — 3 URUSHI LACQUER & GOLD CAPSULES
-                    // =====================================================
-                    Item {
-                        visible: tb.isKintsugi
-                        anchors.fill: parent
-
-                        // LEFT CAPSULE: Launcher + Live App Icons
-                        Rectangle {
-                            id: leftPill
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            radius: 13
-                            color: "#D90B0A08"
-                            border.width: 1
-                            border.color: "#22d4b16a"
-                            width: leftRow.implicitWidth + 14
-
-                            RowLayout {
-                                id: leftRow
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Rectangle {
-                                    Layout.preferredWidth: 28
-                                    Layout.preferredHeight: 26
-                                    radius: 8
-                                    color: launchMa.containsMouse ? "#d4b16a" : "#1Fd4b16a"
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "✦"
-                                        color: launchMa.containsMouse ? "#0b0a08" : "#e8cf9a"
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
-                                    }
-
-                                    MouseArea {
-                                        id: launchMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: function(ev) {
-                                            if (ev.button === Qt.RightButton)
-                                                tb.execSh("~/.config/wlogout/logout-simple.sh");
-                                            else if (ev.button === Qt.MiddleButton)
-                                                tb.openThemePicker();
-                                            else
-                                                tb.execSh("qs -c switcher ipc call launcher toggle");
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    visible: Hyprland.toplevels.values.length > 0
-                                    Layout.preferredWidth: 1
-                                    Layout.preferredHeight: 14
-                                    color: "#26d4b16a"
-                                }
-
-                                Repeater {
-                                    model: Hyprland.toplevels.values
-
-                                    delegate: Item {
-                                        id: winItem
-                                        readonly property var ipcObj: modelData ? (modelData.lastIpcObject || {}) : {}
-                                        readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
-                                        readonly property string ico: tb.resolveIcon(cls)
-                                        readonly property bool focused: modelData ? modelData.activated : false
-                                        readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
-                                        readonly property bool valid: modelData && modelData.workspace && modelData.workspace.id > 0
-
-                                        visible: valid
-                                        Layout.preferredWidth: valid ? 28 : 0
-                                        Layout.preferredHeight: 28
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: 8
-                                            color: winItem.focused ? "#1Fd4b16a" : (winMa.containsMouse ? "#14FFFFFF" : "transparent")
-                                            Behavior on color { ColorAnimation { duration: 130 } }
-
-                                            IconImage {
-                                                anchors.centerIn: parent
-                                                visible: winItem.ico !== ""
-                                                source: winItem.ico
-                                                implicitSize: 18
-                                                opacity: winItem.focused ? 1.0 : (winMa.containsMouse ? 0.92 : 0.58)
-                                                mipmap: true
-                                                Behavior on opacity { NumberAnimation { duration: 130 } }
-                                            }
-
-                                            Rectangle {
-                                                anchors.bottom: parent.bottom
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                anchors.bottomMargin: 2
-                                                width: winItem.focused ? 14 : 0
-                                                height: 2
-                                                radius: 1
-                                                color: "#e8cf9a"
-                                                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
-                                            }
-
-                                            Rectangle {
-                                                visible: winItem.wsId > 0
-                                                anchors.top: parent.top
-                                                anchors.right: parent.right
-                                                width: winItem.wsId >= 10 ? 15 : 12
-                                                height: 12
-                                                radius: 3
-                                                color: "#EB040406"
-                                                border.width: 1
-                                                border.color: winItem.focused ? "#e8cf9a" : "#26FFFFFF"
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: String(winItem.wsId)
-                                                    color: winItem.focused ? "#e8cf9a" : "#F0FFFFFF"
-                                                    font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 9
-                                                    font.bold: true
-                                                }
-                                            }
-
-                                            MouseArea {
-                                                id: winMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: function(ev) {
-                                                    if (!modelData) return;
-                                                    if (ev.button === Qt.MiddleButton)
-                                                        tb.closeWindow(modelData.address);
-                                                    else if (ev.button === Qt.RightButton)
-                                                        tb.fullscreenWindow(modelData.address);
-                                                    else
-                                                        tb.focusWindow(modelData.address);
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // CENTER KINTSUGI PILL: Clock · Date · Live Media
-                        Rectangle {
-                            id: centerIsland
-                            anchors.centerIn: parent
-                            height: parent.height
-                            width: centerRow.implicitWidth + 32
-                            radius: 14
-                            color: "#E60B0A08"
-                            border.width: 1
-                            border.color: centerMa.containsMouse ? "#77d4b16a" : "#38d4b16a"
-
-                            Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
-                            Behavior on border.color { ColorAnimation { duration: 160 } }
-
-                            Rectangle {
-                                anchors.top: parent.top
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                width: Math.min(parent.width - 28, 96)
-                                height: 2
-                                radius: 1
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "transparent" }
-                                    GradientStop { position: 0.3; color: "#cfae6b" }
-                                    GradientStop { position: 0.5; color: "#f3dda8" }
-                                    GradientStop { position: 0.7; color: "#cfae6b" }
-                                    GradientStop { position: 1.0; color: "transparent" }
-                                }
-                            }
-
-                            RowLayout {
-                                id: centerRow
-                                anchors.centerIn: parent
-                                spacing: 10
-
-                                Text {
-                                    text: tb.formatTime()
-                                    color: "#f3ece0"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: 4
-                                    Layout.preferredHeight: 4
-                                    radius: 2
-                                    color: "#d4b16a"
-                                }
-
-                                Text {
-                                    text: tb.formatShortDate()
-                                    color: "#9e9484"
-                                    font.family: "Inter"
-                                    font.pixelSize: 12
-                                }
-
-                                RowLayout {
-                                    id: mediaInline
-                                    readonly property var pl: tb.activePlayer()
-                                    visible: pl !== null && (pl.trackTitle || "") !== ""
-                                    spacing: 7
-
-                                    Rectangle {
-                                        Layout.preferredWidth: 1
-                                        Layout.preferredHeight: 12
-                                        color: "#33d4b16a"
-                                    }
-
-                                    ClippingRectangle {
-                                        visible: mediaInline.pl && mediaInline.pl.trackArtUrl && mediaInline.pl.trackArtUrl !== ""
-                                        Layout.preferredWidth: 18
-                                        Layout.preferredHeight: 18
-                                        radius: 4
-                                        color: "#1c1914"
-
-                                        Image {
-                                            anchors.fill: parent
-                                            source: (mediaInline.pl && mediaInline.pl.trackArtUrl) ? mediaInline.pl.trackArtUrl : ""
-                                            fillMode: Image.PreserveAspectCrop
-                                            asynchronous: true
-                                            sourceSize: Qt.size(36, 36)
-                                            smooth: true
-                                        }
-                                    }
-
-                                    Text {
-                                        Layout.maximumWidth: 160
-                                        text: mediaInline.pl ? (mediaInline.pl.trackTitle || "") : ""
-                                        color: (mediaInline.pl && mediaInline.pl.isPlaying) ? "#f3ece0" : "#8e8475"
-                                        font.family: "Inter"
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                id: centerMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                                cursorShape: Qt.PointingHandCursor
-                                property bool overMedia: false
-                                function syncMediaHover(mx) {
-                                    var nowOver = mediaInline.visible && mx >= (mediaInline.mapToItem(centerMa, 0, 0).x - 6);
-                                    if (nowOver && !overMedia) {
-                                        overMedia = true;
-                                        var p = mediaInline.mapToItem(null, Math.round(mediaInline.width / 2), 0);
-                                        tb.mediaHoverEnter(barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight);
-                                    } else if (!nowOver && overMedia) {
-                                        overMedia = false;
-                                        tb.mediaHoverExit();
-                                    }
-                                }
-                                onEntered: syncMediaHover(mouseX)
-                                onPositionChanged: function(ev) { syncMediaHover(ev.x); }
-                                onExited: {
-                                    if (overMedia) {
-                                        overMedia = false;
-                                        tb.mediaHoverExit();
-                                    }
-                                }
-                                onClicked: function(ev) {
-                                    var pl = tb.activePlayer();
-                                    if (pl && (pl.trackTitle || "") !== "") {
-                                        if (ev.button === Qt.RightButton) pl.next();
-                                        else if (ev.button === Qt.MiddleButton) pl.togglePlaying();
-                                        else tb.toggleMusic();
-                                    } else {
-                                        tb.toggleClock();
-                                    }
-                                }
-                            }
-                        }
-
-                        // RIGHT CAPSULE: Audio · Network · Battery · Theme · Notify
-                        Rectangle {
-                            id: rightPill
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            radius: 13
-                            color: "#D90B0A08"
-                            border.width: 1
-                            border.color: "#22d4b16a"
-                            width: rightRow.implicitWidth + 16
-
-                            RowLayout {
-                                id: rightRow
-                                anchors.centerIn: parent
-                                spacing: 4
-
-                                Rectangle {
-                                    Layout.preferredWidth: volRow.implicitWidth + 14
-                                    Layout.preferredHeight: 26
-                                    radius: 8
-                                    color: volMa.containsMouse ? "#18d4b16a" : "transparent"
-
-                                    Row {
-                                        id: volRow
-                                        anchors.centerIn: parent
-                                        spacing: 5
-
-                                        Text {
-                                            text: tb.volIcon()
-                                            color: tb.volMuted ? "#dc2626" : "#d4b16a"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 13
-                                        }
-
-                                        Text {
-                                            text: tb.volMuted ? "MUTE" : (tb.volPct + "%")
-                                            color: tb.volMuted ? "#8e8475" : "#e8e0d2"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 12
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: volMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: function(ev) {
-                                            if (ev.button === Qt.RightButton) tb.toggleAudio();
-                                            else tb.toggleMute();
-                                        }
-                                        onWheel: function(w) {
-                                            var step = (w.angleDelta.y > 0) ? 0.05 : -0.05;
-                                            tb.setVolumeFraction((tb.volPct / 100.0) + step);
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: 28
-                                    Layout.preferredHeight: 26
-                                    radius: 8
-                                    color: kinNetMa.containsMouse ? "#18d4b16a" : "transparent"
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: tb.netInfo.icon
-                                        color: tb.netInfo.connected ? "#d4b16a" : "#686157"
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
-                                    }
-
-                                    MouseArea {
-                                        id: kinNetMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: function(ev) {
-                                            if (ev.button === Qt.RightButton) tb.execSh("nm-connection-editor");
-                                            else tb.toggleWifi();
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    visible: tb.batPct >= 0
-                                    Layout.preferredWidth: batRow.implicitWidth + 12
-                                    Layout.preferredHeight: 26
-                                    radius: 8
-                                    color: "transparent"
-
-                                    Row {
-                                        id: batRow
-                                        anchors.centerIn: parent
-                                        spacing: 5
-
-                                        Text {
-                                            text: tb.batIcon()
-                                            color: tb.batCharging ? "#e8cf9a" : (tb.batPct <= 15 ? "#dc2626" : "#b8ab96")
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 13
-                                        }
-
-                                        Text {
-                                            text: tb.batPct + "%"
-                                            color: tb.batCharging ? "#e8cf9a" : "#e8e0d2"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 12
-                                        }
-                                    }
-                                }
-
-                                // System Tray (background apps)
-                                TrayStrip {
-                                    dividerColor: "#26d4b16a"
-                                    hoverBg: "#18d4b16a"
-                                    activeBg: "#28d4b16a"
-                                    accentColor: "#e8cf9a"
-                                    textColor: "#e8e0d2"
-                                    pillRadius: 8
-                                    itemWidth: 24
-                                    itemHeight: 26
-                                    onOpenMenu: function(item, ax) { tb.openTrayMenu(item, ax + 12); }
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: 1
-                                    Layout.preferredHeight: 14
-                                    color: "#26d4b16a"
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: 28
-                                    Layout.preferredHeight: 26
-                                    radius: 8
-                                    color: themeMa.containsMouse ? "#d4b16a" : "transparent"
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "金"
-                                        color: themeMa.containsMouse ? "#0b0a08" : "#d4b16a"
-                                        font.family: "Noto Sans CJK JP"
-                                        font.pixelSize: 12
-                                        font.bold: true
-                                    }
-
-                                    MouseArea {
-                                        id: themeMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: function(ev) {
-                                            if (ev.button === Qt.RightButton) tb.toggleTheme();
-                                            else tb.openThemePicker();
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    id: bellPill
-                                    readonly property bool hasUnread: !tb.dndActive && tb.unreadCount > 0
-                                    Layout.preferredWidth: bellRow.implicitWidth + 16
-                                    Layout.preferredHeight: 26
-                                    radius: 8
-                                    color: hasUnread ? "#d4b16a" : (bellMa.containsMouse ? "#20d4b16a" : "#12FFFFFF")
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-
-                                    Row {
-                                        id: bellRow
-                                        anchors.centerIn: parent
-                                        spacing: 4
-
-                                        Text {
-                                            text: tb.dndActive ? "󰂛" : (tb.noPopupsActive ? "󰂟" : (tb.unreadCount > 0 ? "󱅫" : "󰂚"))
-                                            color: bellPill.hasUnread ? "#0b0a08" : (tb.dndActive ? "#686157" : "#e8e0d2")
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 13
-                                        }
-
-                                        Text {
-                                            visible: bellPill.hasUnread
-                                            text: String(tb.unreadCount)
-                                            color: "#0b0a08"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: bellMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: function(ev) {
-                                            if (ev.button === Qt.RightButton) tb.toggleDnd();
-                                            else tb.toggleNotifications();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }

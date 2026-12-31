@@ -15,6 +15,10 @@ Item {
 
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property int cardRadius: isSumi ? 4 : 10
+    readonly property int innerRadius: isSumi ? 2 : 6
+    readonly property color oledSurface: "#F4040406"
 
     property bool open: false
     property string query: ""
@@ -46,7 +50,7 @@ Item {
         }
         kb.query = "";
         kb.activeCategory = "All";
-        kb.loadBinds();
+        if (kb.allBinds.length === 0) kb.loadBinds();
         kb.open = true;
     }
 
@@ -274,16 +278,16 @@ Item {
                 Rectangle {
                     id: kbCard
                     anchors.centerIn: parent
-                    width: 940
-                    height: 600
-                    radius: 18
-                    color: kb.bgColor
+                    width: 920
+                    height: 580
+                    radius: kb.cardRadius
+                    color: kb.oledSurface
                     border.width: 1
-                    border.color: kb.borderColor
+                    border.color: "#1AFFFFFF"
                     clip: true
-                    scale: 0.95
+                    scale: 0.96
 
-                    Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
+                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
 
                     MouseArea {
                         anchors.fill: parent
@@ -310,11 +314,11 @@ Item {
 
                             Rectangle {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 38
-                                radius: 10
-                                color: "#0DFFFFFF"
+                                Layout.preferredHeight: 36
+                                radius: kb.innerRadius
+                                color: "#FF070709"
                                 border.width: 1
-                                border.color: kbSearch.activeFocus ? kb.accentColor : "#16FFFFFF"
+                                border.color: kbSearch.activeFocus ? kb.accentColor : "#1AFFFFFF"
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -344,7 +348,14 @@ Item {
                                             if (text !== "") text = "";
                                             else kb.close();
                                         }
-                                        Keys.onDownPressed: kbStage.forceActiveFocus()
+                                        Keys.onDownPressed: kbGrid.contentY = Math.min(Math.max(0, kbGrid.contentHeight - kbGrid.height), kbGrid.contentY + 92)
+                                        Keys.onUpPressed: kbGrid.contentY = Math.max(0, kbGrid.contentY - 92)
+                                        Keys.onPressed: function(ev) {
+                                            if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_R) {
+                                                kb.loadBinds();
+                                                ev.accepted = true;
+                                            }
+                                        }
 
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
@@ -389,59 +400,75 @@ Item {
                             }
                         }
 
-                        // Category Filter Pills
-                        RowLayout {
+                        // Minimal Underline Category Tabs
+                        Item {
                             Layout.fillWidth: true
-                            spacing: 6
+                            Layout.preferredHeight: 28
 
-                            Repeater {
-                                model: kb.categories
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 1
+                                color: "#14FFFFFF"
+                            }
 
-                                delegate: Rectangle {
-                                    required property string modelData
-                                    readonly property bool active: kb.activeCategory === modelData
-                                    Layout.preferredWidth: catTxt.implicitWidth + 22
-                                    Layout.preferredHeight: 28
-                                    radius: 8
-                                    color: active ? Qt.rgba(kb.accentColor.r, kb.accentColor.g, kb.accentColor.b, catMa.containsMouse ? 0.24 : 0.17) : (catMa.containsMouse ? "#16FFFFFF" : "#0BFFFFFF")
-                                    border.width: 1
-                                    border.color: active ? Qt.rgba(kb.accentColor.r, kb.accentColor.g, kb.accentColor.b, 0.56) : "#14FFFFFF"
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                            Row {
+                                anchors.fill: parent
+                                spacing: 16
 
-                                    Text {
-                                        id: catTxt
-                                        anchors.centerIn: parent
-                                        text: modelData
-                                        color: parent.active ? "#f4f1ea" : "#a8a49c"
-                                        font.family: kb.uiFont
-                                        font.pixelSize: 12
-                                        font.weight: parent.active ? Font.DemiBold : Font.Medium
-                                    }
+                                Repeater {
+                                    model: kb.categories
 
-                                    MouseArea {
-                                        id: catMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            kb.activeCategory = modelData;
-                                            kbGrid.contentY = 0;
+                                    delegate: Item {
+                                        id: catItem
+                                        required property string modelData
+                                        readonly property bool active: kb.activeCategory === modelData
+                                        width: catTxt.implicitWidth + 4
+                                        height: 28
+
+                                        Text {
+                                            id: catTxt
+                                            anchors.centerIn: parent
+                                            text: catItem.modelData
+                                            color: catItem.active ? "#f2efe9" : (catMa.containsMouse ? "#c6c1b8" : "#78746d")
+                                            font.family: kb.uiFont
+                                            font.pixelSize: 12
+                                            font.weight: catItem.active ? Font.DemiBold : Font.Normal
+                                        }
+
+                                        Rectangle {
+                                            visible: catItem.active
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.bottom: parent.bottom
+                                            height: 2
+                                            color: kb.accentColor
+                                        }
+
+                                        MouseArea {
+                                            id: catMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                kb.activeCategory = catItem.modelData;
+                                                kbGrid.contentY = 0;
+                                            }
                                         }
                                     }
                                 }
                             }
-
-                            Item { Layout.fillWidth: true }
                         }
 
-                        // 2-Column Visual Keycap Grid
+                        // 2-Column Flat Editorial Keybinding Grid
                         GridView {
                             id: kbGrid
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             clip: true
                             cellWidth: Math.floor(width / 2)
-                            cellHeight: 50
+                            cellHeight: 42
                             model: kb.filteredBinds
 
                             SlimScrollBar { target: kbGrid }
@@ -453,12 +480,17 @@ Item {
 
                                 Rectangle {
                                     anchors.fill: parent
-                                    anchors.rightMargin: 10
-                                    anchors.bottomMargin: 6
-                                    radius: 10
-                                    color: rowMa.containsMouse ? "#12FFFFFF" : "#08FFFFFF"
-                                    border.width: 1
-                                    border.color: rowMa.containsMouse ? "#1EFFFFFF" : "#0DFFFFFF"
+                                    anchors.rightMargin: 12
+                                    radius: kb.innerRadius
+                                    color: rowMa.containsMouse ? "#08FFFFFF" : "transparent"
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        height: 1
+                                        color: "#0EFFFFFF"
+                                    }
 
                                     MouseArea {
                                         id: rowMa
@@ -468,11 +500,10 @@ Item {
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 12
-                                        anchors.rightMargin: 12
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 8
                                         spacing: 10
 
-                                        // Description
                                         Text {
                                             Layout.fillWidth: true
                                             text: modelData.desc
@@ -482,7 +513,6 @@ Item {
                                             elide: Text.ElideRight
                                         }
 
-                                        // Visual Keycap Chips
                                         Row {
                                             spacing: 4
 
@@ -492,18 +522,18 @@ Item {
                                                 delegate: Rectangle {
                                                     required property string modelData
                                                     readonly property bool isMod: modelData === "SUPER" || modelData === "SHIFT" || modelData === "CTRL" || modelData === "ALT"
-                                                    width: chipTxt.implicitWidth + 12
-                                                    height: 24
-                                                    radius: 6
-                                                    color: isMod ? "#1BFFFFFF" : "#14FFFFFF"
+                                                    width: chipTxt.implicitWidth + 10
+                                                    height: 22
+                                                    radius: kb.innerRadius
+                                                    color: "#FF070709"
                                                     border.width: 1
-                                                    border.color: isMod ? "#2AFFFFFF" : kb.accentColor
+                                                    border.color: isMod ? "#1CFFFFFF" : kb.accentColor
 
                                                     Text {
                                                         id: chipTxt
                                                         anchors.centerIn: parent
                                                         text: modelData
-                                                        color: parent.isMod ? "#b8b4ac" : kb.accentColor
+                                                        color: parent.isMod ? "#9c9890" : kb.accentColor
                                                         font.family: kb.monoFont
                                                         font.pixelSize: 10
                                                         font.bold: true

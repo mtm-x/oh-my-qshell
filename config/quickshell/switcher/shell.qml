@@ -576,11 +576,8 @@ ShellRoot {
         target: Hyprland
         function onRawEvent(event) {
             if (!event) return;
-            var n = event.name || "";
-            if (n === "fullscreen" || n === "workspace" || n === "workspacev2" || n === "focusedmon" || n === "moveworkspace") {
+            if ((event.name || "") === "fullscreen")
                 Hyprland.refreshWorkspaces();
-                Hyprland.refreshMonitors();
-            }
         }
     }
 
@@ -664,12 +661,14 @@ ShellRoot {
             var addr = target.address;
             if (!addr.startsWith("0x"))
                 addr = "0x" + addr;
+            focusProc.running = false;
             focusProc.command = [
                 "hyprctl", "eval",
                 "hl.dispatch(hl.dsp.submap('reset')); hl.dispatch(hl.dsp.focus({ window = 'address:" + addr + "' }))"
             ];
             focusProc.running = true;
         } else {
+            resetSubmapProc.running = false;
             resetSubmapProc.running = true;
         }
     }
@@ -680,6 +679,7 @@ ShellRoot {
             if (!root.open)
                 root.items = [];
         });
+        resetSubmapProc.running = false;
         resetSubmapProc.running = true;
     }
 
@@ -1032,7 +1032,7 @@ ShellRoot {
                 switchThemeProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/theme-switch.sh\" --toggle"];
                 switchThemeProc.running = true;
             }
-            onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
+            onOpenTrayMenu: function(item, ax, ay) { trayMenu.openFor(item, ax, ay); }
             onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
             onMediaHoverExit: mediaPopup.leaveBar()
             onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
@@ -1161,7 +1161,7 @@ ShellRoot {
         fgOnAccent: root.themeFgOnAccent
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
-        blocked: wifiPanel.open || audioPanel.open || bluetoothPanel.open
+        blocked: wifiPanel.open || audioPanel.open || bluetoothPanel.open || notifyCenter.drawerOpen || mediaStudio.open || clockOverlay.open || focusPanel.open || appLauncher.open || powerMenu.open || root.pickerOpen || wallpaperPicker.open || clipboardPanel.open || keybindsPanel.open || trayMenu.open
         onHoveredOpened: mediaPopup.closeNow()
         onOpenWifiWithSsid: function(ssid) { wifiPanel.openForSsid(ssid); }
         onToggleTask: function(taskId) { focusPanel.toggleTaskById(taskId); }
@@ -1296,6 +1296,7 @@ ShellRoot {
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
         topMargin: root.themeOsdTop
+        isSideBar: root.isSideBar
     }
 
     IpcHandler {
@@ -1988,23 +1989,23 @@ ShellRoot {
                                                     }
                                                 }
 
-                                                // Floating workspace pill (top-left)
+                                                // Crisp workspace index tag (top-left)
                                                 Rectangle {
                                                     anchors.top: parent.top
                                                     anchors.left: parent.left
                                                     anchors.margins: 8
-                                                    radius: 5
-                                                    color: cardSlot.selected ? root.themeAccentPill : "#B807070A"
-                                                    border.width: cardSlot.selected ? 0 : 1
-                                                    border.color: "#24FFFFFF"
-                                                    implicitWidth: wsText.implicitWidth + 14
-                                                    implicitHeight: 22
+                                                    radius: deck.innerR
+                                                    color: "#D9070709"
+                                                    border.width: 1
+                                                    border.color: cardSlot.selected ? root.themeAccent : "#20FFFFFF"
+                                                    implicitWidth: wsText.implicitWidth + 12
+                                                    implicitHeight: 20
 
                                                     Text {
                                                         id: wsText
                                                         anchors.centerIn: parent
                                                         text: (modelData.wsId < 10 ? "0" : "") + modelData.wsName
-                                                        color: cardSlot.selected ? root.themeFgOnAccent : "#d4cfc7"
+                                                        color: cardSlot.selected ? root.themeAccent : "#b8b3ac"
                                                         font.family: "JetBrainsMono Nerd Font"
                                                         font.pixelSize: 10
                                                         font.bold: true
@@ -2075,28 +2076,13 @@ ShellRoot {
                             }
                         }
 
-                        // Minimal indicator dots (no cluttered text footer)
-                        Row {
+                        // Clean tabular window counter
+                        Text {
                             Layout.alignment: Qt.AlignHCenter
-                            spacing: 6
-
-                            Repeater {
-                                model: root.items.length
-                                delegate: Rectangle {
-                                    readonly property bool active: index === root.currentIndex
-                                    width: active ? 22 : 6
-                                    height: 5
-                                    radius: 3
-                                    color: active ? root.themeAccent : "#30FFFFFF"
-
-                                    Behavior on width {
-                                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                                    }
-                                    Behavior on color {
-                                        ColorAnimation { duration: 140 }
-                                    }
-                                }
-                            }
+                            text: (root.currentIndex + 1) + " / " + root.items.length
+                            color: "#7a7670"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 10
                         }
                     }
                 }
@@ -2136,23 +2122,6 @@ ShellRoot {
             onSelectPower: function(sid) { powerMenu.setStyleById(sid); root.pickerOpen = false; }
         }
     }
-
-    // Quiet post-overlay GC (fires 1.8s after heavy overlays close, never mid-animation)
-    Timer {
-        id: idleGcTimer
-        interval: 1800
-        repeat: false
-        onTriggered: gc()
-    }
-
-    onPickerOpenChanged: if (!pickerOpen) idleGcTimer.restart()
-    onTransitionActiveChanged: if (!transitionActive) idleGcTimer.restart()
-
-    Connections { target: wallpaperPicker; function onOpenChanged() { if (!wallpaperPicker.open) idleGcTimer.restart(); } }
-    Connections { target: mediaStudio; function onOpenChanged() { if (!mediaStudio.open) idleGcTimer.restart(); } }
-    Connections { target: appLauncher; function onOpenChanged() { if (!appLauncher.open) idleGcTimer.restart(); } }
-    Connections { target: fileManagerWindow; function onOpenChanged() { if (!fileManagerWindow.open) idleGcTimer.restart(); } }
-    Connections { target: fileChooserPanel; function onOpenChanged() { if (!fileChooserPanel.open) idleGcTimer.restart(); } }
 
     // Clean Opaque Matte Theme Transition Overlay (LazyLoaded = 0 KB RAM when idle)
     LazyLoader {

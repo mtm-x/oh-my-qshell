@@ -25,7 +25,7 @@ Item {
     readonly property bool isSumi: themeId === "sumi-ink"
     readonly property int cardRadius: isSumi ? 4 : 10
     readonly property color pitchBg: "#F2040406"
-    readonly property color dangerColor: "#dc2626"
+    readonly property color dangerColor: "#ef4444"
 
     function display(k, val, isMuted, lbl) {
         osd.kind = k || "volume";
@@ -98,7 +98,7 @@ Item {
                     radius: osd.cardRadius
                     color: osd.pitchBg
                     border.width: 1
-                    border.color: osd.muted ? "#58dc2626" : "#22FFFFFF"
+                    border.color: osd.muted ? "#44ef4444" : "#1AFFFFFF"
                     opacity: 0
                     scale: 0.95
 
@@ -113,7 +113,6 @@ Item {
                         PropertyChanges { target: osdCard; opacity: 0; scale: 0.96 }
                     }
 
-                    Behavior on width { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
                     Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 175; easing.type: Easing.OutExpo } }
                     Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 175; easing.type: Easing.OutExpo } }
@@ -163,9 +162,7 @@ Item {
                             color: osdCard.sigColor
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 17
-                            rotation: osd.kind === "brightness" ? (osd.value * 1.8) : 0
 
-                            Behavior on rotation { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             SequentialAnimation {
@@ -202,7 +199,6 @@ Item {
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 12
                                 font.bold: true
-                                font.letterSpacing: 1
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
                         }

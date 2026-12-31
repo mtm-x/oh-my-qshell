@@ -480,14 +480,15 @@ Item {
                                 readonly property var dev: modelData
                                 readonly property bool isConn: dev ? dev.connected : false
                                 readonly property int batVal: bt.batteryPct(dev)
-                                readonly property bool isSel: index === bt.selectedIdx || rowMa.containsMouse
+                                readonly property bool isKbSel: index === bt.selectedIdx
+                                readonly property bool isSel: isKbSel || rowMa.containsMouse
 
-                                color: isConn ? "#10FFFFFF" : (isSel ? "#08FFFFFF" : "transparent")
+                                color: (isConn || isKbSel) ? "#10FFFFFF" : (rowMa.containsMouse ? "#08FFFFFF" : "transparent")
                                 Behavior on color { ColorAnimation { duration: 100 } }
 
-                                // 2px surgical theme accent mark when connected
+                                // 2px surgical theme accent mark when connected or keyboard-selected
                                 Rectangle {
-                                    visible: devRow.isConn
+                                    visible: devRow.isConn || devRow.isKbSel
                                     anchors.left: parent.left
                                     anchors.top: parent.top
                                     anchors.bottom: parent.bottom
@@ -503,7 +504,6 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onEntered: bt.selectedIdx = devRow.index
                                     onClicked: bt.activateDevice(devRow.dev)
                                 }
 

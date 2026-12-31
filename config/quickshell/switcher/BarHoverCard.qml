@@ -100,43 +100,17 @@ Item {
 
     // Pitch-black surfaces with crisp theme accents
     readonly property color surfaceBase: "#F2040406"
-    readonly property color tonalBg: "#FF08080B"
-    readonly property color tonalHover: "#FF111116"
+    readonly property color tonalBg: "#FF070709"
+    readonly property color tonalHover: "#0EFFFFFF"
 
-    readonly property color accentSoft: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16)
-    readonly property color accentSoftHover: Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.24)
+    readonly property color accentSoft: "#10FFFFFF"
+    readonly property color accentSoftHover: "#16FFFFFF"
     readonly property color cardBorder: "#1AFFFFFF"
-    readonly property color hairline: "#12FFFFFF"
+    readonly property color hairline: "#14FFFFFF"
 
-    readonly property color textPrimary: {
-        if (themeId === "kintsugi") return "#f2f0f8";
-        if (themeId === "nordic") return "#edf3fa";
-        if (themeId === "matcha") return "#f1efe6";
-        if (themeId === "terracotta") return "#f5ede4";
-        if (themeId === "yozakura") return "#f8f1f5";
-        if (themeId === "saffron") return "#f7f3e6";
-        return "#f4f1ea";
-    }
-
-    readonly property color textSub: {
-        if (themeId === "kintsugi") return "#c2bed2";
-        if (themeId === "nordic") return "#b7c7dc";
-        if (themeId === "matcha") return "#b9c0b4";
-        if (themeId === "terracotta") return "#bfaea0";
-        if (themeId === "yozakura") return "#d0beca";
-        if (themeId === "saffron") return "#c9c1ad";
-        return "#c6c1b8";
-    }
-
-    readonly property color textMuted: {
-        if (themeId === "kintsugi") return "#7e798f";
-        if (themeId === "nordic") return "#75889e";
-        if (themeId === "matcha") return "#6e786b";
-        if (themeId === "terracotta") return "#75665b";
-        if (themeId === "yozakura") return "#927c8b";
-        if (themeId === "saffron") return "#7d7664";
-        return "#7d7973";
-    }
+    readonly property color textPrimary: "#f2efe9"
+    readonly property color textSub: "#b6b2aa"
+    readonly property color textMuted: "#78746d"
 
     // PipeWire default sink
     PwObjectTracker {
@@ -391,7 +365,7 @@ Item {
     }
 
     Timer {
-        interval: 3500
+        interval: 8000
         running: hc.mounted && (hc.mode === "battery" || hc.mode === "wifi")
         repeat: true
         onTriggered: hc.refreshTelemetry(hc.mode)
@@ -1662,6 +1636,7 @@ Item {
 
                     readonly property var allNodes: Pipewire.nodes ? Pipewire.nodes.values : []
                     readonly property var sinks: {
+                        if (hc.mode !== "audio") return [];
                         var out = [];
                         for (var i = 0; i < allNodes.length; i++) {
                             var n = allNodes[i];
@@ -1807,73 +1782,84 @@ Item {
                             }
                         }
 
-                        // Output Device Switcher (shown ONLY when 2+ output sinks exist)
-                        Rectangle {
+                        // Output Device Switcher (flat borderless rows, shown ONLY when 2+ output sinks exist)
+                        ColumnLayout {
+                            id: sinkCol
                             visible: audioView.sinks.length > 1
                             Layout.fillWidth: true
-                            Layout.preferredHeight: sinkCol.implicitHeight + 8
-                            radius: hc.trayRadius
-                            color: hc.tonalBg
+                            spacing: 2
 
-                            ColumnLayout {
-                                id: sinkCol
-                                anchors.fill: parent
-                                anchors.margins: 4
-                                spacing: 2
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 1
+                                Layout.bottomMargin: 4
+                                color: hc.hairline
+                            }
 
-                                Repeater {
-                                    model: audioView.sinks
-                                    delegate: Rectangle {
-                                        id: sinkRow
-                                        required property var modelData
-                                        readonly property bool isAct: hc.defaultSink && modelData && hc.defaultSink.id === modelData.id
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 34
-                                        radius: hc.innerRadius
-                                        color: isAct
-                                            ? hc.accentSoft
-                                            : (sinkMa.containsMouse ? hc.tonalHover : "transparent")
-                                        Behavior on color { ColorAnimation { duration: 120 } }
+                            Repeater {
+                                model: audioView.sinks
+                                delegate: Rectangle {
+                                    id: sinkRow
+                                    required property var modelData
+                                    readonly property bool isAct: hc.defaultSink && modelData && hc.defaultSink.id === modelData.id
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 32
+                                    radius: hc.innerRadius
+                                    color: isAct
+                                        ? "#10FFFFFF"
+                                        : (sinkMa.containsMouse ? "#08FFFFFF" : "transparent")
+                                    Behavior on color { ColorAnimation { duration: 100 } }
 
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 10
-                                            anchors.rightMargin: 10
-                                            spacing: 8
+                                    Rectangle {
+                                        visible: sinkRow.isAct
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.topMargin: 6
+                                        anchors.bottomMargin: 6
+                                        width: 2
+                                        radius: 1
+                                        color: hc.accentColor
+                                    }
 
-                                            Text {
-                                                text: hc.sinkKind(sinkRow.modelData) === "Bluetooth" ? "󰂯" : (hc.sinkKind(sinkRow.modelData) === "Display" ? "󰍹" : "󰕾")
-                                                color: sinkRow.isAct ? hc.accentColor : hc.textMuted
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 13
-                                            }
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 8
+                                        spacing: 8
 
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: hc.cleanSinkName(sinkRow.modelData)
-                                                color: sinkRow.isAct ? hc.textPrimary : hc.textSub
-                                                font.family: "Inter"
-                                                font.pixelSize: 12
-                                                font.weight: sinkRow.isAct ? Font.DemiBold : Font.Normal
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Text {
-                                                visible: sinkRow.isAct
-                                                text: "󰄬"
-                                                color: hc.accentColor
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 13
-                                            }
+                                        Text {
+                                            text: hc.sinkKind(sinkRow.modelData) === "Bluetooth" ? "󰂯" : (hc.sinkKind(sinkRow.modelData) === "Display" ? "󰍹" : "󰕾")
+                                            color: sinkRow.isAct ? hc.accentColor : hc.textMuted
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 13
                                         }
 
-                                        MouseArea {
-                                            id: sinkMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: if (sinkRow.modelData) Pipewire.preferredDefaultAudioSink = sinkRow.modelData
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: hc.cleanSinkName(sinkRow.modelData)
+                                            color: sinkRow.isAct ? hc.textPrimary : hc.textSub
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                            font.weight: sinkRow.isAct ? Font.DemiBold : Font.Normal
+                                            elide: Text.ElideRight
                                         }
+
+                                        Text {
+                                            visible: sinkRow.isAct
+                                            text: "󰄬"
+                                            color: hc.accentColor
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 13
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: sinkMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: if (sinkRow.modelData) Pipewire.preferredDefaultAudioSink = sinkRow.modelData
                                     }
                                 }
                             }
@@ -1986,121 +1972,123 @@ Item {
                             }
                         }
 
-                        // Quiet IP + Link Rate Pill (only when connected)
-                        Rectangle {
+                        // Quiet IP + Link Rate Inline Row (only when connected)
+                        RowLayout {
                             visible: hc.liveNet.connected
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 32
-                            radius: hc.innerRadius
-                            color: hc.tonalBg
+                            spacing: 8
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 8
+                            Text {
+                                text: hc.netIp
+                                color: hc.textSub
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                            }
 
-                                Text {
-                                    text: hc.netIp
-                                    color: hc.textSub
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
-                                }
+                            Item { Layout.fillWidth: true }
 
-                                Item { Layout.fillWidth: true }
-
-                                Text {
-                                    text: hc.liveNet.kind === "wired" ? "1000 Mb/s" : hc.netRate
-                                    color: hc.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
-                                }
+                            Text {
+                                text: hc.liveNet.kind === "wired" ? "1000 Mb/s" : hc.netRate
+                                color: hc.textMuted
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
                             }
                         }
 
-                        // Live Nearby & Saved Networks (One-Click Connect/Disconnect)
-                        Rectangle {
+                        // Live Nearby & Saved Networks (flat borderless rows)
+                        ColumnLayout {
+                            id: netListCol
                             visible: Networking.wifiEnabled && hc.topNetworks.length > 0
                             Layout.fillWidth: true
-                            Layout.preferredHeight: netListCol.implicitHeight + 8
-                            radius: hc.trayRadius
-                            color: hc.tonalBg
+                            spacing: 2
 
-                            ColumnLayout {
-                                id: netListCol
-                                anchors.fill: parent
-                                anchors.margins: 4
-                                spacing: 2
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 1
+                                Layout.bottomMargin: 4
+                                color: hc.hairline
+                            }
 
-                                Repeater {
-                                    model: hc.topNetworks
-                                    delegate: Rectangle {
-                                        id: netRow
-                                        required property var modelData
-                                        readonly property bool isConn: !!modelData && modelData.connected
-                                        readonly property bool isBusy: !!modelData && (modelData.state === ConnectionState.Connecting || modelData.state === ConnectionState.Disconnecting)
-                                        readonly property int pct: hc.netSignalPct(modelData)
+                            Repeater {
+                                model: hc.topNetworks
+                                delegate: Rectangle {
+                                    id: netRow
+                                    required property var modelData
+                                    readonly property bool isConn: !!modelData && modelData.connected
+                                    readonly property bool isBusy: !!modelData && (modelData.state === ConnectionState.Connecting || modelData.state === ConnectionState.Disconnecting)
+                                    readonly property int pct: hc.netSignalPct(modelData)
 
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 38
-                                        radius: hc.innerRadius
-                                        color: isConn
-                                            ? hc.accentSoft
-                                            : (netRowMa.containsMouse ? hc.tonalHover : "transparent")
-                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+                                    radius: hc.innerRadius
+                                    color: isConn
+                                        ? "#10FFFFFF"
+                                        : (netRowMa.containsMouse ? "#08FFFFFF" : "transparent")
+                                    Behavior on color { ColorAnimation { duration: 100 } }
 
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 10
-                                            anchors.rightMargin: 10
-                                            spacing: 8
+                                    Rectangle {
+                                        visible: netRow.isConn
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.topMargin: 6
+                                        anchors.bottomMargin: 6
+                                        width: 2
+                                        radius: 1
+                                        color: hc.accentColor
+                                    }
 
-                                            Text {
-                                                text: hc.netSignalIcon(netRow.pct)
-                                                color: netRow.isConn ? hc.accentColor : hc.textSub
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 14
-                                            }
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 8
+                                        spacing: 8
 
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: netRow.modelData ? netRow.modelData.name : ""
-                                                color: netRow.isConn ? hc.textPrimary : hc.textSub
-                                                font.family: "Inter"
-                                                font.pixelSize: 12
-                                                font.weight: netRow.isConn ? Font.DemiBold : Font.Normal
-                                                elide: Text.ElideRight
-                                            }
-
-                                            Text {
-                                                visible: !netRow.isConn && hc.netIsSecured(netRow.modelData)
-                                                text: "󰌾"
-                                                color: hc.textMuted
-                                                opacity: 0.7
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 10
-                                            }
-
-                                            Text {
-                                                text: {
-                                                    if (netRow.isBusy) return "…";
-                                                    if (netRow.isConn) return "󰄬";
-                                                    if (netRow.modelData && netRow.modelData.known) return "Saved";
-                                                    return netRow.pct + "%";
-                                                }
-                                                color: netRow.isConn ? hc.accentColor : hc.textMuted
-                                                font.family: netRow.isConn ? "JetBrainsMono Nerd Font" : "Inter"
-                                                font.pixelSize: netRow.isConn ? 13 : 11
-                                            }
+                                        Text {
+                                            text: hc.netSignalIcon(netRow.pct)
+                                            color: netRow.isConn ? hc.accentColor : hc.textSub
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 14
                                         }
 
-                                        MouseArea {
-                                            id: netRowMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: hc.activateWifiNetwork(netRow.modelData)
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: netRow.modelData ? netRow.modelData.name : ""
+                                            color: netRow.isConn ? hc.textPrimary : hc.textSub
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                            font.weight: netRow.isConn ? Font.DemiBold : Font.Normal
+                                            elide: Text.ElideRight
                                         }
+
+                                        Text {
+                                            visible: !netRow.isConn && hc.netIsSecured(netRow.modelData)
+                                            text: "󰌾"
+                                            color: hc.textMuted
+                                            opacity: 0.7
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                        }
+
+                                        Text {
+                                            text: {
+                                                if (netRow.isBusy) return "…";
+                                                if (netRow.isConn) return "󰄬";
+                                                if (netRow.modelData && netRow.modelData.known) return "Saved";
+                                                return netRow.pct + "%";
+                                            }
+                                            color: netRow.isConn ? hc.accentColor : hc.textMuted
+                                            font.family: netRow.isConn ? "JetBrainsMono Nerd Font" : "Inter"
+                                            font.pixelSize: netRow.isConn ? 13 : 11
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: netRowMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: hc.activateWifiNetwork(netRow.modelData)
                                     }
                                 }
                             }
@@ -2190,41 +2178,33 @@ Item {
                                 }
                             }
 
-                            Rectangle {
+                            Text {
                                 visible: hc.batWatts !== "—"
-                                Layout.preferredWidth: wattTxt.implicitWidth + 16
-                                Layout.preferredHeight: 24
-                                radius: hc.isSumi ? 4 : 12
-                                color: hc.tonalBg
-
-                                Text {
-                                    id: wattTxt
-                                    anchors.centerIn: parent
-                                    text: hc.batWatts
-                                    color: hc.textSub
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
-                                }
+                                text: hc.batWatts
+                                color: hc.textSub
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
                             }
                         }
 
-                        // Sculpted Horizontal Energy Bar (Clean Capsule, Zero Ticks)
-                        ClippingRectangle {
+                        // Razor 4px Charge Rail
+                        Rectangle {
                             id: batTrack
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 10
-                            radius: hc.isSumi ? 2 : 5
-                            color: hc.tonalBg
+                            Layout.preferredHeight: 4
+                            radius: 1
+                            color: "#1BFFFFFF"
+                            clip: true
 
                             Rectangle {
                                 anchors.left: parent.left
                                 anchors.top: parent.top
                                 anchors.bottom: parent.bottom
-                                width: hc.batPct >= 0 ? Math.max(parent.height, Math.round(batTrack.width * Math.min(1.0, hc.batPct / 100.0))) : 0
-                                radius: batTrack.radius
+                                width: hc.batPct >= 0 ? Math.round(batTrack.width * Math.min(1.0, hc.batPct / 100.0)) : 0
+                                radius: 1
                                 color: hc.batFillColor
-                                Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutExpo } }
-                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
+                                Behavior on color { ColorAnimation { duration: 160 } }
                             }
                         }
 
@@ -2250,34 +2230,34 @@ Item {
                             }
                         }
 
-                        // Tactile Power Profile Tray (Sliding Accent Pill + 3 Icon Tiles)
-                        Rectangle {
+                        // Minimal Underline Power Profile Tabs
+                        Item {
                             id: profTray
                             visible: hc.powerProfile !== ""
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 58
-                            radius: hc.trayRadius
-                            color: hc.tonalBg
+                            Layout.preferredHeight: 34
 
-                            readonly property real segW: (width - 8) / 3.0
+                            readonly property real segW: width / 3.0
 
-                            // Fluid spring-sliding accent tile
                             Rectangle {
-                                y: 4
-                                x: 4 + batView.activeProfIdx * profTray.segW
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 1
+                                color: hc.hairline
+                            }
+
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                x: batView.activeProfIdx * profTray.segW
                                 width: profTray.segW
-                                height: profTray.height - 8
-                                radius: hc.innerRadius
-                                color: Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, 0.20)
-                                border.width: 1
-                                border.color: Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, 0.58)
-                                Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
-                                Behavior on color { ColorAnimation { duration: 160 } }
+                                height: 2
+                                color: hc.accentColor
+                                Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
                             }
 
                             Row {
                                 anchors.fill: parent
-                                anchors.margins: 4
 
                                 Repeater {
                                     model: [
@@ -2290,38 +2270,27 @@ Item {
                                         required property var modelData
                                         readonly property bool act: hc.powerProfile === modelData.id
                                         width: profTray.segW
-                                        height: profTray.height - 8
+                                        height: profTray.height
 
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: hc.innerRadius
-                                            color: (!pTile.act && pTileMa.containsMouse) ? hc.tonalHover : "transparent"
-                                            Behavior on color { ColorAnimation { duration: 110 } }
-                                        }
-
-                                        Column {
+                                        Row {
                                             anchors.centerIn: parent
-                                            spacing: 3
-                                            scale: pTileMa.pressed ? 0.94 : 1.0
-                                            Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+                                            spacing: 5
 
                                             Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                anchors.verticalCenter: parent.verticalCenter
                                                 text: pTile.modelData.ico
-                                                color: pTile.act ? hc.accentColor : (pTileMa.containsMouse ? hc.textPrimary : hc.textSub)
+                                                color: pTile.act ? hc.accentColor : (pTileMa.containsMouse ? hc.textPrimary : hc.textMuted)
                                                 font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 15
-                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                font.pixelSize: 13
                                             }
 
                                             Text {
-                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                anchors.verticalCenter: parent.verticalCenter
                                                 text: pTile.modelData.label
                                                 color: pTile.act ? hc.textPrimary : (pTileMa.containsMouse ? hc.textPrimary : hc.textMuted)
                                                 font.family: "Inter"
                                                 font.pixelSize: 11
-                                                font.weight: pTile.act ? Font.DemiBold : Font.Medium
-                                                Behavior on color { ColorAnimation { duration: 140 } }
+                                                font.weight: pTile.act ? Font.DemiBold : Font.Normal
                                             }
                                         }
 

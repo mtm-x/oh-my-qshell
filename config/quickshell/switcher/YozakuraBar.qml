@@ -137,13 +137,14 @@ Item {
 
     function setVolumeFraction(frac) {
         if (sink && sink.audio) {
-            var clamped = Math.max(0.0, Math.min(1.5, frac));
+            var clamped = Math.max(0.0, Math.min(1.0, frac));
             sink.audio.volume = clamped;
             if (sink.audio.muted && clamped > 0) sink.audio.muted = false;
         }
     }
 
     function execSh(cmd) {
+        runProc.running = false;
         runProc.command = ["sh", "-c", cmd];
         runProc.running = true;
     }
@@ -211,13 +212,12 @@ Item {
         return "";
     }
 
-    property date now: new Date()
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        onTriggered: yz.now = new Date()
+    SystemClock {
+        id: yzClock
+        enabled: yz.barVisible
+        precision: SystemClock.Minutes
     }
+    readonly property date now: yzClock.date || new Date()
 
     function pad2(n) { return n < 10 ? "0" + n : String(n); }
     function formatTime() { return pad2(now.getHours()) + ":" + pad2(now.getMinutes()); }
@@ -242,7 +242,7 @@ Item {
                     readonly property var hyprMon: Hyprland.monitorFor(modelData)
                     readonly property bool screenFullscreen: !!(hyprMon && hyprMon.activeWorkspace && hyprMon.activeWorkspace.hasFullscreen)
 
-                    WlrLayershell.namespace: "quickshell-bar"
+                    WlrLayershell.namespace: "quickshell-topbar"
                     WlrLayershell.layer: WlrLayer.Top
                     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                     visible: !screenFullscreen
@@ -535,7 +535,7 @@ Item {
                             }
                             onClicked: function(ev) {
                                 var pl = yz.activePlayer();
-                                if (pl && (pl.trackTitle || "") !== "") {
+                                if (hoverZone === "media" && pl && (pl.trackTitle || "") !== "") {
                                     if (ev.button === Qt.RightButton) pl.next();
                                     else if (ev.button === Qt.MiddleButton) pl.togglePlaying();
                                     else yz.toggleMusic();

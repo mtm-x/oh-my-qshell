@@ -11,10 +11,11 @@ Item {
     property string themeId: "sumi-ink"
     property color accentColor: "#dc2626"
     property color fgOnAccent: "#ffffff"
-    property color bgColor: "#E80A0A0D"
-    property color borderColor: "#1FFFFFFF"
-    property int panelRadius: 12
+    property color bgColor: "#F2040406"
+    property color borderColor: "#1AFFFFFF"
+    property int panelRadius: 10
     property int topMargin: 46
+    property bool isSideBar: false
 
     property bool open: false
     property var activeItem: null
@@ -22,54 +23,19 @@ Item {
     property var menuStack: []
     property var titleStack: []
     property int anchorX: 1600
+    property int anchorY: 0
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 2 : Math.min(panelRadius, 14)
-    readonly property int rowRadius: isSumi ? 2 : 8
+    readonly property int cardRadius: isSumi ? 4 : 10
+    readonly property int rowRadius: isSumi ? 2 : 6
 
-    readonly property color surfaceBg: {
-        if (themeId === "sumi-ink") return "#F209090B";
-        if (themeId === "kintsugi") return "#F20B0B0F";
-        if (themeId === "nordic") return "#F20F131A";
-        if (themeId === "matcha") return "#F4090C0A";
-        if (themeId === "terracotta") return "#F40A0807";
-        if (themeId === "yozakura") return "#F20E0B10";
-        if (themeId === "saffron") return "#F40B0A07";
-        return "#F20A0A0D";
-    }
+    readonly property color surfaceBg: "#F4040406"
+    readonly property color hairline: "#1AFFFFFF"
+    readonly property color textPrimary: "#f2efe9"
+    readonly property color textMuted: "#86827b"
+    readonly property color rowHover: "#10FFFFFF"
 
-    readonly property color textPrimary: {
-        if (themeId === "kintsugi") return "#ebe9f2";
-        if (themeId === "nordic") return "#e6edf5";
-        if (themeId === "matcha") return "#f1efe6";
-        if (themeId === "terracotta") return "#f5ede4";
-        if (themeId === "yozakura") return "#f5eef2";
-        if (themeId === "saffron") return "#f7f3e6";
-        return "#f4f1ea";
-    }
-
-    readonly property color textMuted: {
-        if (themeId === "kintsugi") return "#7b788a";
-        if (themeId === "nordic") return "#7e90a6";
-        if (themeId === "matcha") return "#6e786b";
-        if (themeId === "terracotta") return "#75665b";
-        if (themeId === "yozakura") return "#988290";
-        if (themeId === "saffron") return "#7d7664";
-        return "#7d7973";
-    }
-
-    readonly property color rowHover: {
-        if (themeId === "sumi-ink") return "#24DC2626";
-        if (themeId === "kintsugi") return "#229A8EC2";
-        if (themeId === "nordic") return "#227AA2C4";
-        if (themeId === "matcha") return "#22A3C962";
-        if (themeId === "terracotta") return "#2AE05A33";
-        if (themeId === "yozakura") return "#24DFA3B7";
-        if (themeId === "saffron") return "#26F4C430";
-        return "#1AFFFFFF";
-    }
-
-    function openFor(item, xPos) {
+    function openFor(item, xPos, yPos) {
         if (!item) return;
         if (tm.open && tm.activeItem === item) {
             tm.close();
@@ -79,7 +45,8 @@ Item {
         tm.menuStack = [];
         tm.titleStack = [];
         tm.currentMenu = item.hasMenu ? item.menu : null;
-        tm.anchorX = xPos;
+        tm.anchorX = xPos || 0;
+        tm.anchorY = (yPos !== undefined && yPos > 0) ? yPos : 0;
         tm.open = true;
     }
 
@@ -113,6 +80,7 @@ Item {
         var raw = (tm.activeItem.id || tm.activeItem.title || "").trim().toLowerCase();
         var safe = raw.replace(/[^a-z0-9._-]/g, "");
         if (safe.length >= 2) {
+            quitProc.running = false;
             quitProc.command = ["pkill", "-TERM", "-i", "-x", safe];
             quitProc.running = true;
         }
@@ -129,18 +97,11 @@ Item {
 
         PanelWindow {
             id: menuWin
-            property bool _focusReleased: false
             WlrLayershell.namespace: "quickshell-tray-menu"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: menuWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: menuWin._focusReleased = true
-            }
 
             anchors {
                 top: true
@@ -156,7 +117,6 @@ Item {
 
             readonly property var rawChildren: (opener.children && opener.children.values) ? opener.children.values : []
 
-            // Click outside to dismiss
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -171,37 +131,40 @@ Item {
 
             Rectangle {
                 id: menuCard
-                readonly property int cardW: 236
-                readonly property int desiredX: tm.anchorX - Math.round(cardW / 2)
-                x: Math.max(10, Math.min(menuWin.width - cardW - 10, desiredX))
-                y: tm.topMargin
+                readonly property int cardW: 232
+                readonly property int cardH: Math.min(menuCol.implicitHeight + 14, menuWin.height - 28)
+                readonly property bool sideAnchor: tm.isSideBar || (tm.anchorX > 0 && tm.anchorX < 80)
+                x: sideAnchor
+                    ? Math.max(54, tm.anchorX + 10)
+                    : Math.max(10, Math.min(menuWin.width - cardW - 10, tm.anchorX - Math.round(cardW / 2)))
+                y: sideAnchor
+                    ? Math.max(12, Math.min(menuWin.height - cardH - 12, (tm.anchorY > 0 ? tm.anchorY : menuWin.height - cardH - 20) - Math.round(cardH / 2)))
+                    : tm.topMargin
                 width: cardW
-                height: Math.min(menuCol.implicitHeight + 14, menuWin.height - tm.topMargin - 20)
+                height: cardH
                 radius: tm.cardRadius
                 color: tm.surfaceBg
                 border.width: 1
-                border.color: tm.borderColor
+                border.color: tm.hairline
 
-                // Prevent click-through to backdrop
                 MouseArea {
                     anchors.fill: parent
                     acceptedButtons: Qt.AllButtons
                 }
 
-                // Entrance animation
                 opacity: 0
                 scale: 0.96
-                transformOrigin: Item.Top
+                transformOrigin: sideAnchor ? Item.Left : Item.Top
                 Component.onCompleted: {
                     opacity = 1;
                     scale = 1.0;
                 }
-                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                 Flickable {
                     anchors.fill: parent
-                    anchors.margins: 7
+                    anchors.margins: 6
                     contentWidth: width
                     contentHeight: menuCol.implicitHeight
                     clip: true
@@ -210,9 +173,8 @@ Item {
                     Column {
                         id: menuCol
                         width: parent.width
-                        spacing: 2
+                        spacing: 1
 
-                        // Header: App name OR Back button for submenus
                         Rectangle {
                             width: parent.width
                             height: 28
@@ -254,7 +216,7 @@ Item {
                                     color: tm.menuStack.length > 0 ? tm.textPrimary : tm.textMuted
                                     font.family: "Inter"
                                     font.pixelSize: 11
-                                    font.bold: true
+                                    font.weight: Font.Medium
                                     elide: Text.ElideRight
                                 }
                             }
@@ -283,12 +245,12 @@ Item {
                             color: "#14FFFFFF"
                         }
 
-                        // Native DBusMenu entries
                         Repeater {
                             model: menuWin.rawChildren
 
                             delegate: Item {
                                 id: entryDelegate
+                                required property var modelData
                                 readonly property var entry: modelData
                                 readonly property bool isSep: entry ? entry.isSeparator : false
                                 readonly property bool isEnabled: entry ? entry.enabled : false
@@ -299,9 +261,8 @@ Item {
 
                                 visible: entry !== null && (isSep || labelText !== "")
                                 width: menuCol.width
-                                height: visible ? (isSep ? 9 : 30) : 0
+                                height: visible ? (isSep ? 9 : 29) : 0
 
-                                // Separator line
                                 Rectangle {
                                     visible: entryDelegate.isSep
                                     anchors.verticalCenter: parent.verticalCenter
@@ -313,32 +274,41 @@ Item {
                                     color: "#14FFFFFF"
                                 }
 
-                                // Menu action row
                                 Rectangle {
                                     visible: !entryDelegate.isSep
                                     anchors.fill: parent
                                     radius: tm.rowRadius
                                     color: {
                                         if (!entryDelegate.isEnabled) return "transparent";
-                                        if (entryMa.containsMouse) {
-                                            return entryDelegate.isQuit ? "#2EDC2626" : tm.rowHover;
-                                        }
+                                        if (entryMa.containsMouse)
+                                            return entryDelegate.isQuit ? "#28ef4444" : tm.rowHover;
                                         return "transparent";
                                     }
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+
+                                    // Surgical 2px left accent bar on hover
+                                    Rectangle {
+                                        visible: entryDelegate.isEnabled && entryMa.containsMouse
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.topMargin: 5
+                                        anchors.bottomMargin: 5
+                                        width: 2
+                                        radius: 1
+                                        color: entryDelegate.isQuit ? "#ef4444" : tm.accentColor
+                                    }
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 9
+                                        anchors.leftMargin: 10
                                         anchors.rightMargin: 9
                                         spacing: 8
 
-                                        // Check / radio indicator (when applicable)
                                         Text {
                                             visible: entryDelegate.entry && entryDelegate.entry.buttonType !== QsMenuButtonType.None
                                             Layout.preferredWidth: 12
                                             text: entryDelegate.isChecked
-                                                ? (entryDelegate.entry.buttonType === QsMenuButtonType.RadioButton ? "●" : "✓")
+                                                ? (entryDelegate.entry.buttonType === QsMenuButtonType.RadioButton ? "•" : "✓")
                                                 : ""
                                             color: tm.accentColor
                                             font.family: "Inter"
@@ -397,22 +367,21 @@ Item {
                             }
                         }
 
-                        // Fallback actions when app exposes no DBusMenu items
                         Column {
                             visible: menuWin.rawChildren.length === 0
                             width: parent.width
-                            spacing: 2
+                            spacing: 1
 
                             Rectangle {
                                 width: parent.width
-                                height: 30
+                                height: 29
                                 radius: tm.rowRadius
                                 color: openFallbackMa.containsMouse ? tm.rowHover : "transparent"
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.left: parent.left
-                                    anchors.leftMargin: 9
+                                    anchors.leftMargin: 10
                                     text: "Open " + tm.itemDisplayTitle()
                                     color: tm.textPrimary
                                     font.family: "Inter"
@@ -433,14 +402,14 @@ Item {
 
                             Rectangle {
                                 width: parent.width
-                                height: 30
+                                height: 29
                                 radius: tm.rowRadius
-                                color: quitFallbackMa.containsMouse ? "#2EDC2626" : "transparent"
+                                color: quitFallbackMa.containsMouse ? "#28ef4444" : "transparent"
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.left: parent.left
-                                    anchors.leftMargin: 9
+                                    anchors.leftMargin: 10
                                     text: "Quit " + tm.itemDisplayTitle()
                                     color: quitFallbackMa.containsMouse ? "#fca5a5" : "#e89292"
                                     font.family: "Inter"

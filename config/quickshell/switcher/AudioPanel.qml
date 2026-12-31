@@ -35,6 +35,7 @@ Item {
 
     property bool open: false
     property string activeTab: "output" // "output" | "apps" | "input"
+    property var appIconCache: ({})
 
     function toggle() {
         ap.open = !ap.open;
@@ -119,24 +120,29 @@ Item {
     function resolveAppIcon(node) {
         if (!node) return "";
         var props = node.properties || {};
+        var cacheKey = String(props["application.icon-name"] || props["application.process.binary"] || props["application.name"] || node.name || "");
+        if (cacheKey !== "" && ap.appIconCache[cacheKey] !== undefined)
+            return ap.appIconCache[cacheKey];
         var candidates = [
             props["application.icon-name"],
             props["application.process.binary"],
             props["application.name"],
             node.name
         ];
+        var resolved = "";
         for (var i = 0; i < candidates.length; i++) {
             var c = candidates[i];
             if (!c || c === "") continue;
             var direct = Quickshell.iconPath(c, true);
-            if (direct && direct !== "") return direct;
+            if (direct && direct !== "") { resolved = direct; break; }
             var entry = DesktopEntries.heuristicLookup(c);
             if (entry && entry.icon) {
                 var looked = Quickshell.iconPath(entry.icon, true);
-                if (looked && looked !== "") return looked;
+                if (looked && looked !== "") { resolved = looked; break; }
             }
         }
-        return "";
+        if (cacheKey !== "") ap.appIconCache[cacheKey] = resolved;
+        return resolved;
     }
 
     function safeVol(node) {
@@ -303,6 +309,12 @@ Item {
                 Keys.onDigit1Pressed: ap.activeTab = "output"
                 Keys.onDigit2Pressed: ap.activeTab = "apps"
                 Keys.onDigit3Pressed: ap.activeTab = "input"
+                Keys.onLeftPressed: ap.setNodeVol(audioWin.activeSink, ap.safeVol(audioWin.activeSink) - 0.05)
+                Keys.onRightPressed: ap.setNodeVol(audioWin.activeSink, ap.safeVol(audioWin.activeSink) + 0.05)
+                Keys.onPressed: function(ev) {
+                    if (ev.key === Qt.Key_M) { ap.toggleNodeMute(audioWin.activeSink); ev.accepted = true; }
+                    else if (ev.key === Qt.Key_Q) { ap.close(); ev.accepted = true; }
+                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -323,7 +335,7 @@ Item {
                     anchors.leftMargin: ap.isSideRail ? 66 : 0
                     anchors.bottomMargin: ap.isSideRail ? 28 : 0
 
-                    width: 340
+                    width: 326
                     height: Math.min(parent.height - ap.topMargin - 24, Math.ceil(contentCol.implicitHeight) + 32)
                     radius: ap.cardRadius
                     color: ap.surfaceBase
@@ -335,9 +347,8 @@ Item {
 
                     Component.onCompleted: entered = true
 
-                    Behavior on opacity { NumberAnimation { duration: 165; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
-                    Behavior on height { NumberAnimation { duration: 210; easing.type: Easing.OutExpo } }
+                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
 
                     // 1px top catchlight
                     Rectangle {
@@ -635,13 +646,26 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: audioWin.appStreams.length === 0 ? 72 : Math.min(256, appsCol.implicitHeight)
 
-                            Text {
+                            Column {
                                 anchors.centerIn: parent
                                 visible: audioWin.appStreams.length === 0
-                                text: "󰎈"
-                                color: "#26FFFFFF"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 26
+                                spacing: 6
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: "󰎈"
+                                    color: "#26FFFFFF"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 22
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: "No active audio streams"
+                                    color: ap.fgMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                }
                             }
 
                             Flickable {

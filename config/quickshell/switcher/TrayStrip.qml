@@ -73,6 +73,7 @@ Item {
 
             delegate: Rectangle {
                 id: trayBtn
+                required property var modelData
                 anchors.verticalCenter: parent.verticalCenter
                 width: strip.itemWidth
                 height: strip.itemHeight

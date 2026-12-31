@@ -577,7 +577,6 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onEntered: cb.selectedIdx = clipRow.index
                                         onClicked: cb.copyItem(clipRow.modelData)
                                     }
 
@@ -600,7 +599,7 @@ Item {
                                                 source: clipRow.modelData.imageUrl
                                                 fillMode: Image.PreserveAspectCrop
                                                 asynchronous: true
-                                                cache: false
+                                                cache: true
                                                 smooth: true
                                                 sourceSize.width: 128
                                                 sourceSize.height: 92
@@ -749,7 +748,7 @@ Item {
                                             source: (cb.currentItem && cb.currentItem.isImage) ? cb.currentItem.imageUrl : ""
                                             fillMode: Image.PreserveAspectFit
                                             asynchronous: true
-                                            cache: false
+                                            cache: true
                                             smooth: true
                                             sourceSize.width: 560
                                             sourceSize.height: 560
@@ -797,7 +796,11 @@ Item {
                                         Text {
                                             id: previewBodyText
                                             width: textPreviewFlick.width
-                                            text: cb.currentItem ? cb.currentItem.value : ""
+                                            text: {
+                                                if (!cb.currentItem || !cb.currentItem.value) return "";
+                                                var v = cb.currentItem.value;
+                                                return v.length > 12000 ? (v.slice(0, 12000) + "\n\n… truncated for preview (full text copies on Enter)") : v;
+                                            }
                                             color: cb.fgPrimary
                                             font.family: cb.monoFont
                                             font.pixelSize: 12

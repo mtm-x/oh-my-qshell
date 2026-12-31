@@ -185,7 +185,7 @@ Item {
 
     function setVolumeFraction(frac) {
         if (!mb.sink || !mb.sink.audio) return;
-        var clamped = Math.max(0.0, Math.min(1.5, frac));
+        var clamped = Math.max(0.0, Math.min(1.0, frac));
         mb.sink.audio.volume = clamped;
         if (mb.sink.audio.muted && clamped > 0) mb.sink.audio.muted = false;
     }
@@ -224,13 +224,12 @@ Item {
         execSh("hyprctl eval \"hl.dispatch(hl.dsp.focus({ window = 'address:" + a + "' })); hl.dispatch(hl.dsp.window.fullscreen(0))\"");
     }
 
-    property date now: new Date()
-    Timer {
-        interval: 1000
-        running: mb.barVisible
-        repeat: true
-        onTriggered: mb.now = new Date()
+    SystemClock {
+        id: mbClock
+        enabled: mb.barVisible
+        precision: SystemClock.Minutes
     }
+    readonly property date now: mbClock.date || new Date()
 
     function pad2(n) { return n < 10 ? "0" + n : String(n); }
     function formatTime() { return pad2(now.getHours()) + ":" + pad2(now.getMinutes()); }

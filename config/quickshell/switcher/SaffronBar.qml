@@ -224,13 +224,12 @@ Item {
         execSh("hyprctl eval \"hl.dispatch(hl.dsp.focus({ window = 'address:" + a + "' })); hl.dispatch(hl.dsp.window.fullscreen(0))\"");
     }
 
-    property date now: new Date()
-    Timer {
-        interval: 1000
-        running: sb.barVisible
-        repeat: true
-        onTriggered: sb.now = new Date()
+    SystemClock {
+        id: sbClock
+        enabled: sb.barVisible
+        precision: SystemClock.Minutes
     }
+    readonly property date now: sbClock.date || new Date()
 
     function pad2(n) { return n < 10 ? "0" + n : String(n); }
     function formatHour() { return pad2(now.getHours()); }

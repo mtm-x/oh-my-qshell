@@ -801,6 +801,7 @@ Item {
                 syncTag = "bt:" + bodyStr.replace(/\s*\(\d+%\)\s*$/, "").trim();
             }
 
+            var nowMs = Date.now();
             var entry = {
                 id: nid,
                 ref: n,
@@ -815,8 +816,9 @@ Item {
                 otpCode: nc.extractOtp(n.summary || "", bodyStr),
                 critical: isCrit,
                 actions: n.actions || [],
-                timeMs: Date.now(),
-                durationMs: timeoutMs
+                timeMs: nowMs,
+                durationMs: timeoutMs,
+                expiryMs: timeoutMs > 0 ? (nowMs + timeoutMs) : 0
             };
 
             // Replace same ID or same synchronous tag (and dismiss superseded notification from server)
@@ -842,7 +844,7 @@ Item {
                 nc.burstSilentApp(appNameStr, deStr);
             }
 
-            if (!n.lastGeneration && !nc._bootSuppress && !nc.noPopups) {
+            if (!n.lastGeneration && !nc._bootSuppress && !nc.noPopups && !nc.dnd) {
                 var nextToasts = [entry];
                 for (var j = 0; j < nc.toasts.length && nextToasts.length < 4; j++) {
                     var oldT = nc.toasts[j];
@@ -1006,15 +1008,18 @@ Item {
 
                         readonly property int notifId: modelData.id
                         readonly property bool hovered: toastHover.hovered
-                        property int remainingMs: modelData.durationMs
+                        readonly property bool isFresh: (Date.now() - (modelData.timeMs || 0)) < 400
+                        property int remainingMs: (modelData.expiryMs > 0)
+                            ? Math.max(250, modelData.expiryMs - Date.now())
+                            : modelData.durationMs
                         property double _startedAt: 0
 
                         radius: nc.cardRadius
                         color: nc.surfaceBase
                         border.width: 1
-                        border.color: modelData.critical ? "#58dc2626" : "#22FFFFFF"
-                        opacity: 0
-                        scale: 0.95
+                        border.color: modelData.critical ? "#58ef4444" : "#20FFFFFF"
+                        opacity: isFresh ? 0 : 1
+                        scale: isFresh ? 0.95 : 1.0
 
                         HoverHandler {
                             id: toastHover
@@ -1432,184 +1437,80 @@ Item {
                         spacing: 14
 
                         // ── 1. EDITORIAL DATE + SWISS CALENDAR ──
-                        ColumnLayout {
+                        // ── 1. HEADER: DATE + CLEAN DND TOGGLE ──
+                        RowLayout {
                             id: calSection
                             Layout.fillWidth: true
                             spacing: 12
 
                             readonly property var info: nc.dateInfo(nc.clockTick)
-                            readonly property var calCells: nc.buildCalendar(nc.clockTick)
 
-                            RowLayout {
+                            Text {
+                                text: calSection.info.dayNum
+                                color: nc.fgPrimary
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 28
+                                font.bold: true
+                            }
+
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 12
+                                spacing: 1
 
                                 Text {
-                                    text: calSection.info.dayNum
+                                    text: calSection.info.weekday
                                     color: nc.fgPrimary
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 36
-                                    font.bold: true
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
                                 }
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 1
-
-                                    Text {
-                                        text: calSection.info.weekday
-                                        color: nc.fgPrimary
-                                        font.family: "Inter"
-                                        font.pixelSize: 13
-                                        font.bold: true
-                                    }
-
-                                    Text {
-                                        text: calSection.info.monthYear
-                                        color: nc.fgMuted
-                                        font.family: "Inter"
-                                        font.pixelSize: 11
-                                    }
-                                }
-
-                                // Compact synced notification controls: No Popups (stack only) + Silent (DND)
-                                Row {
-                                    spacing: 6
-
-                                    // No Popups toggle (stacks in center without floating toast)
-                                    Rectangle {
-                                        height: 28
-                                        width: noPopRow.implicitWidth + 16
-                                        radius: nc.innerRadius
-                                        color: noPopMa.containsMouse ? nc.cardHover : nc.cardBg
-                                        border.width: 1
-                                        border.color: nc.noPopups ? nc.accentColor : "#1AFFFFFF"
-                                        Behavior on color { ColorAnimation { duration: 120 } }
-                                        Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                                        Row {
-                                            id: noPopRow
-                                            anchors.centerIn: parent
-                                            spacing: 5
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: "󰂟"
-                                                color: nc.noPopups ? nc.accentColor : nc.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 12
-                                            }
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: "No Pop"
-                                                color: nc.noPopups ? nc.fgPrimary : nc.fgMuted
-                                                font.family: "Inter"
-                                                font.pixelSize: 11
-                                                font.weight: nc.noPopups ? Font.DemiBold : Font.Medium
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: noPopMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: nc.toggleNoPopups()
-                                        }
-                                    }
-
-                                    // Silent (DND) toggle — synced 1:1 with status bar bell
-                                    Rectangle {
-                                        height: 28
-                                        width: dndRow.implicitWidth + 16
-                                        radius: nc.innerRadius
-                                        color: dndHover.containsMouse ? nc.cardHover : nc.cardBg
-                                        border.width: 1
-                                        border.color: nc.dnd ? nc.accentColor : "#1AFFFFFF"
-                                        Behavior on color { ColorAnimation { duration: 120 } }
-                                        Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                                        Row {
-                                            id: dndRow
-                                            anchors.centerIn: parent
-                                            spacing: 5
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: nc.dnd ? "󰂛" : "󰂚"
-                                                color: nc.dnd ? nc.accentColor : nc.fgMuted
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 13
-                                            }
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: "Silent"
-                                                color: nc.dnd ? nc.fgPrimary : nc.fgMuted
-                                                font.family: "Inter"
-                                                font.pixelSize: 11
-                                                font.weight: nc.dnd ? Font.DemiBold : Font.Medium
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: dndHover
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: nc.toggleDnd()
-                                        }
-                                    }
+                                Text {
+                                    text: calSection.info.monthYear
+                                    color: nc.fgMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
                                 }
                             }
 
-                            // Weekday strip + Month Grid
-                            GridLayout {
-                                Layout.fillWidth: true
-                                columns: 7
-                                columnSpacing: 2
-                                rowSpacing: 4
+                            // Single clear Do Not Disturb toggle (suppresses both audio + floating popups)
+                            Rectangle {
+                                height: 26
+                                width: dndRow.implicitWidth + 16
+                                radius: nc.innerRadius
+                                color: dndHover.containsMouse ? "#12FFFFFF" : "#FF070709"
+                                border.width: 1
+                                border.color: nc.dnd ? nc.accentColor : "#1AFFFFFF"
 
-                                Repeater {
-                                    model: ["M", "T", "W", "T", "F", "S", "S"]
-                                    delegate: Text {
-                                        Layout.fillWidth: true
-                                        horizontalAlignment: Text.AlignHCenter
-                                        text: modelData
-                                        color: "#5c5954"
-                                        font.family: "Inter"
+                                Row {
+                                    id: dndRow
+                                    anchors.centerIn: parent
+                                    spacing: 5
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: nc.dnd ? "󰂛" : "󰂚"
+                                        color: nc.dnd ? nc.accentColor : nc.fgMuted
+                                        font.family: "JetBrainsMono Nerd Font"
+                                        font.pixelSize: 12
+                                    }
+
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: nc.dnd ? "DND ON" : "DND"
+                                        color: nc.dnd ? nc.accentColor : nc.fgMuted
+                                        font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
                                 }
 
-                                Repeater {
-                                    model: calSection.calCells
-                                    delegate: Item {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 26
-
-                                        Rectangle {
-                                            anchors.centerIn: parent
-                                            width: 24
-                                            height: 24
-                                            radius: nc.isSumi ? 3 : 12
-                                            visible: modelData.today
-                                            color: "transparent"
-                                            border.width: 1
-                                            border.color: nc.accentColor
-                                        }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: modelData.day
-                                            color: modelData.today ? nc.accentColor : (modelData.current ? "#b6b2aa" : "#3a3835")
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 11
-                                            font.bold: modelData.today
-                                        }
-                                    }
+                                MouseArea {
+                                    id: dndHover
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: nc.toggleDnd()
                                 }
                             }
                         }
@@ -1621,160 +1522,17 @@ Item {
                             color: "#14FFFFFF"
                         }
 
-                        // ── 2. LIVE MEDIA CARD (AUTO-HIDDEN WHEN NO PLAYER) ──
-                        Item {
-                            id: mediaWrap
-                            readonly property var player: nc.activePlayer()
-                            visible: player !== null && (player.trackTitle || "") !== ""
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: visible ? 72 : 0
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: nc.trayRadius
-                                color: nc.cardBg
-                                border.width: 1
-                                border.color: "#16FFFFFF"
-
-                                Rectangle {
-                                    visible: !!(mediaWrap.player && mediaWrap.player.isPlaying)
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    anchors.topMargin: 10
-                                    anchors.bottomMargin: 10
-                                    width: 2
-                                    radius: 1
-                                    color: nc.accentColor
-                                }
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 9
-                                    spacing: 11
-
-                                    ClippingRectangle {
-                                        Layout.preferredWidth: 52
-                                        Layout.preferredHeight: 52
-                                        radius: nc.innerRadius
-                                        color: "#FF040406"
-
-                                        Image {
-                                            anchors.fill: parent
-                                            source: (mediaWrap.player && mediaWrap.player.trackArtUrl) ? mediaWrap.player.trackArtUrl : ""
-                                            fillMode: Image.PreserveAspectCrop
-                                            asynchronous: true
-                                            sourceSize: Qt.size(104, 104)
-                                            mipmap: true
-                                        }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            visible: !mediaWrap.player || !mediaWrap.player.trackArtUrl || mediaWrap.player.trackArtUrl === ""
-                                            text: "♪"
-                                            color: "#68655f"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 18
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 2
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: mediaWrap.player ? (mediaWrap.player.trackTitle || "") : ""
-                                            color: "#f4f1ea"
-                                            font.family: "Inter"
-                                            font.pixelSize: 12
-                                            font.bold: true
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: mediaWrap.player ? (mediaWrap.player.trackArtist || mediaWrap.player.identity || "") : ""
-                                            color: "#7c7872"
-                                            font.family: "Inter"
-                                            font.pixelSize: 11
-                                            elide: Text.ElideRight
-                                        }
-                                    }
-
-                                    Row {
-                                        spacing: 4
-
-                                        Rectangle {
-                                            width: 28; height: 28; radius: 14
-                                            color: prevMa.containsMouse ? "#1EFFFFFF" : "transparent"
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: "󰒮"
-                                                color: "#b6b2aa"
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 13
-                                            }
-                                            MouseArea {
-                                                id: prevMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: if (mediaWrap.player) mediaWrap.player.previous()
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            width: 30; height: 30; radius: 15
-                                            color: nc.accentColor
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: (mediaWrap.player && mediaWrap.player.isPlaying) ? "󰏤" : "󰐊"
-                                                color: nc.fgOnAccent
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 13
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: if (mediaWrap.player) mediaWrap.player.togglePlaying()
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            width: 28; height: 28; radius: 14
-                                            color: nextMa.containsMouse ? "#1EFFFFFF" : "transparent"
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: "󰒭"
-                                                color: "#b6b2aa"
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 13
-                                            }
-                                            MouseArea {
-                                                id: nextMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: if (mediaWrap.player) mediaWrap.player.next()
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // ── 3. FEED HEADER ──
+                        // ── 2. FEED HEADER ──
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 12
 
                             Text {
-                                text: nc.history.length > 0 ? ("つうち  " + nc.history.length) : "つうち"
+                                text: nc.history.length > 0 ? ("Notifications  " + nc.history.length) : "Notifications"
                                 color: nc.fgMuted
-                                font.family: "Noto Sans CJK JP"
+                                font.family: "Inter"
                                 font.pixelSize: 12
-                                font.bold: true
+                                font.weight: Font.Medium
                             }
 
                             Item { Layout.fillWidth: true }
@@ -1897,26 +1655,31 @@ Item {
                                         id: card
                                         visible: !feedRow.modelData.isGroupHeader
                                         width: parent.width
-                                        implicitHeight: cardInner.implicitHeight + 22
-                                        radius: nc.trayRadius
-                                        color: (cardHover.containsMouse || feedRow.kbSelected) ? nc.cardHover : nc.cardBg
-                                        border.width: 1
-                                        border.color: feedRow.kbSelected ? nc.accentColor : (feedRow.modelData.critical ? "#66E56B64" : "#14FFFFFF")
+                                        implicitHeight: cardInner.implicitHeight + 20
+                                        radius: nc.innerRadius
+                                        color: feedRow.kbSelected ? "#10FFFFFF" : (cardHover.containsMouse ? "#08FFFFFF" : "transparent")
+                                        border.width: 0
 
-                                        Behavior on color {
-                                            ColorAnimation { duration: 120 }
+                                        // Bottom hairline divider
+                                        Rectangle {
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.bottom: parent.bottom
+                                            height: 1
+                                            color: "#0FFFFFFF"
                                         }
 
+                                        // Surgical 2px left bar for keyboard selection or critical alert
                                         Rectangle {
-                                            visible: !!feedRow.modelData.critical
+                                            visible: feedRow.kbSelected || !!feedRow.modelData.critical
                                             anchors.left: parent.left
                                             anchors.top: parent.top
                                             anchors.bottom: parent.bottom
-                                            anchors.topMargin: 10
-                                            anchors.bottomMargin: 10
+                                            anchors.topMargin: 8
+                                            anchors.bottomMargin: 8
                                             width: 2
                                             radius: 1
-                                            color: nc.dangerColor
+                                            color: feedRow.modelData.critical ? nc.dangerColor : nc.accentColor
                                         }
 
                                         MouseArea {

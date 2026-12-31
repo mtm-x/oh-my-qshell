@@ -148,11 +148,13 @@ Item {
     }
 
     function focusWorkspace(wsId) {
+        runProc.running = false;
         runProc.command = ["hyprctl", "eval", "hl.dispatch(hl.dsp.focus({ workspace = " + wsId + " }))"];
         runProc.running = true;
     }
 
     function execSh(cmd) {
+        runProc.running = false;
         runProc.command = ["sh", "-c", cmd];
         runProc.running = true;
     }

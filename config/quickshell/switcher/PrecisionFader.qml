@@ -28,7 +28,7 @@ Item {
             anchors.bottom: parent.bottom
             width: Math.max(0, Math.min(parent.width, parent.width * fader.value))
             radius: parent.radius
-            color: fader.muted ? "#80dc2626" : fader.accentColor
+            color: fader.muted ? "#55FFFFFF" : fader.accentColor
 
             Behavior on width {
                 enabled: !faderMa.pressed
@@ -44,7 +44,7 @@ Item {
         radius: 1
         anchors.verticalCenter: rail.verticalCenter
         x: Math.max(0, Math.min(fader.width - width, fader.width * fader.value - width / 2))
-        color: fader.muted ? "#dc2626" : "#f4f1ea"
+        color: fader.muted ? "#88FFFFFF" : "#f4f1ea"
         opacity: faderMa.containsMouse || faderMa.pressed ? 1.0 : 0.85
 
         Behavior on height { NumberAnimation { duration: 80 } }

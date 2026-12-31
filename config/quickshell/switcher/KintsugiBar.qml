@@ -159,7 +159,7 @@ Item {
 
     function setVolumeFraction(frac) {
         if (sink && sink.audio) {
-            var clamped = Math.max(0.0, Math.min(1.5, frac));
+            var clamped = Math.max(0.0, Math.min(1.0, frac));
             sink.audio.volume = clamped;
             if (sink.audio.muted && clamped > 0) sink.audio.muted = false;
         }
@@ -216,13 +216,12 @@ Item {
         return "";
     }
 
-    property date now: new Date()
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        onTriggered: kb.now = new Date()
+    SystemClock {
+        id: kbClock
+        enabled: kb.barVisible
+        precision: SystemClock.Minutes
     }
+    readonly property date now: kbClock.date || new Date()
 
     function pad2(n) { return n < 10 ? "0" + n : String(n); }
     function formatTime() { return pad2(now.getHours()) + ":" + pad2(now.getMinutes()); }
@@ -247,7 +246,7 @@ Item {
                     readonly property var hyprMon: Hyprland.monitorFor(modelData)
                     readonly property bool screenFullscreen: !!(hyprMon && hyprMon.activeWorkspace && hyprMon.activeWorkspace.hasFullscreen)
 
-                    WlrLayershell.namespace: "quickshell-bar"
+                    WlrLayershell.namespace: "quickshell-topbar"
                     WlrLayershell.layer: WlrLayer.Top
                     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                     visible: !screenFullscreen
@@ -750,7 +749,7 @@ Item {
                             itemWidth: 24
                             itemHeight: 24
                             horizontalPadding: 4
-                            onOpenMenu: function(item, ax) { kb.openTrayMenu(item, ax); }
+                            onOpenMenu: function(item, ax) { kb.openTrayMenu(item, ax + kbWin.margins.left); }
                         }
 
                         // Notification Bell

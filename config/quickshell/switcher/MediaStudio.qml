@@ -203,10 +203,10 @@ Item {
         }
         command: ["dbus-monitor", "--session",
             "type='signal',sender='" + busName + "',path='/org/mpris/MediaPlayer2',interface='org.mpris.MediaPlayer2.Player',member='Seeked'"]
-        running: busName !== ""
+        running: ms.open && busName !== ""
         onBusNameChanged: {
             seekedMon.running = false;
-            seekedMon.running = Qt.binding(function() { return seekedMon.busName !== ""; });
+            seekedMon.running = Qt.binding(function() { return ms.open && seekedMon.busName !== ""; });
         }
         stdout: SplitParser {
             onRead: function(line) {
@@ -315,7 +315,7 @@ Item {
 
     Process {
         id: cavaProc
-        running: ms.open || (ms.activePlayer !== null && ms.activePlayer.isPlaying)
+        running: ms.open && !ms.closing
         command: [
             "sh", "-c",
             "command -v cava >/dev/null 2>&1 || exit 0\n" +
@@ -553,7 +553,7 @@ Item {
             property bool _hadVizFrame: true
 
             Timer {
-                interval: 16
+                interval: 33
                 running: ms.open && !ms.closing
                 repeat: true
                 onTriggered: studioWin.stepVisualizer()
