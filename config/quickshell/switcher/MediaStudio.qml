@@ -34,7 +34,7 @@ Item {
     readonly property int cardRadius: isSumi ? 6 : 14
     readonly property int innerRadius: isSumi ? 4 : 8
 
-    readonly property color oledSurface: "#F208080B"
+    readonly property color oledSurface: "#D809090D"
     readonly property color innerSurface: "#10FFFFFF"
     readonly property color hairline: "#16FFFFFF"
     readonly property color textPrimary: "#f4f1ea"
@@ -674,7 +674,7 @@ Item {
                 // Backdrop click-to-dismiss
                 Rectangle {
                     anchors.fill: parent
-                    color: "#66020204"
+                    color: "#A0040406"
                     opacity: ms.closing ? 0 : (deckShell.entered ? 1 : 0)
                     Behavior on opacity { NumberAnimation { duration: ms.closing ? 130 : 160; easing.type: Easing.OutCubic } }
 

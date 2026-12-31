@@ -323,10 +323,10 @@ Item {
                     }
                 }
 
-                // Dimmed click-outside scrim
+                // Dimmed frosted blur scrim
                 Rectangle {
                     anchors.fill: parent
-                    color: "#72040406"
+                    color: "#9E040406"
 
                     MouseArea {
                         anchors.fill: parent
@@ -344,9 +344,9 @@ Item {
                     width: Math.min(wpWin.screen.width - 80, 1180)
                     height: 364
                     radius: wp.cardRadius
-                    color: "#F208080B"
+                    color: "#D809090D"
                     border.width: 1
-                    border.color: "#16FFFFFF"
+                    border.color: "#18FFFFFF"
                     scale: wp.applying ? 1.04 : 0.96
 
                     Behavior on scale {

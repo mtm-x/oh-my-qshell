@@ -43,7 +43,7 @@ PanelWindow {
     readonly property int deckRadius: isSumi ? 6 : 14
     readonly property int cardRadius: isSumi ? 4 : 10
     readonly property int innerRadius: isSumi ? 3 : 7
-    readonly property color oledSurface: "#F208080B"
+    readonly property color oledSurface: "#D809090D"
     readonly property color innerSurface: "#FF0E0E12"
     readonly property color hairline: "#16FFFFFF"
     readonly property string uiFont: "Inter"
@@ -250,7 +250,7 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: "#6E040406"
+            color: "#9E040406"
             MouseArea {
                 anchors.fill: parent
                 onClicked: pickerWin.closeRequested()

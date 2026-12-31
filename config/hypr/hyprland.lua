@@ -479,7 +479,7 @@ hl.layer_rule({
     name         = "quickshell-mediastudio",
     match        = { namespace = "^quickshell-mediastudio$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -495,7 +495,7 @@ hl.layer_rule({
     name         = "quickshell-clipboard",
     match        = { namespace = "^quickshell-clipboard$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -503,7 +503,7 @@ hl.layer_rule({
     name         = "quickshell-launcher",
     match        = { namespace = "^quickshell-launcher$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -511,7 +511,7 @@ hl.layer_rule({
     name         = "quickshell-filechooser",
     match        = { namespace = "^quickshell-filechooser$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -519,7 +519,7 @@ hl.layer_rule({
     name         = "quickshell-clock",
     match        = { namespace = "^quickshell-clock$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -535,7 +535,7 @@ hl.layer_rule({
     name         = "quickshell-keybinds",
     match        = { namespace = "^quickshell-keybinds$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -543,7 +543,7 @@ hl.layer_rule({
     name         = "quickshell-focus",
     match        = { namespace = "^quickshell-focus$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -567,7 +567,7 @@ hl.layer_rule({
     name         = "quickshell-power",
     match        = { namespace = "^quickshell-power$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -575,7 +575,7 @@ hl.layer_rule({
     name         = "quickshell-wallpicker",
     match        = { namespace = "^quickshell-wallpicker$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 

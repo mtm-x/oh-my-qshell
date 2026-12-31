@@ -28,9 +28,9 @@ Item {
     readonly property bool isSumi: themeId === "sumi-ink"
     readonly property int cardRadius: isSumi ? 6 : 14
     readonly property int innerRadius: isSumi ? 4 : 8
-    readonly property color oledSurface: "#F208080B"
-    readonly property color innerSurface: "#FF0E0E13"
-    readonly property color hairline: "#16FFFFFF"
+    readonly property color oledSurface: "#D809090D"
+    readonly property color innerSurface: "#CC0D0D12"
+    readonly property color hairline: "#18FFFFFF"
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
 
@@ -710,7 +710,7 @@ Item {
             Rectangle {
                 id: scrim
                 anchors.fill: parent
-                color: "#52000000"
+                color: "#9E040406"
                 opacity: lp.open ? 1.0 : 0.0
                 Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
 
@@ -863,7 +863,9 @@ Item {
                         required property int index
                         readonly property bool sel: index === lp.selectedIdx
 
-                        width: ListView.view ? ListView.view.width : 400
+                        width: ListView.view
+                            ? (ListView.view.width - (ListView.view.contentHeight > ListView.view.height + 1 ? 12 : 0))
+                            : 400
                         height: 48
                         radius: lp.innerRadius
                         color: sel ? "#16FFFFFF" : (rowMa.containsMouse ? "#0AFFFFFF" : "transparent")
@@ -1183,7 +1185,7 @@ Item {
                                     Layout.fillHeight: true
                                     model: lp.filteredItems
                                     currentIndex: lp.selectedIdx
-                                    cellWidth: Math.floor(width / 4)
+                                    cellWidth: Math.floor((width - (contentHeight > height + 1 ? 12 : 0)) / 4)
                                     cellHeight: 96
                                     clip: true
                                     boundsBehavior: Flickable.StopAtBounds

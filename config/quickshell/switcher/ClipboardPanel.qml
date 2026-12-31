@@ -23,7 +23,7 @@ Item {
     readonly property int cardRadius: isSumi ? 6 : 14
     readonly property int trayRadius: isSumi ? 4 : 10
     readonly property int innerRadius: isSumi ? 4 : 8
-    readonly property color surfaceBase: "#F208080B"
+    readonly property color surfaceBase: "#D809090D"
     readonly property color cardBg: "#0EFFFFFF"
     readonly property color cardHover: "#14FFFFFF"
     readonly property color dangerColor: "#ef4444"
@@ -260,7 +260,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: "#74040406"
+                    color: "#9E040406"
 
                     MouseArea {
                         anchors.fill: parent

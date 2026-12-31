@@ -65,7 +65,7 @@ Item {
 
     readonly property int cardRadius: themeId === "sumi-ink" ? 6 : 14
     readonly property int innerRadius: themeId === "sumi-ink" ? 4 : 8
-    readonly property color surfaceBg: "#F208080B"
+    readonly property color surfaceBg: "#D809090D"
     readonly property color railBg: "#FF0B0B0F"
     property string confirmDeleteListId: ""
 
@@ -764,7 +764,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: "#76040406"
+                    color: "#9E040406"
                     MouseArea { anchors.fill: parent; onClicked: fp.close() }
                 }
 

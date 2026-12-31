@@ -24,7 +24,7 @@ Item {
     readonly property bool isSumi: themeId === "sumi-ink"
     readonly property int cardRadius: isSumi ? 6 : 14
     readonly property int innerRadius: isSumi ? 4 : 8
-    readonly property color surfaceBase: "#F208080B"
+    readonly property color surfaceBase: "#C809090D"
     readonly property color dangerColor: "#ef4444"
 
     property bool open: false
@@ -168,7 +168,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: "#76040406"
+                    color: "#A6040406"
                     MouseArea { anchors.fill: parent; onClicked: pm.close() }
                 }
 
