@@ -324,7 +324,7 @@ end)
 hl.bind(MOD .. " + T",         hl.dsp.exec_cmd(terminal),                                            { description = "Terminal" })
 hl.bind(MOD .. " + ALT + T",   hl.dsp.exec_cmd("kitty --single-instance --class floating-kitty"),    { description = "Floating terminal" })
 hl.bind(MOD .. " + E",         hl.dsp.exec_cmd(terminal .. " -e " .. explorer),                      { description = "File explorer (yazi)" })
-hl.bind(MOD .. " + ALT + E",   hl.dsp.exec_cmd('qs -c switcher ipc call files toggle ""'),            { description = "File manager (QML)" })
+hl.bind(MOD .. " + ALT + E",   hl.dsp.exec_cmd("thunar"),                                            { description = "File manager (Thunar)" })
 local function focus_or_launch(class_regex, cmd)
     return hl.dsp.exec_cmd(home .. "/.config/personal_scripts/focus-or-launch.sh '" .. class_regex .. "' " .. cmd)
 end

@@ -408,7 +408,12 @@ Item {
             }
             readonly property bool hasLength: effectiveLength > 0
             readonly property bool canSeek: hasLength && pl !== null && pl.canSeek
-            readonly property string artUrl: (pl && pl.trackArtUrl) ? String(pl.trackArtUrl) : ""
+            readonly property string artUrl: {
+                if (!pl) return "";
+                if (pl.trackArtUrl && String(pl.trackArtUrl) !== "") return String(pl.trackArtUrl);
+                if (pl.metadata && pl.metadata["mpris:artUrl"]) return String(pl.metadata["mpris:artUrl"]);
+                return "";
+            }
             readonly property string rawTitle: pl ? (pl.trackTitle || "").trim() : ""
             readonly property string trackArtist: pl ? (pl.trackArtist || "").trim() : ""
             readonly property string trackAlbum: pl ? (pl.trackAlbum || "").trim() : ""
@@ -717,7 +722,7 @@ Item {
                         // Subtle cached ambient art backdrop
                         Image {
                             anchors.fill: parent
-                            source: (studioWin.pl && studioWin.pl.trackArtUrl) ? studioWin.pl.trackArtUrl : ""
+                            source: studioWin.artUrl
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             cache: true
@@ -815,6 +820,7 @@ Item {
                                 spacing: 14
 
                                 ClippingRectangle {
+                                    visible: studioWin.artUrl !== "" && coverArt.status !== Image.Error
                                     Layout.preferredWidth: 72
                                     Layout.preferredHeight: 72
                                     radius: ms.innerRadius
@@ -826,7 +832,7 @@ Item {
                                         source: studioWin.artUrl
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
-                                        cache: false
+                                        cache: true
                                         sourceSize: Qt.size(180, 180)
                                         mipmap: true
                                     }
