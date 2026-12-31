@@ -90,8 +90,7 @@ PanelWindow {
         { id: "sumi-ink",   name: "Flat Rail" },
         { id: "monolith",   name: "Floating" },
         { id: "matcha",     name: "Bento Pods" },
-        { id: "terracotta", name: "Side Rail" },
-        { id: "saffron",    name: "Crown" }
+        { id: "terracotta", name: "Side Rail" }
     ]
 
     readonly property var launcherCatalog: [
@@ -132,12 +131,8 @@ PanelWindow {
         return themeCatalog;
     }
 
-    readonly property int gridCols: {
-        var n = activeCatalog.length;
-        if (n <= 3) return n;
-        if (n === 5) return 3;
-        return 4;
-    }
+    readonly property int gridCols: activeCatalog.length <= 3 ? 3 : 4
+    readonly property bool singleRowTab: activeCatalog.length <= 4
 
     readonly property string activeStyleValue: {
         if (activeTab === 1) return barStyle;
@@ -265,8 +260,8 @@ PanelWindow {
         Rectangle {
             id: deck
             anchors.centerIn: parent
-            width: pickerWin.gridCols === 4 ? 980 : 780
-            height: deckCol.implicitHeight + 40
+            width: 960
+            height: 452
             radius: pickerWin.deckRadius
             color: pickerWin.oledSurface
             border.width: 1
@@ -276,9 +271,7 @@ PanelWindow {
 
             ColumnLayout {
                 id: deckCol
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
+                anchors.fill: parent
                 anchors.margins: 20
                 spacing: 16
 
@@ -355,31 +348,37 @@ PanelWindow {
                     }
                 }
 
-                // Visual Preview Grid (Loader instantiates ONLY the active tab's miniature per card)
-                GridLayout {
+                // Fixed-stage Preview Area (outer deck never shifts width or height across tabs)
+                Item {
                     Layout.fillWidth: true
-                    columns: pickerWin.gridCols
-                    rowSpacing: 12
-                    columnSpacing: 12
+                    Layout.fillHeight: true
 
-                    Repeater {
-                        model: pickerWin.activeCatalog
+                    GridLayout {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        columns: pickerWin.gridCols
+                        rowSpacing: 14
+                        columnSpacing: 14
 
-                        delegate: Item {
-                            id: vCard
-                            required property var modelData
-                            required property int index
+                        Repeater {
+                            model: pickerWin.activeCatalog
 
-                            readonly property bool isCur: {
-                                if (pickerWin.activeTab === 0) return modelData.id === pickerWin.activeThemeId;
-                                if (pickerWin.supportsAuto && pickerWin.isTabAuto) return false;
-                                return modelData.id === pickerWin.effectiveCurrentId;
-                            }
-                            readonly property bool isSel: index === pickerWin.pickerIndex
-                            readonly property color cardAcc: (pickerWin.activeTab === 0 && modelData.accent) ? modelData.accent : pickerWin.accentColor
+                            delegate: Item {
+                                id: vCard
+                                required property var modelData
+                                required property int index
 
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: pickerWin.gridCols === 3 ? 196 : 168
+                                readonly property bool isCur: {
+                                    if (pickerWin.activeTab === 0) return modelData.id === pickerWin.activeThemeId;
+                                    if (pickerWin.supportsAuto && pickerWin.isTabAuto) return false;
+                                    return modelData.id === pickerWin.effectiveCurrentId;
+                                }
+                                readonly property bool isSel: index === pickerWin.pickerIndex
+                                readonly property color cardAcc: (pickerWin.activeTab === 0 && modelData.accent) ? modelData.accent : pickerWin.accentColor
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: pickerWin.singleRowTab ? (pickerWin.gridCols === 3 ? 236 : 204) : 172
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -455,6 +454,7 @@ PanelWindow {
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -694,6 +694,7 @@ PanelWindow {
             Rectangle {
                 visible: lid === "spotlight"
                 anchors.centerIn: parent
+                scale: 1.24
                 width: 132; height: 108; radius: 7
                 color: "#F408080B"; border.width: 1; border.color: "#22FFFFFF"
                 Column {
@@ -721,6 +722,7 @@ PanelWindow {
             Rectangle {
                 visible: lid === "split"
                 anchors.centerIn: parent
+                scale: 1.24
                 width: 168; height: 106; radius: 7
                 color: "#F408080B"; border.width: 1; border.color: "#22FFFFFF"; clip: true
                 Row {
@@ -758,6 +760,7 @@ PanelWindow {
             Rectangle {
                 visible: lid === "grid"
                 anchors.centerIn: parent
+                scale: 1.24
                 width: 164; height: 110; radius: 7
                 color: "#F408080B"; border.width: 1; border.color: "#22FFFFFF"
                 Column {
@@ -907,43 +910,43 @@ PanelWindow {
             // 1. Minimal
             Column {
                 visible: cid === "minimal"
-                anchors.centerIn: parent; spacing: 5
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: pickerWin.monoFont; font.pixelSize: 32; font.weight: Font.Light }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowDateShort; color: pickerWin.fgMuted; font.family: pickerWin.uiFont; font.pixelSize: 10 }
+                anchors.centerIn: parent; spacing: 6
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: pickerWin.monoFont; font.pixelSize: 44; font.weight: Font.Light }
+                Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowDateShort; color: pickerWin.fgMuted; font.family: pickerWin.uiFont; font.pixelSize: 12 }
             }
 
             // 2. Editorial
             Row {
                 visible: cid === "editorial"
-                anchors.centerIn: parent; spacing: 14
-                Column { spacing: -6
-                    Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: pickerWin.monoFont; font.pixelSize: 30; font.bold: true }
-                    Text { text: pickerWin.nowMM; color: acc; font.family: pickerWin.monoFont; font.pixelSize: 30; font.weight: Font.Light }
+                anchors.centerIn: parent; spacing: 18
+                Column { spacing: -8
+                    Text { text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: pickerWin.monoFont; font.pixelSize: 42; font.bold: true }
+                    Text { text: pickerWin.nowMM; color: acc; font.family: pickerWin.monoFont; font.pixelSize: 42; font.weight: Font.Light }
                 }
-                Rectangle { width: 1; height: 52; anchors.verticalCenter: parent.verticalCenter; color: "#20FFFFFF" }
-                Column { anchors.verticalCenter: parent.verticalCenter; spacing: 3
-                    Text { text: pickerWin.nowDateShort; color: pickerWin.fgPrimary; font.family: pickerWin.uiFont; font.pixelSize: 10; font.weight: Font.Medium }
-                    Text { text: "24h"; color: pickerWin.fgMuted; font.family: pickerWin.monoFont; font.pixelSize: 9 }
+                Rectangle { width: 1; height: 70; anchors.verticalCenter: parent.verticalCenter; color: "#20FFFFFF" }
+                Column { anchors.verticalCenter: parent.verticalCenter; spacing: 4
+                    Text { text: pickerWin.nowDateShort; color: pickerWin.fgPrimary; font.family: pickerWin.uiFont; font.pixelSize: 12; font.weight: Font.Medium }
+                    Text { text: "24h"; color: pickerWin.fgMuted; font.family: pickerWin.monoFont; font.pixelSize: 10 }
                 }
             }
 
             // 3. Analog
             Rectangle {
                 visible: cid === "analog"
-                anchors.centerIn: parent; width: 88; height: 88; radius: 44
+                anchors.centerIn: parent; width: 116; height: 116; radius: 58
                 color: "#FF0D0D12"; border.width: 1; border.color: "#22FFFFFF"
                 Repeater {
                     model: 12
                     delegate: Item {
                         required property int index
                         anchors.fill: parent; rotation: index * 30
-                        Rectangle { anchors.top: parent.top; anchors.topMargin: 5; anchors.horizontalCenter: parent.horizontalCenter; width: (index % 3 === 0) ? 2 : 1; height: (index % 3 === 0) ? 6 : 3; color: (index % 3 === 0) ? pickerWin.fgPrimary : "#44FFFFFF" }
+                        Rectangle { anchors.top: parent.top; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; width: (index % 3 === 0) ? 2 : 1; height: (index % 3 === 0) ? 8 : 4; color: (index % 3 === 0) ? pickerWin.fgPrimary : "#44FFFFFF" }
                     }
                 }
-                Rectangle { width: 2; height: 22; radius: 1; color: pickerWin.fgPrimary; x: 43; y: 24; transformOrigin: Item.Bottom; rotation: (pickerWin.sampleDate.getHours() % 12 + pickerWin.sampleDate.getMinutes() / 60) * 30 }
-                Rectangle { width: 2; height: 32; radius: 1; color: pickerWin.fgPrimary; x: 43; y: 14; transformOrigin: Item.Bottom; rotation: pickerWin.sampleDate.getMinutes() * 6 }
-                Rectangle { width: 1; height: 34; color: acc; x: 43; y: 12; transformOrigin: Item.Bottom; rotation: 210 }
-                Rectangle { anchors.centerIn: parent; width: 5; height: 5; radius: 3; color: acc }
+                Rectangle { width: 2; height: 30; radius: 1; color: pickerWin.fgPrimary; x: 57; y: 32; transformOrigin: Item.Bottom; rotation: (pickerWin.sampleDate.getHours() % 12 + pickerWin.sampleDate.getMinutes() / 60) * 30 }
+                Rectangle { width: 2; height: 42; radius: 1; color: pickerWin.fgPrimary; x: 57; y: 20; transformOrigin: Item.Bottom; rotation: pickerWin.sampleDate.getMinutes() * 6 }
+                Rectangle { width: 1; height: 46; color: acc; x: 57; y: 16; transformOrigin: Item.Bottom; rotation: 210 }
+                Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: acc }
             }
         }
     }
@@ -962,7 +965,7 @@ PanelWindow {
             // 1. Palette
             Rectangle {
                 visible: pid === "palette"
-                anchors.centerIn: parent; width: 112; height: 108; radius: 7
+                anchors.centerIn: parent; scale: 1.24; width: 112; height: 108; radius: 7
                 color: "#FF0E0E13"; border.width: 1; border.color: "#1EFFFFFF"
                 Column {
                     anchors.fill: parent; anchors.margins: 8; spacing: 5
@@ -985,7 +988,7 @@ PanelWindow {
             // 2. Grid (3×2)
             Grid {
                 visible: pid === "bento"
-                anchors.centerIn: parent; columns: 3; spacing: 6
+                anchors.centerIn: parent; scale: 1.24; columns: 3; spacing: 6
                 Repeater {
                     model: ["󰌾", "󰤄", "󰒲", "󰍃", "󰜉", "󰐥"]
                     delegate: Rectangle {
@@ -1002,7 +1005,7 @@ PanelWindow {
             // 3. Strip (horizontal dock)
             Rectangle {
                 visible: pid === "strip"
-                anchors.centerIn: parent; width: 178; height: 42; radius: 8
+                anchors.centerIn: parent; scale: 1.18; width: 178; height: 42; radius: 8
                 color: "#FF101015"; border.width: 1; border.color: "#1EFFFFFF"
                 Row {
                     anchors.centerIn: parent; spacing: 6
