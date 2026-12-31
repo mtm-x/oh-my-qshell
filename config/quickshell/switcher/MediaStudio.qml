@@ -31,15 +31,15 @@ Item {
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 2 : 6
+    readonly property int cardRadius: isSumi ? 6 : 14
+    readonly property int innerRadius: isSumi ? 4 : 8
 
-    readonly property color oledSurface: "#F4040406"
-    readonly property color innerSurface: "#070709"
-    readonly property color hairline: "#18FFFFFF"
-    readonly property color textPrimary: "#f2efe9"
-    readonly property color textSub: "#a6a29a"
-    readonly property color textMuted: "#6c6963"
+    readonly property color oledSurface: "#F208080B"
+    readonly property color innerSurface: "#10FFFFFF"
+    readonly property color hairline: "#16FFFFFF"
+    readonly property color textPrimary: "#f4f1ea"
+    readonly property color textSub: "#a8a49c"
+    readonly property color textMuted: "#6c6861"
 
     readonly property var validPlayers: {
         var list = Mpris.players ? Mpris.players.values : [];
@@ -711,6 +711,28 @@ Item {
                         anchors.fill: parent
                         radius: ms.cardRadius
                         color: ms.oledSurface
+                        border.width: 1
+                        border.color: ms.hairline
+
+                        // Subtle cached ambient art backdrop
+                        Image {
+                            anchors.fill: parent
+                            source: (studioWin.pl && studioWin.pl.trackArtUrl) ? studioWin.pl.trackArtUrl : ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: true
+                            sourceSize: Qt.size(200, 200)
+                            opacity: status === Image.Ready ? 0.14 : 0.0
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "#7008080B" }
+                                GradientStop { position: 0.55; color: "#E608080B" }
+                                GradientStop { position: 1.0; color: "#F608080B" }
+                            }
+                        }
 
                         MouseArea { anchors.fill: parent }
 
@@ -739,10 +761,9 @@ Item {
                                 Text {
                                     text: studioWin.statusFlash !== "" ? studioWin.statusFlash : studioWin.sourceLabel
                                     color: studioWin.statusFlash !== "" ? ms.accentColor : (srcMa.containsMouse ? ms.textPrimary : ms.textMuted)
-                                    font.family: ms.monoFont
-                                    font.pixelSize: 10
-                                    font.bold: true
-                                    font.letterSpacing: 1.0
+                                    font.family: ms.uiFont
+                                    font.pixelSize: 11
+                                    font.weight: Font.Medium
 
                                     MouseArea {
                                         id: srcMa

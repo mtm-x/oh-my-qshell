@@ -26,12 +26,12 @@ Item {
     property int topMargin: 44
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int trayRadius: isSumi ? 3 : 8
-    readonly property int innerRadius: isSumi ? 2 : 6
-    readonly property color surfaceBase: "#F2040406"
-    readonly property color rowBg: "#FF070709"
-    readonly property color dangerColor: "#e56b64"
+    readonly property int cardRadius: isSumi ? 6 : 14
+    readonly property int trayRadius: isSumi ? 4 : 10
+    readonly property int innerRadius: isSumi ? 4 : 8
+    readonly property color surfaceBase: "#F208080B"
+    readonly property color rowBg: "#0DFFFFFF"
+    readonly property color dangerColor: "#ef4444"
 
     property bool open: false
     property string activeTab: "output" // "output" | "apps" | "input"
@@ -692,10 +692,8 @@ Item {
 
                                             Layout.fillWidth: true
                                             implicitHeight: appInner.implicitHeight + 16
-                                            radius: ap.trayRadius
+                                            radius: ap.innerRadius
                                             color: ap.rowBg
-                                            border.width: 1
-                                            border.color: "#14FFFFFF"
 
                                             ColumnLayout {
                                                 id: appInner

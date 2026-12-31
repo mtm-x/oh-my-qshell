@@ -20,13 +20,13 @@ Item {
     property int panelRadius: 14
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int trayRadius: isSumi ? 3 : 8
-    readonly property int innerRadius: isSumi ? 2 : 6
-    readonly property color surfaceBase: "#F4040406"
-    readonly property color cardBg: "#FF070709"
-    readonly property color cardHover: "#FF0D0D11"
-    readonly property color dangerColor: "#e56b64"
+    readonly property int cardRadius: isSumi ? 6 : 14
+    readonly property int trayRadius: isSumi ? 4 : 10
+    readonly property int innerRadius: isSumi ? 4 : 8
+    readonly property color surfaceBase: "#F208080B"
+    readonly property color cardBg: "#0EFFFFFF"
+    readonly property color cardHover: "#14FFFFFF"
+    readonly property color dangerColor: "#ef4444"
 
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
@@ -309,10 +309,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 36
                                 radius: cb.innerRadius
-                                color: cb.cardBg
-                                border.width: 1
-                                border.color: searchInput.activeFocus ? cb.accentColor : "#18FFFFFF"
-                                Behavior on border.color { ColorAnimation { duration: 140 } }
+                                color: "#10FFFFFF"
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -397,7 +394,7 @@ Item {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: searchInput.text === ""
-                                            text: "Search clipboard…"
+                                            text: "Search"
                                             color: cb.fgMuted
                                             font.family: cb.uiFont
                                             font.pixelSize: 13
@@ -556,21 +553,8 @@ Item {
                                     readonly property bool isSel: index === cb.selectedIdx
                                     readonly property bool isHov: rowHover.containsMouse
 
-                                    color: isSel ? "#12FFFFFF" : (isHov ? "#08FFFFFF" : "transparent")
+                                    color: isSel ? "#16FFFFFF" : (isHov ? "#0AFFFFFF" : "transparent")
                                     Behavior on color { ColorAnimation { duration: 100 } }
-
-                                    // 2px surgical theme accent indicator for selected item
-                                    Rectangle {
-                                        visible: clipRow.isSel
-                                        anchors.left: parent.left
-                                        anchors.top: parent.top
-                                        anchors.bottom: parent.bottom
-                                        anchors.topMargin: 8
-                                        anchors.bottomMargin: 8
-                                        width: 2
-                                        radius: 1
-                                        color: cb.accentColor
-                                    }
 
                                     MouseArea {
                                         id: rowHover
@@ -719,14 +703,10 @@ Item {
                                 color: "#14FFFFFF"
                             }
 
-                            // Right: Live Preview Pane
-                            Rectangle {
+                            // Right: Clean unboxed Preview Pane
+                            Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                radius: cb.trayRadius
-                                color: cb.cardBg
-                                border.width: 1
-                                border.color: "#14FFFFFF"
 
                                 ColumnLayout {
                                     anchors.fill: parent
