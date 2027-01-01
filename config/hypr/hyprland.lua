@@ -710,7 +710,7 @@ hl.window_rule({
     match   = { title = "^(Calculator)$" },
     float   = true,
     pin     = true,
-    move    = "(monitor_w-332) 56",
+    move    = "(monitor_w-336) 53",
     no_anim = true,
 })
 
@@ -768,6 +768,15 @@ hl.window_rule({
     name         = "floating-window-border",
     match        = { float = true, fullscreen = false },
     border_color = { colors = { ACCENT, ACCENT_DEEP }, angle = 45 },
+})
+
+-- Calculator matches the other panels: thin quiet border, no glow
+hl.window_rule({
+    name         = "quickshell-calculator-frame",
+    match        = { title = "^(Calculator)$" },
+    border_size  = 1,
+    border_color = INACTIVE_BORDER,
+    no_shadow    = true,
 })
 
 -- Common floating dialogs

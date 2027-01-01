@@ -19,7 +19,7 @@ Item {
     readonly property bool isSumi: themeId === "sumi-ink"
     readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
     readonly property int keyRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
-    readonly property color windowBg: "#FF07070A"
+    readonly property color windowBg: tokens ? tokens.surfaceWindow : "#FF07070A"
     readonly property color keyBg: "#0DFFFFFF"
     readonly property color keyHover: "#18FFFFFF"
     readonly property color dangerColor: tokens ? tokens.danger : "#dc2626"
@@ -483,7 +483,7 @@ Item {
                                     text: "0x"
                                     color: calc.hexMode ? calc.accentColor : calc.fgMuted
                                     font.family: calc.monoFont
-                                    font.pixelSize: 10
+                                    font.pixelSize: 12
                                     font.bold: true
                                 }
 
@@ -501,7 +501,7 @@ Item {
                                 text: calc.expr !== "" ? calc.expr.replace(/\*/g, "×").replace(/\//g, "÷") : " "
                                 color: calc.fgMuted
                                 font.family: calc.monoFont
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                                 horizontalAlignment: Text.AlignRight
                                 elide: Text.ElideLeft
                             }
@@ -519,7 +519,7 @@ Item {
                                 text: calc.copiedFlash ? "Copied" : calc.result
                                 color: calc.copiedFlash ? calc.accentColor : (calc.result === "Error" ? calc.dangerColor : calc.fgPrimary)
                                 font.family: calc.monoFont
-                                font.pixelSize: 32
+                                font.pixelSize: 24
                                 font.bold: true
                                 horizontalAlignment: Text.AlignRight
                                 elide: Text.ElideLeft
@@ -539,7 +539,7 @@ Item {
                             text: calc.intBaseLine
                             color: calc.fgMuted
                             font.family: calc.monoFont
-                            font.pixelSize: 10
+                            font.pixelSize: 12
                             horizontalAlignment: Text.AlignRight
                             elide: Text.ElideRight
                         }
@@ -658,7 +658,7 @@ Item {
                                     text: keyBtn.modelData.lbl
                                     color: keyBtn.isEq ? calc.fgOnAccent : (keyBtn.isOp ? calc.accentColor : (keyBtn.isFn ? calc.fgMuted : calc.fgPrimary))
                                     font.family: calc.monoFont
-                                    font.pixelSize: keyBtn.isOp || keyBtn.isEq ? 16 : 14
+                                    font.pixelSize: keyBtn.isOp || keyBtn.isEq ? 17 : 14
                                     font.weight: (keyBtn.isEq || keyBtn.isOp) ? Font.Bold : Font.Medium
                                 }
 
