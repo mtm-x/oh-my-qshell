@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import QtQuick
 import QtQuick.Layouts
 
@@ -682,10 +683,87 @@ ShellRoot {
     }
 
     // Called straight from Hyprland: no new process per key press, and presses stay in order
-    GlobalShortcut { appid: "quickshell"; name: "switcher-next"; onPressed: root.step(1) }
-    GlobalShortcut { appid: "quickshell"; name: "switcher-prev"; onPressed: root.step(-1) }
-    GlobalShortcut { appid: "quickshell"; name: "switcher-commit"; onPressed: root.commit() }
-    GlobalShortcut { appid: "quickshell"; name: "switcher-cancel"; onPressed: root.cancel() }
+    component ShellKey: GlobalShortcut { appid: "quickshell" }
+    ShellKey { name: "switcher-next"; onPressed: root.step(1) }
+    ShellKey { name: "switcher-prev"; onPressed: root.step(-1) }
+    ShellKey { name: "switcher-commit"; onPressed: root.commit() }
+    ShellKey { name: "switcher-cancel"; onPressed: root.cancel() }
+    ShellKey { name: "launcher-toggle"; onPressed: launcherIpc.toggle() }
+    ShellKey { name: "notify-toggle"; onPressed: notifyIpc.toggle() }
+    ShellKey { name: "keybinds-toggle"; onPressed: keybindsIpc.toggle() }
+    ShellKey { name: "power-toggle"; onPressed: powerIpc.toggle() }
+    ShellKey { name: "clipboard-toggle"; onPressed: clipboardIpc.toggle() }
+    ShellKey { name: "clock-toggle"; onPressed: clockIpc.toggle() }
+    ShellKey { name: "media-toggle"; onPressed: mediaIpc.toggle() }
+    ShellKey { name: "bluetooth-toggle"; onPressed: bluetoothIpc.toggle() }
+    ShellKey { name: "wifi-toggle"; onPressed: wifiIpc.toggle() }
+    ShellKey { name: "caffeine-toggle"; onPressed: caffeineIpc.toggle() }
+    ShellKey { name: "focus-toggle"; onPressed: focusIpc.toggle() }
+    ShellKey { name: "focus-toggleRun"; onPressed: focusIpc.toggleRun() }
+    ShellKey { name: "notes-toggleFloat"; onPressed: notesIpc.toggleFloat() }
+    ShellKey { name: "notes-toggleTiled"; onPressed: notesIpc.toggleTiled() }
+    ShellKey { name: "session-toggle"; onPressed: sessionIpc.toggle() }
+    ShellKey { name: "wallpaper-toggle"; onPressed: wallpaperIpc.toggle() }
+    ShellKey { name: "calc-toggle"; onPressed: calcIpc.toggle() }
+    ShellKey { name: "capture-toggle"; onPressed: captureIpc.toggle() }
+    ShellKey { name: "vol-up"; onPressed: root.changeVolume(1) }
+    ShellKey { name: "vol-down"; onPressed: root.changeVolume(-1) }
+    ShellKey { name: "vol-mute"; onPressed: root.toggleMute(false) }
+    ShellKey { name: "mic-mute"; onPressed: root.toggleMute(true) }
+    ShellKey { name: "bright-up"; onPressed: root.changeBrightness(1) }
+    ShellKey { name: "bright-down"; onPressed: root.changeBrightness(-1) }
+
+    // ── Volume, mic and brightness keys ──
+    PwObjectTracker {
+        objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource].filter(function(n) { return n; })
+    }
+
+    // Held keys repeat faster than PipeWire reports back, so count from the last value set
+    property real volTarget: -1
+    Timer { id: volSettle; interval: 400; onTriggered: root.volTarget = -1 }
+
+    function changeVolume(dir) {
+        var n = Pipewire.defaultAudioSink;
+        if (!n || !n.audio) return;
+        var from = root.volTarget >= 0 ? root.volTarget : n.audio.volume;
+        root.volTarget = Math.max(0, Math.min(1, from + dir * 0.05));
+        volSettle.restart();
+        if (dir > 0) n.audio.muted = false;
+        n.audio.volume = root.volTarget;
+        root.showOsd("volume", Math.round(root.volTarget * 100), dir < 0 && n.audio.muted, "");
+    }
+
+    function toggleMute(mic) {
+        var n = mic ? Pipewire.defaultAudioSource : Pipewire.defaultAudioSink;
+        if (!n || !n.audio) return;
+        var m = !n.audio.muted;
+        n.audio.muted = m;
+        root.showOsd(mic ? "mic" : "volume", Math.round(n.audio.volume * 100), m, "");
+    }
+
+    // Brightness needs brightnessctl for write access; presses during a run are queued
+    property int brightQueue: 0
+    function changeBrightness(dir) {
+        root.brightQueue += dir;
+        if (!brightProc.running) root.runBrightness();
+    }
+    function runBrightness() {
+        if (root.brightQueue === 0) return;
+        var steps = root.brightQueue;
+        root.brightQueue = 0;
+        brightProc.command = ["brightnessctl", "-m", "-e4", "-n2", "set", (Math.abs(steps) * 5) + "%" + (steps > 0 ? "+" : "-")];
+        brightProc.running = true;
+    }
+    Process {
+        id: brightProc
+        stdout: SplitParser {
+            onRead: function(line) {
+                var pct = parseInt((line.split(",")[3] || ""));
+                if (!isNaN(pct)) root.showOsd("brightness", pct, false, "");
+            }
+        }
+        onExited: root.runBrightness()
+    }
 
     IpcHandler {
         target: "switcher"
@@ -697,6 +775,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: caffeineIpc
         target: "caffeine"
 
         function toggle(): void {
@@ -1065,6 +1144,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: mediaIpc
         target: "media"
 
         function toggle(): void {
@@ -1146,6 +1226,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: notifyIpc
         target: "notify"
 
         function toggle(): void {
@@ -1171,6 +1252,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: wallpaperIpc
         target: "wallpaper"
 
         function toggle(): void {
@@ -1185,6 +1267,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: powerIpc
         target: "power"
 
         function toggle(): void {
@@ -1206,6 +1289,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: bluetoothIpc
         target: "bluetooth"
 
         function toggle(): void {
@@ -1219,6 +1303,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: wifiIpc
         target: "wifi"
 
         function toggle(): void {
@@ -1269,6 +1354,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: clipboardIpc
         target: "clipboard"
 
         function toggle(): void {
@@ -1298,6 +1384,7 @@ ShellRoot {
 
     // Native Theme-Adaptive Application Launcher (SUPER + A — LazyLoaded = 0 KB idle RAM)
     IpcHandler {
+        id: launcherIpc
         target: "launcher"
 
         function toggle(): void {
@@ -1340,6 +1427,7 @@ ShellRoot {
 
     // Productivity: Focus Hub (Pomodoro Timer + Persistent Task Manager — LazyLoaded = 0 KB idle)
     IpcHandler {
+        id: focusIpc
         target: "focus"
 
         function toggle(): void {
@@ -1373,6 +1461,7 @@ ShellRoot {
 
     // Productivity: Studio Quick-Capture Notes (native floating/tileable window — LazyLoaded = 0 KB idle)
     IpcHandler {
+        id: notesIpc
         target: "notes"
 
         function toggle(): void {
@@ -1408,6 +1497,7 @@ ShellRoot {
 
     // Session Manager: Save/Restore Hyprland + Kitty + Vim Snapshots & Profiles (LazyLoaded = 0 KB idle)
     IpcHandler {
+        id: sessionIpc
         target: "session"
 
         function toggle(): void {
@@ -1440,6 +1530,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: clockIpc
         target: "clock"
 
         function toggle(): void {
@@ -1475,6 +1566,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: captureIpc
         target: "capture"
 
         function toggle(): void {
@@ -1500,6 +1592,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: calcIpc
         target: "calc"
 
         function toggle(): void {
@@ -1537,6 +1630,7 @@ ShellRoot {
     }
 
     IpcHandler {
+        id: keybindsIpc
         target: "keybinds"
 
         function toggle(): void {
