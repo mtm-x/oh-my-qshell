@@ -748,7 +748,7 @@ Item {
                     anchors.fill: parent
                     color: "#A0040406"
                     opacity: (ms.open && !ms.closing) ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: ms.closing ? 110 : 120; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: ms.closing ? Motion.fast : Motion.mid; easing.type: Easing.OutCubic } }
 
                     MouseArea {
                         anchors.fill: parent
@@ -765,8 +765,8 @@ Item {
                     opacity: (ms.open && !ms.closing) ? 1 : 0
                     scale: (ms.open && !ms.closing) ? 1.0 : 0.96
 
-                    Behavior on opacity { NumberAnimation { duration: ms.closing ? 110 : 130; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: ms.closing ? 110 : 150; easing.type: Easing.OutExpo } }
+                    Behavior on opacity { NumberAnimation { duration: ms.closing ? Motion.fast : Motion.mid; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: ms.closing ? Motion.fast : Motion.mid; easing.type: Easing.OutExpo } }
 
                     WheelHandler {
                         target: null

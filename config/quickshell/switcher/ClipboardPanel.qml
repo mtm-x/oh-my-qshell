@@ -253,7 +253,7 @@ Item {
                     searchInput.forceActiveFocus();
                 }
 
-                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                 Rectangle {
                     anchors.fill: parent
@@ -276,7 +276,7 @@ Item {
                     border.color: "#1AFFFFFF"
                     scale: 0.96
 
-                    Behavior on scale { NumberAnimation { duration: 175; easing.type: Easing.OutExpo } }
+                    Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
 
                     // 1px top catchlight
                     Rectangle {
@@ -420,7 +420,7 @@ Item {
                                     width: Math.round(segTray.width / 3)
                                     height: 2
                                     color: cb.accentColor
-                                    Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
+                                    Behavior on x { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
                                 }
 
                                 RowLayout {
@@ -443,7 +443,7 @@ Item {
                                                 font.family: cb.uiFont
                                                 font.pixelSize: 12
                                                 font.weight: parent.isAct ? Font.DemiBold : Font.Normal
-                                                Behavior on color { ColorAnimation { duration: 120 } }
+                                                Behavior on color { ColorAnimation { duration: Motion.fast } }
                                             }
 
                                             MouseArea {
@@ -470,7 +470,7 @@ Item {
                                 color: clearMa.containsMouse ? cb.cardHover : "transparent"
                                 border.width: 1
                                 border.color: clearMa.containsMouse ? "#28FFFFFF" : "#16FFFFFF"
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     id: clearLbl
@@ -554,7 +554,7 @@ Item {
                                     readonly property bool isHov: rowHover.containsMouse
 
                                     color: isSel ? "#16FFFFFF" : (isHov ? "#0AFFFFFF" : "transparent")
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     MouseArea {
                                         id: rowHover
@@ -652,7 +652,7 @@ Item {
                                             radius: cb.innerRadius
                                             opacity: (clipRow.isSel || clipRow.isHov || pinMa.containsMouse || clipRow.modelData.pinned) ? 1.0 : 0.25
                                             color: pinMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                            Behavior on opacity { NumberAnimation { duration: 110 } }
+                                            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
                                             Text {
                                                 anchors.centerIn: parent
@@ -678,7 +678,7 @@ Item {
                                             radius: cb.innerRadius
                                             opacity: (clipRow.isSel || clipRow.isHov || delMa.containsMouse) ? 1.0 : 0.25
                                             color: delMa.containsMouse ? "#2AE56B64" : "transparent"
-                                            Behavior on opacity { NumberAnimation { duration: 110 } }
+                                            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
                                             Text {
                                                 anchors.centerIn: parent
@@ -826,7 +826,7 @@ Item {
                                             color: copyBtnMa.containsMouse ? cb.accentColor : "#FF040406"
                                             border.width: 1
                                             border.color: cb.accentColor
-                                            Behavior on color { ColorAnimation { duration: 120 } }
+                                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                             Text {
                                                 id: copyCta

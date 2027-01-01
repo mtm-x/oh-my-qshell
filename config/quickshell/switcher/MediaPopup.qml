@@ -349,8 +349,8 @@ Item {
 
                     opacity: mp.closing ? 0 : 1
                     scale: mp.closing ? 0.97 : 1.0
-                    Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                     // Subtle cached ambient art wash (zero MultiEffect, reuses same texture cache)
                     Image {
@@ -586,7 +586,7 @@ Item {
                                 color: mp.accentColor
                                 opacity: playMa.pressed ? 0.85 : 1.0
                                 scale: playMa.pressed ? 0.94 : 1.0
-                                Behavior on scale { NumberAnimation { duration: 90 } }
+                                Behavior on scale { NumberAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent

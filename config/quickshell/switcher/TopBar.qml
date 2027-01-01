@@ -320,7 +320,7 @@ Item {
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: 42
                                 color: sumiEmblemMa.containsMouse ? tb.aTint(0.161) : "transparent"
-                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -328,7 +328,7 @@ Item {
                                     color: sumiEmblemMa.containsMouse ? tb.fgPrimary : tb.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
-                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 }
 
                                 Rectangle {
@@ -398,7 +398,7 @@ Item {
                                     font.family: "Inter"
                                     font.pixelSize: 14
                                     font.italic: sumiMediaBox.pl ? !sumiMediaBox.pl.isPlaying : false
-                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 }
 
                                 MouseArea {
@@ -698,7 +698,7 @@ Item {
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: 34
                                 color: tb.caffeineActive ? tb.aTint(0.141) : (sumiCafMa.containsMouse ? "#12FFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 130 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Rectangle {
                                     anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
@@ -743,7 +743,7 @@ Item {
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: sumiBellRow.implicitWidth + 28
                                 color: sumiBellMa.containsMouse ? tb.aTint(0.161) : "transparent"
-                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Rectangle {
                                     anchors.left: parent.left
@@ -828,7 +828,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: 9
                                 color: monoEmblemMa.containsMouse ? tb.accentColor : "#12FFFFFF"
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -991,7 +991,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: 9
                                 color: monoVolMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Row {
                                     id: monoVolRow
@@ -1045,7 +1045,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: 9
                                 color: monoBtMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -1076,7 +1076,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: 9
                                 color: monoNetMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -1114,7 +1114,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: 9
                                 color: crit ? "#dc2626" : (monoBatMa.containsMouse ? "#14FFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Row {
                                     id: monoBatRow
@@ -1203,7 +1203,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: 9
                                 color: tb.caffeineActive ? tb.accentColor : (monoCafMa.containsMouse ? "#14FFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -1249,7 +1249,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: 9
                                 color: monoThemeMa.containsMouse ? tb.accentColor : "transparent"
-                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -1281,7 +1281,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: 9
                                 color: hasUnread ? tb.accentColor : (monoBellMa.containsMouse ? "#24FFFFFF" : "#0FFFFFFF")
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Row {
                                     id: monoBellRow

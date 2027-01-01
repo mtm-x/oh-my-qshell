@@ -361,8 +361,8 @@ Item {
 
                     Component.onCompleted: entered = true
 
-                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
 
                     // Subtle top glass catchlight matching BarHoverCard
                     Rectangle {

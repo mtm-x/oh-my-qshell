@@ -268,9 +268,9 @@ Item {
 
                     Component.onCompleted: entered = true
 
-                    Behavior on opacity { NumberAnimation { duration: 165; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
-                    Behavior on height { NumberAnimation { duration: 210; easing.type: Easing.OutExpo } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
+                    Behavior on height { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
 
                     // 1px top catchlight
                     Rectangle {
@@ -339,7 +339,7 @@ Item {
                                 color: btWin.scanning
                                     ? Qt.rgba(bt.accentColor.r, bt.accentColor.g, bt.accentColor.b, 0.16)
                                     : (scanMa.containsMouse ? "#14FFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -374,7 +374,7 @@ Item {
                                 color: btWin.powered
                                     ? Qt.rgba(bt.accentColor.r, bt.accentColor.g, bt.accentColor.b, btPowMa.containsMouse ? 0.24 : 0.16)
                                     : (btPowMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -482,7 +482,7 @@ Item {
                                 readonly property bool isSel: isKbSel || rowMa.containsMouse
 
                                 color: (isConn || isKbSel) ? "#10FFFFFF" : (rowMa.containsMouse ? "#08FFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 // 2px surgical theme accent mark when connected or keyboard-selected
                                 MouseArea {
@@ -552,7 +552,7 @@ Item {
                                         Layout.preferredHeight: 26
                                         radius: bt.innerRadius
                                         color: forgetMa.containsMouse ? "#28E56B64" : "transparent"
-                                        Behavior on opacity { NumberAnimation { duration: 110 } }
+                                        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
                                         Text {
                                             anchors.centerIn: parent

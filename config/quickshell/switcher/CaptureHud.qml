@@ -128,7 +128,7 @@ Item {
                     capStage.forceActiveFocus();
                 }
 
-                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                 Keys.onEscapePressed: cap.close()
                 Keys.onLeftPressed: cap.focusedIdx = (cap.focusedIdx + cap.actions.length - 1) % cap.actions.length
@@ -193,7 +193,7 @@ Item {
                     border.color: "#22FFFFFF"
                     scale: 0.96
 
-                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
+                    Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
 
                     // Swallow clicks inside deck so they don't dismiss the scrim
                     MouseArea {
@@ -227,7 +227,7 @@ Item {
                                 spacing: 4
                                 opacity: parent.isColor ? 0.3 : 1.0
                                 enabled: !parent.isColor
-                                Behavior on opacity { NumberAnimation { duration: 110 } }
+                                Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
                                 Rectangle {
                                     width: annTxt.implicitWidth + 16
@@ -323,7 +323,7 @@ Item {
                                     radius: cap.tileRadius
                                     color: active ? "#18FFFFFF" : (tileMa.containsMouse ? "#0EFFFFFF" : "#08FFFFFF")
 
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     Text {
                                         anchors.top: parent.top

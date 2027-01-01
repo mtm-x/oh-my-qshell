@@ -365,7 +365,7 @@ Item {
                             color: tcLaunchMa.containsMouse ? tc.accentColor : tc.aTint(0.122)
                             border.width: 1
                             border.color: tcLaunchMa.containsMouse ? tc.accentHi : tc.aTint(0.267)
-                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -432,7 +432,7 @@ Item {
                                             color: tcApp.focused ? tc.aTint(0.133) : (tcAppMa.containsMouse ? tc.fgTint(0.078) : "transparent")
                                             border.width: tcApp.focused ? 1 : 0
                                             border.color: tc.aTint(0.267)
-                                            Behavior on color { ColorAnimation { duration: 120 } }
+                                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                             // Glowing left molten ember pillar on active app
                                             Rectangle {
@@ -443,7 +443,7 @@ Item {
                                                 height: tcApp.focused ? 16 : 0
                                                 radius: 1.5
                                                 color: tc.accentColor
-                                                Behavior on height { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
+                                                Behavior on height { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
                                             }
 
                                             IconImage {
@@ -455,7 +455,7 @@ Item {
                                                 implicitSize: 18
                                                 opacity: tcApp.focused ? 1.0 : (tcAppMa.containsMouse ? 0.96 : 0.62)
                                                 mipmap: true
-                                                Behavior on opacity { NumberAnimation { duration: 120 } }
+                                                Behavior on opacity { NumberAnimation { duration: Motion.mid } }
                                             }
 
                                             Text {
@@ -526,7 +526,7 @@ Item {
                             color: tcClockMa.containsMouse ? tc.aTint(0.11) : "#0c0c0c"
                             border.width: 1
                             border.color: tcClockMa.containsMouse ? tc.aTint(0.333) : tc.fgTint(0.102)
-                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Column {
                                 anchors.centerIn: parent
@@ -619,7 +619,7 @@ Item {
                             color: tcMediaMa.containsMouse ? tc.aTint(0.18) : ((pl && pl.isPlaying) ? tc.aTint(0.11) : "#0c0c0c")
                             border.width: 1
                             border.color: (pl && pl.isPlaying) ? tc.aTint(0.333) : tc.fgTint(0.102)
-                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -718,7 +718,7 @@ Item {
                                     height: 26
                                     radius: 6
                                     color: tcTrayMa.pressed ? tc.aTint(0.18) : (tcTrayMa.containsMouse ? tc.aTint(0.11) : "transparent")
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     readonly property string icoSrc: tc.resolvedTrayIcon(modelData)
 
@@ -973,7 +973,7 @@ Item {
                             height: 26
                             radius: 7
                             color: tc.caffeineActive ? tc.aTint(0.141) : (tcCafMa.containsMouse ? tc.aTint(0.11) : "transparent")
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -1006,7 +1006,7 @@ Item {
                             height: 26
                             radius: 7
                             color: tcThemeMa.containsMouse ? tc.accentColor : "transparent"
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -1041,7 +1041,7 @@ Item {
                             color: hasUnread ? tc.accentColor : (tcBellMa.containsMouse ? tc.aTint(0.118) : "#0c0c0c")
                             border.width: hasUnread ? 0 : 1
                             border.color: tc.fgTint(0.102)
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Column {
                                 anchors.centerIn: parent

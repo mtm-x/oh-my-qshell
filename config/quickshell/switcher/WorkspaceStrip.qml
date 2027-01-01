@@ -63,7 +63,7 @@ Row {
             height: 26
             radius: strip.radius
             color: current ? "#1CFFFFFF" : (wsMa.containsMouse ? "#0FFFFFFF" : "transparent")
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
             MouseArea {
                 id: wsMa

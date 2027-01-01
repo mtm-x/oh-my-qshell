@@ -715,7 +715,7 @@ Item {
                 anchors.fill: parent
                 color: "#9E040406"
                 opacity: lp.open ? 1.0 : 0.0
-                Behavior on opacity { enabled: lp.open; NumberAnimation { duration: 75; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: lp.open; NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
 
                 MouseArea {
                     anchors.fill: parent

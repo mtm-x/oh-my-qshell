@@ -85,8 +85,8 @@ Item {
             color: ma.pressed ? "#AAFFFFFF" : (ma.containsMouse ? "#77FFFFFF" : "#44FFFFFF")
             opacity: (sb.target.moving || wheelAnim.running || ma.containsMouse || ma.pressed) ? 1.0 : 0.45
 
-            Behavior on width { NumberAnimation { duration: 100 } }
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on width { NumberAnimation { duration: Motion.fast } }
+            Behavior on opacity { NumberAnimation { duration: Motion.mid } }
         }
 
         MouseArea {

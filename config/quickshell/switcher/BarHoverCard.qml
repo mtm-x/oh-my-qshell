@@ -801,12 +801,12 @@ Item {
 
                     Component.onCompleted: entered = true
 
-                    Behavior on width { enabled: card.entered && !hc.closing; NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
-                    Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
-                    Behavior on opacity { NumberAnimation { duration: hc.closing ? 130 : 185; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
-                    Behavior on x { enabled: hc.sideMode || (card.entered && !hc.closing); NumberAnimation { duration: 220; easing.type: Easing.OutExpo } }
-                    Behavior on y { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                    Behavior on width { enabled: card.entered && !hc.closing; NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
+                    Behavior on height { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
+                    Behavior on opacity { NumberAnimation { duration: hc.closing ? Motion.fast : Motion.mid; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
+                    Behavior on x { enabled: hc.sideMode || (card.entered && !hc.closing); NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
+                    Behavior on y { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
 
                 // Subtle top edge glass catchlight
                 Rectangle {
@@ -835,9 +835,9 @@ Item {
                     enabled: active
                     transform: Translate {
                         x: calView.active ? 0 : (-12 * hc.slideDir)
-                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                        Behavior on x { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
                     }
-                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                     readonly property var cal: hc.calendarData()
                     readonly property string todayIso: hc.isoDate(hc.now)
@@ -871,7 +871,7 @@ Item {
                                 Layout.preferredHeight: 24
                                 radius: hc.innerRadius
                                 color: Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, todayMa.containsMouse ? 0.22 : 0.14)
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     id: todayTxt
@@ -900,7 +900,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: hc.innerRadius
                                 color: prevM.containsMouse ? "#14FFFFFF" : "transparent"
-                                Behavior on color { ColorAnimation { duration: 110 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -923,7 +923,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: hc.innerRadius
                                 color: nextM.containsMouse ? "#14FFFFFF" : "transparent"
-                                Behavior on color { ColorAnimation { duration: 110 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -992,7 +992,7 @@ Item {
                                         }
                                         border.width: dayCell.modelData.today ? 1 : 0
                                         border.color: hc.accentColor
-                                        Behavior on color { ColorAnimation { duration: 110 } }
+                                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                                     }
 
                                     Text {
@@ -1067,9 +1067,9 @@ Item {
                     enabled: active
                     transform: Translate {
                         x: audioView.active ? 0 : (hc.modeOrder(hc.mode) > 1 ? -14 : 14)
-                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                        Behavior on x { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
                     }
-                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                     readonly property var allNodes: Pipewire.nodes ? Pipewire.nodes.values : []
                     readonly property var sinks: {
@@ -1119,7 +1119,7 @@ Item {
                                     color: hc.volMuted ? "#e56b64" : (muteMa.containsMouse ? hc.textPrimary : hc.accentColor)
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 17
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 }
 
                                 MouseArea {
@@ -1187,8 +1187,8 @@ Item {
                                     width: Math.max(0, Math.round(parent.width * volTrack.frac))
                                     radius: 2
                                     color: hc.volMuted ? "#80E56B64" : hc.accentColor
-                                    Behavior on width { NumberAnimation { duration: hc.dragging ? 35 : 140; easing.type: Easing.OutExpo } }
-                                    Behavior on color { ColorAnimation { duration: 130 } }
+                                    Behavior on width { NumberAnimation { duration: hc.dragging ? 35 : Motion.mid; easing.type: Easing.OutExpo } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 }
                             }
 
@@ -1199,7 +1199,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: Math.max(0, Math.min(volTrack.width - width, Math.round(volTrack.width * volTrack.frac) - width / 2))
                                 color: hc.volMuted ? "#e56b64" : "#f4f1ea"
-                                Behavior on x { NumberAnimation { duration: hc.dragging ? 35 : 140; easing.type: Easing.OutExpo } }
+                                Behavior on x { NumberAnimation { duration: hc.dragging ? 35 : Motion.mid; easing.type: Easing.OutExpo } }
                             }
 
                             MouseArea {
@@ -1245,7 +1245,7 @@ Item {
                                     color: isAct
                                         ? "#10FFFFFF"
                                         : (sinkMa.containsMouse ? "#08FFFFFF" : "transparent")
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     Rectangle {
                                         visible: sinkRow.isAct
@@ -1319,9 +1319,9 @@ Item {
                     enabled: active
                     transform: Translate {
                         x: wifiView.active ? 0 : (hc.modeOrder(hc.mode) > 2 ? -14 : 14)
-                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                        Behavior on x { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
                     }
-                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                     ColumnLayout {
                         id: wifiCol
@@ -1345,7 +1345,7 @@ Item {
                                 color: hc.liveNet.connected ? hc.accentColor : hc.textMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 17
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
                             }
 
                             ColumnLayout {
@@ -1387,7 +1387,7 @@ Item {
                                 color: Networking.wifiEnabled
                                     ? Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, wifiToggleMa.containsMouse ? 0.24 : 0.16)
                                     : (wifiToggleMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -1453,7 +1453,7 @@ Item {
                                     color: isConn
                                         ? "#10FFFFFF"
                                         : (netRowMa.containsMouse ? "#08FFFFFF" : "transparent")
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     Rectangle {
                                         visible: netRow.isConn
@@ -1540,9 +1540,9 @@ Item {
                     enabled: active
                     transform: Translate {
                         x: btView.active ? 0 : (hc.slideDir * -14)
-                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                        Behavior on x { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
                     }
-                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                     ColumnLayout {
                         id: btCol
@@ -1602,7 +1602,7 @@ Item {
                                 color: hc.btPowered
                                     ? Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, btToggleMa.containsMouse ? 0.24 : 0.16)
                                     : (btToggleMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -1655,7 +1655,7 @@ Item {
                                     color: isConn
                                         ? "#10FFFFFF"
                                         : (btDevMa.containsMouse ? "#08FFFFFF" : "transparent")
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     Rectangle {
                                         visible: btDevRow.isConn
@@ -1736,9 +1736,9 @@ Item {
                     enabled: active
                     transform: Translate {
                         x: batView.active ? 0 : 14
-                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                        Behavior on x { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
                     }
-                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                     readonly property int activeProfIdx: {
                         if (hc.powerProfile === "power-saver") return 0;
@@ -1828,8 +1828,8 @@ Item {
                                 width: hc.batPct >= 0 ? Math.round(batTrack.width * Math.min(1.0, hc.batPct / 100.0)) : 0
                                 radius: 1
                                 color: hc.batFillColor
-                                Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutExpo } }
-                                Behavior on color { ColorAnimation { duration: 160 } }
+                                Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
                             }
                         }
 
@@ -1878,7 +1878,7 @@ Item {
                                 width: profTray.segW
                                 height: 2
                                 color: hc.accentColor
-                                Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutExpo } }
+                                Behavior on x { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutExpo } }
                             }
 
                             Row {
@@ -1951,7 +1951,7 @@ Item {
                                     color: hc.nightLightOn ? "#e5b567" : hc.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 14
-                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 }
 
                                 Text {
@@ -1971,7 +1971,7 @@ Item {
                                     color: hc.nightLightOn
                                         ? Qt.rgba(0.90, 0.71, 0.40, nightMa.containsMouse ? 0.24 : 0.16)
                                         : (nightMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     Text {
                                         anchors.centerIn: parent
@@ -2016,7 +2016,7 @@ Item {
                                         width: Math.max(0, Math.round(parent.width * nightTrack.warmth))
                                         radius: 1
                                         color: "#e5b567"
-                                        Behavior on width { NumberAnimation { duration: nightDrag.pressed ? 35 : 140; easing.type: Easing.OutExpo } }
+                                        Behavior on width { NumberAnimation { duration: nightDrag.pressed ? 35 : Motion.mid; easing.type: Easing.OutExpo } }
                                     }
                                 }
 
@@ -2028,7 +2028,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: Math.max(0, Math.min(nightTrack.width - width, Math.round(nightTrack.width * nightTrack.warmth) - width / 2))
                                     color: "#f4f1ea"
-                                    Behavior on x { NumberAnimation { duration: nightDrag.pressed ? 35 : 140; easing.type: Easing.OutExpo } }
+                                    Behavior on x { NumberAnimation { duration: nightDrag.pressed ? 35 : Motion.mid; easing.type: Easing.OutExpo } }
                                 }
 
                                 MouseArea {

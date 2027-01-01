@@ -341,8 +341,8 @@ Item {
 
                     Component.onCompleted: entered = true
 
-                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
 
                     // 1px top catchlight
                     Rectangle {
@@ -388,7 +388,7 @@ Item {
                                         color: audioWin.sinkMuted ? ap.dangerColor : (muteBtnMa.containsMouse ? ap.fgPrimary : ap.accentColor)
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 17
-                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                        Behavior on color { ColorAnimation { duration: Motion.fast } }
                                     }
 
                                     MouseArea {
@@ -574,7 +574,7 @@ Item {
                                         implicitHeight: 36
                                         radius: ap.innerRadius
                                         color: isActive ? "#10FFFFFF" : (sinkRowMa.containsMouse ? "#08FFFFFF" : "transparent")
-                                        Behavior on color { ColorAnimation { duration: 100 } }
+                                        Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                         RowLayout {
                                             anchors.fill: parent
@@ -862,7 +862,7 @@ Item {
                                             implicitHeight: 34
                                             radius: ap.innerRadius
                                             color: isActive ? "#10FFFFFF" : (srcRowMa.containsMouse ? "#08FFFFFF" : "transparent")
-                                            Behavior on color { ColorAnimation { duration: 100 } }
+                                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                             RowLayout {
                                                 anchors.fill: parent

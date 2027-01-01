@@ -160,8 +160,8 @@ Item {
                     opacity = 1;
                     scale = 1.0;
                 }
-                Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                 Flickable {
                     anchors.fill: parent

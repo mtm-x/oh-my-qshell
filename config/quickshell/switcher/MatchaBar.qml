@@ -325,7 +325,7 @@ Item {
                             color: mLaunchMa.containsMouse ? mb.accentColor : mb.aTint(0.094)
                             border.width: 1
                             border.color: mLaunchMa.containsMouse ? mb.accentHi : mb.aTint(0.204)
-                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -460,7 +460,7 @@ Item {
                                 color: mMediaMa.containsMouse ? mb.aTint(0.133) : "#0c0c0c"
                                 border.width: 1
                                 border.color: (mCenterPod.pl && mCenterPod.pl.isPlaying) ? mb.aTint(0.188) : mb.fgTint(0.086)
-                                Behavior on color { ColorAnimation { duration: 130 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Row {
                                     id: mMediaContent
@@ -739,7 +739,7 @@ Item {
                             Layout.preferredHeight: 24
                             radius: 7
                             color: mb.caffeineActive ? mb.aTint(0.133) : (mCafMa.containsMouse ? mb.aTint(0.094) : "transparent")
-                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -783,7 +783,7 @@ Item {
                             Layout.preferredHeight: 24
                             radius: 7
                             color: mThemeMa.containsMouse ? mb.accentColor : "transparent"
-                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -815,7 +815,7 @@ Item {
                             Layout.preferredHeight: 24
                             radius: 7
                             color: hasUnread ? mb.accentColor : (mBellMa.containsMouse ? mb.aTint(0.11) : "#0c0c0c")
-                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             Row {
                                 id: mBellRow

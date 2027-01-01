@@ -651,7 +651,7 @@ Item {
                                     return isOp ? "#12FFFFFF" : calc.keyBg;
                                 }
                                 opacity: (isEq && kMa.pressed) ? 0.85 : 1.0
-                                Behavior on color { ColorAnimation { duration: 80 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     anchors.centerIn: parent

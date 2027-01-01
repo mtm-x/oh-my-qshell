@@ -79,7 +79,7 @@ Item {
                 height: strip.itemHeight
                 radius: strip.pillRadius
                 color: trayMa.pressed ? strip.activeBg : (trayMa.containsMouse ? strip.hoverBg : "transparent")
-                Behavior on color { ColorAnimation { duration: 130 } }
+                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                 readonly property string primarySource: strip.resolvedIcon(modelData)
                 readonly property string fallbackIconPath: {

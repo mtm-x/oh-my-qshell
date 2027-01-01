@@ -978,10 +978,10 @@ Item {
                         }
 
                         Behavior on opacity {
-                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic }
                         }
                         Behavior on scale {
-                            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic }
                         }
 
                         Row {
@@ -1115,13 +1115,13 @@ Item {
                         }
 
                         Behavior on opacity {
-                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic }
                         }
                         Behavior on scale {
-                            NumberAnimation { duration: 175; easing.type: Easing.OutExpo }
+                            NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo }
                         }
                         Behavior on border.color {
-                            ColorAnimation { duration: 120 }
+                            ColorAnimation { duration: Motion.fast }
                         }
 
                         Timer {
@@ -1140,7 +1140,7 @@ Item {
                             width: 2
                             radius: 1
                             color: toastCard.sigColor
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
                         }
 
                         ColumnLayout {
@@ -1270,7 +1270,7 @@ Item {
                                     color: otpMa.containsMouse ? nc.accentColor : nc.cardBg
                                     border.width: 1
                                     border.color: nc.accentColor
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     Text {
                                         anchors.centerIn: parent
@@ -1304,7 +1304,7 @@ Item {
                                         color: actArea.containsMouse ? nc.accentColor : nc.cardBg
                                         border.width: 1
                                         border.color: actArea.containsMouse ? nc.accentColor : "#1AFFFFFF"
-                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                        Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                         Text {
                                             anchors.centerIn: parent
@@ -1474,7 +1474,7 @@ Item {
                     }
 
                     Behavior on opacity {
-                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic }
                     }
 
                     NumberAnimation {
@@ -1482,7 +1482,7 @@ Item {
                         property: "x"
                         from: 28
                         to: 0
-                        duration: 220
+                        duration: Motion.slow
                         easing.type: Easing.OutExpo
                         running: true
                     }
@@ -1557,7 +1557,7 @@ Item {
                                         color: active
                                             ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.18)
                                             : (modeBtnMa.containsMouse ? "#14FFFFFF" : "transparent")
-                                        Behavior on color { ColorAnimation { duration: 110 } }
+                                        Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                         Row {
                                             id: modeBtnRow
@@ -1624,7 +1624,7 @@ Item {
                                 font.family: "Inter"
                                 font.pixelSize: 12
                                 font.weight: nc.groupByApp ? Font.DemiBold : Font.Normal
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 MouseArea {
                                     id: grpMa
@@ -1896,7 +1896,7 @@ Item {
                                                     color: dOtpMa.containsMouse ? nc.accentColor : "#FF040406"
                                                     border.width: 1
                                                     border.color: nc.accentColor
-                                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                                     Text {
                                                         anchors.centerIn: parent
@@ -1927,7 +1927,7 @@ Item {
                                                         color: dActMa.containsMouse ? nc.accentColor : "#FF040406"
                                                         border.width: 1
                                                         border.color: dActMa.containsMouse ? nc.accentColor : "#1AFFFFFF"
-                                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                                        Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                                         Text {
                                                             anchors.centerIn: parent

@@ -260,7 +260,7 @@ Item {
                     stage.forceActiveFocus();
                 }
 
-                Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                 Keys.onEscapePressed: {
                     if (sp.renameId !== "") { sp.renameId = ""; stage.forceActiveFocus(); }
@@ -326,7 +326,7 @@ Item {
                     clip: true
                     scale: 0.97
 
-                    Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutExpo } }
+                    Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
                     MouseArea { anchors.fill: parent; z: -1 }
 
                     ColumnLayout {
@@ -392,7 +392,7 @@ Item {
                                 color: sp.saveMode
                                     ? sp.accentColor
                                     : (saveBtnMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     id: saveBtnTxt
@@ -473,7 +473,7 @@ Item {
                                 height: 52
                                 radius: sp.innerRadius
                                 color: isSel ? "#14FFFFFF" : (rowHovered ? "#0AFFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 // 2px surgical left accent mark
                                 MouseArea {
@@ -672,7 +672,7 @@ Item {
                                 color: sp.replaceCurrent
                                     ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.16)
                                     : (repMa.containsMouse ? "#10FFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Row {
                                     id: repRow
@@ -713,7 +713,7 @@ Item {
                                 color: sp.confirmReplace
                                     ? sp.dangerColor
                                     : (ctaMa.containsMouse ? Qt.lighter(sp.accentColor, 1.12) : sp.accentColor)
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                 Text {
                                     id: ctaTxt

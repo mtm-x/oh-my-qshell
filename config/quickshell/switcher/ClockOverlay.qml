@@ -143,7 +143,7 @@ Item {
                     clkStage.forceActiveFocus();
                 }
 
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                 Keys.onEscapePressed: clk.close()
                 Keys.onLeftPressed: clk.stepStyle(-1)
@@ -186,7 +186,7 @@ Item {
                     width: ctrlRow.implicitWidth + 24
                     height: 36
                     opacity: ctrlHover.hovered ? 0.95 : 0.28
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid } }
 
                     HoverHandler { id: ctrlHover }
 

@@ -143,7 +143,7 @@ Item {
                     stage.forceActiveFocus();
                 }
 
-                Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                 Keys.onEscapePressed: {
                     if (pm.confirmIdx !== -1) pm.confirmIdx = -1;
@@ -221,7 +221,7 @@ Item {
                                     Layout.preferredHeight: 44
                                     radius: pm.innerRadius
                                     color: armed ? "#2Eef4444" : (sel ? "#16FFFFFF" : (palMa.containsMouse ? "#0BFFFFFF" : "transparent"))
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -305,8 +305,8 @@ Item {
                                     radius: pm.innerRadius
                                     color: armed ? "#2Eef4444" : (sel ? "#18FFFFFF" : (bMa.containsMouse ? "#0EFFFFFF" : "#08FFFFFF"))
                                     scale: bMa.pressed ? 0.96 : 1.0
-                                    Behavior on color { ColorAnimation { duration: 100 } }
-                                    Behavior on scale { NumberAnimation { duration: 90 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                                    Behavior on scale { NumberAnimation { duration: Motion.fast } }
 
                                     Column {
                                         anchors.centerIn: parent
@@ -377,8 +377,8 @@ Item {
                                     radius: pm.innerRadius
                                     color: armed ? "#2Eef4444" : (sel ? "#18FFFFFF" : (sMa.containsMouse ? "#0DFFFFFF" : "transparent"))
                                     scale: sMa.pressed ? 0.95 : 1.0
-                                    Behavior on color { ColorAnimation { duration: 100 } }
-                                    Behavior on scale { NumberAnimation { duration: 90 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                                    Behavior on scale { NumberAnimation { duration: Motion.fast } }
 
                                     Column {
                                         anchors.centerIn: parent
@@ -451,7 +451,7 @@ Item {
                                     font.pixelSize: 46
                                     font.weight: Font.DemiBold
                                     font.letterSpacing: -1
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
                                 }
 
                                 MouseArea {

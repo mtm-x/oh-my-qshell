@@ -232,7 +232,7 @@ PanelWindow {
             stage.forceActiveFocus();
         }
 
-        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
         Keys.onEscapePressed: pickerWin.closeRequested()
         Keys.onTabPressed: pickerWin.switchTab(pickerWin.activeTab + 1)
@@ -368,7 +368,7 @@ PanelWindow {
                 spacing: -22
                 interactive: false
                 model: pickerWin.activeCatalog
-                highlightMoveDuration: ready ? 170 : 0
+                highlightMoveDuration: ready ? Motion.mid : 0
                 highlightMoveVelocity: -1
                 highlightRangeMode: ListView.StrictlyEnforceRange
                 preferredHighlightBegin: (width - 486) / 2
@@ -402,8 +402,8 @@ PanelWindow {
                         border.color: tSlot.selected ? tSlot.acc : "#1EFFFFFF"
                         scale: tSlot.selected ? 1.05 : (tSlot.dist === 1 ? 0.83 : 0.68)
                         opacity: tSlot.selected ? 1.0 : (tSlot.dist === 1 ? 0.56 : 0.22)
-                        Behavior on scale { NumberAnimation { duration: 175; easing.type: Easing.OutExpo } }
-                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                         // Style previews are drawn small, then enlarged to fill the card
                         Loader {
