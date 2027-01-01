@@ -278,7 +278,7 @@ local function commit_switcher()
     if not switcher_active then return end
     switcher_active = false
     if switcher_guard then switcher_guard:set_enabled(false) end
-    hl.exec_cmd("qs -c switcher ipc call switcher commit")
+    hl.dispatch(hl.dsp.global("quickshell:switcher-commit"))
     hl.dispatch(hl.dsp.submap("reset"))
 end
 
@@ -286,7 +286,7 @@ local function cancel_switcher()
     if not switcher_active then return end
     switcher_active = false
     if switcher_guard then switcher_guard:set_enabled(false) end
-    hl.exec_cmd("qs -c switcher ipc call switcher cancel")
+    hl.dispatch(hl.dsp.global("quickshell:switcher-cancel"))
     hl.dispatch(hl.dsp.submap("reset"))
 end
 
@@ -299,7 +299,7 @@ switcher_guard:set_enabled(false)
 
 local function open_switcher(dir)
     switcher_active = true
-    hl.exec_cmd("qs -c switcher ipc call switcher " .. dir)
+    hl.dispatch(hl.dsp.global("quickshell:switcher-" .. dir))
     hl.dispatch(hl.dsp.submap("switcher"))
     switcher_guard:set_enabled(true)
 end
@@ -308,12 +308,12 @@ hl.bind(MOD .. " + TAB",         function() open_switcher("next") end, { descrip
 hl.bind(MOD .. " + SHIFT + TAB", function() open_switcher("prev") end, { description = "Live window switcher (reverse)" })
 
 hl.define_submap("switcher", function()
-    hl.bind(MOD .. " + TAB",         hl.dsp.exec_cmd("qs -c switcher ipc call switcher next"))
-    hl.bind(MOD .. " + SHIFT + TAB", hl.dsp.exec_cmd("qs -c switcher ipc call switcher prev"))
-    hl.bind("TAB",                   hl.dsp.exec_cmd("qs -c switcher ipc call switcher next"))
-    hl.bind("SHIFT + TAB",           hl.dsp.exec_cmd("qs -c switcher ipc call switcher prev"))
-    hl.bind("Right",                 hl.dsp.exec_cmd("qs -c switcher ipc call switcher next"))
-    hl.bind("Left",                  hl.dsp.exec_cmd("qs -c switcher ipc call switcher prev"))
+    hl.bind(MOD .. " + TAB",         hl.dsp.global("quickshell:switcher-next"))
+    hl.bind(MOD .. " + SHIFT + TAB", hl.dsp.global("quickshell:switcher-prev"))
+    hl.bind("TAB",                   hl.dsp.global("quickshell:switcher-next"))
+    hl.bind("SHIFT + TAB",           hl.dsp.global("quickshell:switcher-prev"))
+    hl.bind("Right",                 hl.dsp.global("quickshell:switcher-next"))
+    hl.bind("Left",                  hl.dsp.global("quickshell:switcher-prev"))
     hl.bind("Return",                commit_switcher, { ignore_mods = true })
     hl.bind("Escape",                cancel_switcher, { ignore_mods = true })
     hl.bind("Super_L",               commit_switcher, { release = true, ignore_mods = true, transparent = true, non_consuming = true })

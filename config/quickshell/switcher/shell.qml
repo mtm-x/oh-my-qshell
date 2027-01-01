@@ -633,7 +633,7 @@ ShellRoot {
         if (!root.open) {
             var list = collectWindows();
             if (list.length === 0) {
-                resetSubmapProc.running = true;
+                Hyprland.dispatch("hl.dsp.submap('reset')");
                 return;
             }
             root.items = list;
@@ -651,7 +651,7 @@ ShellRoot {
 
     function commit() {
         if (!root.open) {
-            resetSubmapProc.running = true;
+            Hyprland.dispatch("hl.dsp.submap('reset')");
             return;
         }
         var idx = root.currentIndex;
@@ -665,15 +665,10 @@ ShellRoot {
             var addr = target.address;
             if (!addr.startsWith("0x"))
                 addr = "0x" + addr;
-            focusProc.running = false;
-            focusProc.command = [
-                "hyprctl", "eval",
-                "hl.dispatch(hl.dsp.submap('reset')); hl.dispatch(hl.dsp.focus({ window = 'address:" + addr + "' }))"
-            ];
-            focusProc.running = true;
+            Hyprland.dispatch("hl.dsp.submap('reset')");
+            Hyprland.dispatch("hl.dsp.focus({ window = 'address:" + addr + "' })");
         } else {
-            resetSubmapProc.running = false;
-            resetSubmapProc.running = true;
+                        Hyprland.dispatch("hl.dsp.submap('reset')");
         }
     }
 
@@ -683,20 +678,14 @@ ShellRoot {
             if (!root.open)
                 root.items = [];
         });
-        resetSubmapProc.running = false;
-        resetSubmapProc.running = true;
+                Hyprland.dispatch("hl.dsp.submap('reset')");
     }
 
-    Process {
-        id: focusProc
-        running: false
-    }
-
-    Process {
-        id: resetSubmapProc
-        running: false
-        command: ["hyprctl", "eval", "hl.dispatch(hl.dsp.submap('reset'))"]
-    }
+    // Called straight from Hyprland: no new process per key press, and presses stay in order
+    GlobalShortcut { appid: "quickshell"; name: "switcher-next"; onPressed: root.step(1) }
+    GlobalShortcut { appid: "quickshell"; name: "switcher-prev"; onPressed: root.step(-1) }
+    GlobalShortcut { appid: "quickshell"; name: "switcher-commit"; onPressed: root.commit() }
+    GlobalShortcut { appid: "quickshell"; name: "switcher-cancel"; onPressed: root.cancel() }
 
     IpcHandler {
         target: "switcher"
@@ -1640,26 +1629,19 @@ ShellRoot {
                 right: true
             }
 
-            readonly property bool isSumi: root.activeThemeId === "sumi-ink"
             readonly property int cardR: themeTokens.radiusCard
-            readonly property int innerR: themeTokens.radiusControl
             readonly property int cardW: 416
             readonly property int cardH: 268
             readonly property int cardGap: 24
-            readonly property var activeItem: (root.currentIndex >= 0 && root.currentIndex < root.items.length) ? root.items[root.currentIndex] : null
 
             Item {
                 id: rootAnim
                 anchors.fill: parent
-                opacity: 0
 
-                Component.onCompleted: opacity = 1
-                Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-
-                // Smoked cinema veil (no full-screen 7-pass blur stall on rapid Tab)
+                // Solid black: no desktop text behind the titles, and no blur, which stalls on rapid Tab
                 Rectangle {
                     anchors.fill: parent
-                    color: "#B4040406"
+                    color: "#000000"
                     MouseArea {
                         anchors.fill: parent
                         onClicked: root.cancel()
@@ -1675,14 +1657,19 @@ ShellRoot {
                     ListView {
                         id: carousel
                         Layout.fillWidth: true
-                        Layout.preferredHeight: overlay.cardH + 36
+                        Layout.preferredHeight: overlay.cardH + 62
                         orientation: ListView.Horizontal
                         spacing: overlay.cardGap
                         clip: false
                         interactive: false
                         model: root.items
                         currentIndex: root.currentIndex
-                        highlightMoveDuration: 95
+                        highlightMoveDuration: Motion.fast
+
+                        // Visible cards first; the rest load just after and are kept, so tabbing never reloads one
+                        cacheBuffer: 0
+                        Timer { interval: 120; running: true; onTriggered: carousel.cacheBuffer = 20000 }
+
                         highlightMoveVelocity: -1
                         highlightRangeMode: root.items.length > 3 ? ListView.ApplyRange : ListView.NoHighlightRange
                         preferredHighlightBegin: (width - overlay.cardW) / 2
@@ -1699,21 +1686,20 @@ ShellRoot {
                             z: selected ? 20 : 1
 
                             Item {
-                                anchors.centerIn: parent
+                                id: thumb
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 10
                                 width: overlay.cardW
                                 height: overlay.cardH
-                                scale: cardSlot.selected ? 1.05 : 0.91
-                                opacity: cardSlot.selected ? 1.0 : 0.48
-
-                                Behavior on scale { NumberAnimation { duration: 95; easing.type: Easing.OutCubic } }
-                                Behavior on opacity { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
+                                scale: cardSlot.selected ? 1.05 : 0.92
+                                opacity: cardSlot.selected ? 1.0 : 0.78
 
                                 ClippingRectangle {
                                     anchors.fill: parent
                                     radius: overlay.cardR
                                     color: "#FF070709"
                                     border.width: cardSlot.selected ? 2 : 1
-                                    border.color: cardSlot.selected ? root.themeAccent : "#1CFFFFFF"
+                                    border.color: cardSlot.selected ? root.themeAccent : "#3CFFFFFF"
 
                                     ScreencopyView {
                                         id: preview
@@ -1737,65 +1723,6 @@ ShellRoot {
                                         }
                                     }
 
-                                    // Quiet bottom vignette for caption legibility
-                                    Rectangle {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        height: 54
-                                        gradient: Gradient {
-                                            GradientStop { position: 0.0; color: "transparent" }
-                                            GradientStop { position: 1.0; color: "#D6040406" }
-                                        }
-                                    }
-
-                                    // Crisp workspace index tag (top-left)
-                                    Rectangle {
-                                        anchors.top: parent.top
-                                        anchors.left: parent.left
-                                        anchors.margins: 10
-                                        radius: overlay.innerR
-                                        color: "#CC040406"
-                                        implicitWidth: wsText.implicitWidth + 12
-                                        implicitHeight: 20
-
-                                        Text {
-                                            id: wsText
-                                            anchors.centerIn: parent
-                                            text: (cardSlot.modelData.wsId < 10 ? "0" : "") + cardSlot.modelData.wsName
-                                            color: cardSlot.selected ? root.themeAccent : "#b4aea4"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 12
-                                            font.bold: true
-                                        }
-                                    }
-
-                                    // App icon + window title tucked cleanly into bottom edge
-                                    RowLayout {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        anchors.margins: 12
-                                        spacing: 9
-
-                                        IconImage {
-                                            visible: cardSlot.modelData.iconUrl !== ""
-                                            source: cardSlot.modelData.iconUrl
-                                            implicitSize: 18
-                                            mipmap: true
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: cardSlot.modelData.title
-                                            color: "#f4f1ea"
-                                            font.family: "Inter"
-                                            font.pixelSize: 12
-                                            font.weight: cardSlot.selected ? Font.DemiBold : Font.Normal
-                                            elide: Text.ElideRight
-                                        }
-                                    }
-
                                     // Fallback center icon while live frame initializes
                                     IconImage {
                                         anchors.centerIn: parent
@@ -1815,29 +1742,49 @@ ShellRoot {
                                     }
                                 }
                             }
+
+                            // Icon, title and workspace: terminals look alike, so the title does the work
+                            RowLayout {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                width: overlay.cardW * (cardSlot.selected ? 1.05 : 0.92)
+                                height: 28
+                                spacing: 10
+
+                                IconImage {
+                                    visible: cardSlot.modelData.iconUrl !== ""
+                                    source: cardSlot.modelData.iconUrl
+                                    implicitSize: 20
+                                    mipmap: true
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: cardSlot.modelData.title
+                                    color: cardSlot.selected ? "#f4f1ea" : "#989186"
+                                    font.family: "Inter"
+                                    font.pixelSize: 14
+                                    font.weight: cardSlot.selected ? Font.DemiBold : Font.Normal
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    text: cardSlot.modelData.wsName
+                                    color: cardSlot.selected ? root.themeAccent : "#7c766d"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 14
+                                    font.bold: true
+                                }
+                            }
                         }
                     }
 
-                    // Floating quiet caption below the active card
-                    RowLayout {
+                    Text {
                         Layout.alignment: Qt.AlignHCenter
-                        spacing: 10
-
-                        Text {
-                            visible: overlay.activeItem !== null && overlay.activeItem.appClass !== ""
-                            text: overlay.activeItem ? overlay.activeItem.appClass : ""
-                            color: "#b4aea4"
-                            font.family: "Inter"
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
-                        }
-
-                        Text {
-                            text: (root.currentIndex + 1) + " / " + root.items.length
-                            color: "#7c766d"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
-                        }
+                        text: (root.currentIndex + 1) + " / " + root.items.length
+                        color: "#7c766d"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 12
                     }
                 }
             }
