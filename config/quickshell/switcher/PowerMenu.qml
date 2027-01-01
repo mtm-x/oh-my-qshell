@@ -232,7 +232,7 @@ Item {
                                             text: palRow.modelData.icon
                                             color: (palRow.sel || palRow.armed) ? palRow.sig : (palRow.modelData.danger ? "#b87070" : pm.fgMuted)
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 16
+                                            font.pixelSize: 17
                                         }
 
                                         Text {
@@ -240,15 +240,15 @@ Item {
                                             text: palRow.armed ? ("Confirm " + palRow.modelData.label) : palRow.modelData.label
                                             color: palRow.armed ? "#fca5a5" : ((palRow.sel || palMa.containsMouse) ? pm.fgPrimary : "#c6c1b8")
                                             font.family: "Inter"
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                             font.weight: (palRow.sel || palRow.armed) ? Font.DemiBold : Font.Medium
                                         }
 
                                         Text {
                                             text: palRow.modelData.keyLabel
-                                            color: palRow.armed ? "#fca5a5" : (palRow.sel ? "#88FFFFFF" : "#3EFFFFFF")
+                                            color: palRow.armed ? "#fca5a5" : (palRow.sel ? "#B0FFFFFF" : "#80FFFFFF")
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                         }
                                     }
 
@@ -386,7 +386,7 @@ Item {
                                             text: sTile.modelData.icon
                                             color: (sTile.sel || sTile.armed) ? sTile.sig : (sTile.modelData.danger ? "#c87a7a" : pm.fgPrimary)
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 22
+                                            font.pixelSize: 24
                                         }
 
                                         Text {
@@ -394,7 +394,7 @@ Item {
                                             text: sTile.armed ? "Confirm" : sTile.modelData.label
                                             color: sTile.armed ? "#fca5a5" : ((sTile.sel || sMa.containsMouse) ? pm.fgPrimary : pm.fgMuted)
                                             font.family: "Inter"
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.weight: (sTile.sel || sTile.armed) ? Font.DemiBold : Font.Normal
                                         }
                                     }

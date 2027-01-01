@@ -1765,7 +1765,7 @@ ShellRoot {
                                             text: (cardSlot.modelData.wsId < 10 ? "0" : "") + cardSlot.modelData.wsName
                                             color: cardSlot.selected ? root.themeAccent : "#b4aea4"
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                             font.bold: true
                                         }
                                     }
@@ -1836,7 +1836,7 @@ ShellRoot {
                             text: (root.currentIndex + 1) + " / " + root.items.length
                             color: "#7c766d"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                     }
                 }

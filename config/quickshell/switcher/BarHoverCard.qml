@@ -860,7 +860,7 @@ Item {
                                 text: calView.cal.monthYear
                                 color: hc.textPrimary
                                 font.family: "Inter"
-                                font.pixelSize: 15
+                                font.pixelSize: 14
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
@@ -879,7 +879,7 @@ Item {
                                     text: "Today"
                                     color: hc.accentColor
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                 }
 
@@ -907,7 +907,7 @@ Item {
                                     text: "‹"
                                     color: prevM.containsMouse ? hc.textPrimary : hc.textSub
                                     font.family: "Inter"
-                                    font.pixelSize: 15
+                                    font.pixelSize: 14
                                 }
                                 MouseArea {
                                     id: prevM
@@ -930,7 +930,7 @@ Item {
                                     text: "›"
                                     color: nextM.containsMouse ? hc.textPrimary : hc.textSub
                                     font.family: "Inter"
-                                    font.pixelSize: 15
+                                    font.pixelSize: 14
                                 }
                                 MouseArea {
                                     id: nextM
@@ -959,7 +959,7 @@ Item {
                                         color: parent.index >= 5 ? hc.textMuted : hc.textSub
                                         opacity: parent.index >= 5 ? 0.72 : 0.82
                                         font.family: "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.weight: Font.Medium
                                     }
                                 }
@@ -1046,7 +1046,7 @@ Item {
                                 text: calView.cal.weekLabel
                                 color: hc.textMuted
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
                     }
@@ -1151,7 +1151,7 @@ Item {
                                     text: hc.sinkKind(hc.defaultSink) + (hc.volMuted ? " · Muted" : "")
                                     color: hc.volMuted ? "#e56b64" : hc.textMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
 
@@ -1159,7 +1159,7 @@ Item {
                                 text: hc.volMuted ? "MUTED" : (hc.volPct + "%")
                                 color: hc.volMuted ? "#e56b64" : hc.textPrimary
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: hc.volMuted ? 11 : 15
+                                font.pixelSize: hc.volMuted ? 12 : 14
                                 font.bold: true
                             }
                         }
@@ -1269,7 +1269,7 @@ Item {
                                             text: hc.sinkKind(sinkRow.modelData) === "Bluetooth" ? "󰂯" : (hc.sinkKind(sinkRow.modelData) === "Display" ? "󰍹" : "󰕾")
                                             color: sinkRow.isAct ? hc.accentColor : hc.textMuted
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                         }
 
                                         Text {
@@ -1287,7 +1287,7 @@ Item {
                                             text: "󰄬"
                                             color: hc.accentColor
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                         }
                                     }
 
@@ -1374,7 +1374,7 @@ Item {
                                     }
                                     color: hc.liveNet.connected ? hc.textSub : hc.textMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1394,7 +1394,7 @@ Item {
                                     text: Networking.wifiEnabled ? "On" : "Off"
                                     color: Networking.wifiEnabled ? hc.accentColor : hc.textMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                 }
 
@@ -1418,7 +1418,7 @@ Item {
                                 text: hc.netIp
                                 color: hc.textMuted
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
 
                             Item { Layout.fillWidth: true }
@@ -1496,7 +1496,7 @@ Item {
                                             color: hc.textMuted
                                             opacity: 0.7
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                         }
 
                                         Text {
@@ -1508,7 +1508,7 @@ Item {
                                             }
                                             color: netRow.isConn ? hc.accentColor : hc.textMuted
                                             font.family: netRow.isConn ? "JetBrainsMono Nerd Font" : "Inter"
-                                            font.pixelSize: netRow.isConn ? 13 : 11
+                                            font.pixelSize: netRow.isConn ? 14 : 12
                                         }
                                     }
 
@@ -1573,7 +1573,7 @@ Item {
                                     text: "Bluetooth"
                                     color: hc.textPrimary
                                     font.family: "Inter"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -1589,7 +1589,7 @@ Item {
                                     }
                                     color: hc.btConnectedCount > 0 ? hc.textSub : hc.textMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1609,7 +1609,7 @@ Item {
                                     text: hc.btPowered ? "On" : "Off"
                                     color: hc.btPowered ? hc.accentColor : hc.textMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                 }
 
@@ -1679,7 +1679,7 @@ Item {
                                             text: hc.btDeviceIcon(btDevRow.modelData)
                                             color: btDevRow.isConn ? hc.accentColor : hc.textSub
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                         }
 
                                         Text {
@@ -1697,14 +1697,14 @@ Item {
                                             text: btDevRow.batVal + "%"
                                             color: hc.textMuted
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                         }
 
                                         Text {
                                             text: btDevRow.isBusy ? "…" : (btDevRow.isConn ? "󰄬" : "Connect")
                                             color: btDevRow.isConn ? hc.accentColor : hc.textMuted
                                             font.family: btDevRow.isConn ? "JetBrainsMono Nerd Font" : "Inter"
-                                            font.pixelSize: btDevRow.isConn ? 13 : 11
+                                            font.pixelSize: btDevRow.isConn ? 14 : 12
                                         }
                                     }
 
@@ -1765,7 +1765,7 @@ Item {
                                     text: hc.batPct >= 0 ? (hc.batPct + "%") : "—"
                                     color: hc.textPrimary
                                     font.family: "Inter"
-                                    font.pixelSize: 26
+                                    font.pixelSize: 24
                                     font.weight: Font.Bold
                                     font.features: ({ "tnum": 1 })
                                 }
@@ -1774,7 +1774,7 @@ Item {
                                     text: "󱐋"
                                     color: "#8ec47a"
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 15
+                                    font.pixelSize: 14
                                     Layout.alignment: Qt.AlignVCenter
                                 }
                             }
@@ -1788,7 +1788,7 @@ Item {
                                     text: hc.batFull ? "Fully Charged" : (hc.batCharging ? "Charging" : "On Battery")
                                     color: hc.batCharging ? "#8ec47a" : hc.textPrimary
                                     font.family: "Inter"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
@@ -1798,7 +1798,7 @@ Item {
                                     text: hc.batEtaText
                                     color: hc.textMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1808,7 +1808,7 @@ Item {
                                 text: hc.batWatts
                                 color: hc.textSub
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
 
@@ -1842,7 +1842,7 @@ Item {
                                 text: "Health " + hc.batHealth
                                 color: hc.textMuted
                                 font.family: "Inter"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
 
                             Item { Layout.fillWidth: true }
@@ -1851,7 +1851,7 @@ Item {
                                 text: hc.batExtraLabel + " " + hc.batExtraVal
                                 color: hc.textMuted
                                 font.family: "Inter"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
 
@@ -1906,7 +1906,7 @@ Item {
                                                 text: pTile.modelData.ico
                                                 color: pTile.act ? hc.accentColor : (pTileMa.containsMouse ? hc.textPrimary : hc.textMuted)
                                                 font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 13
+                                                font.pixelSize: 14
                                             }
 
                                             Text {
@@ -1914,7 +1914,7 @@ Item {
                                                 text: pTile.modelData.label
                                                 color: pTile.act ? hc.textPrimary : (pTileMa.containsMouse ? hc.textPrimary : hc.textMuted)
                                                 font.family: "Inter"
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                                 font.weight: pTile.act ? Font.DemiBold : Font.Normal
                                             }
                                         }
@@ -1950,7 +1950,7 @@ Item {
                                     text: "󰖔"
                                     color: hc.nightLightOn ? "#e5b567" : hc.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 15
+                                    font.pixelSize: 14
                                     Behavior on color { ColorAnimation { duration: 150 } }
                                 }
 
@@ -1978,7 +1978,7 @@ Item {
                                         text: hc.nightLightOn ? (hc.nightTemp + "K") : "Off"
                                         color: hc.nightLightOn ? "#e5b567" : hc.textMuted
                                         font.family: hc.nightLightOn ? "JetBrainsMono Nerd Font" : "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.weight: Font.DemiBold
                                     }
 

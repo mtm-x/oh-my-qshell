@@ -113,7 +113,7 @@ Item {
                     text: strip.fallbackGlyph(modelData)
                     color: trayMa.containsMouse ? strip.accentColor : strip.textColor
                     font.family: "Inter"
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                     font.bold: true
                 }
 

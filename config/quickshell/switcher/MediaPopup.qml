@@ -404,7 +404,7 @@ Item {
                                         text: (pTab.modelData && pTab.modelData.identity) ? pTab.modelData.identity : ("Player " + (pTab.index + 1))
                                         color: pTab.active ? mp.textPrimary : mp.textMuted
                                         font.family: "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.weight: pTab.active ? Font.DemiBold : Font.Normal
                                     }
 
@@ -447,7 +447,7 @@ Item {
                                     text: "♪"
                                     color: mp.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 22
+                                    font.pixelSize: 24
                                 }
 
                                 MouseArea {
@@ -504,7 +504,7 @@ Item {
                                     text: "󰎈"
                                     color: studioMa.containsMouse ? mp.textPrimary : mp.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 MouseArea {
@@ -548,14 +548,14 @@ Item {
                                     text: mp.formatDuration(popWin.livePos)
                                     color: mp.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
+                                    font.pixelSize: 12
                                 }
                                 Item { Layout.fillWidth: true }
                                 Text {
                                     text: mp.formatDuration(popWin.effectiveLength)
                                     color: mp.textMuted
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
+                                    font.pixelSize: 12
                                 }
                             }
                         }
@@ -569,14 +569,14 @@ Item {
                                 visible: popWin.pl !== null && popWin.pl.shuffleSupported
                                 Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: mp.btnRadius
                                 color: shufMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                Text { anchors.centerIn: parent; text: "󰒟"; color: (popWin.pl && popWin.pl.shuffle) ? mp.accentColor : mp.textMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
+                                Text { anchors.centerIn: parent; text: "󰒟"; color: (popWin.pl && popWin.pl.shuffle) ? mp.accentColor : mp.textMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                                 MouseArea { id: shufMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (popWin.pl && popWin.pl.shuffleSupported) popWin.pl.shuffle = !popWin.pl.shuffle }
                             }
 
                             Rectangle {
                                 Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: mp.btnRadius
                                 color: prevMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                Text { anchors.centerIn: parent; text: "󰒮"; color: prevMa.containsMouse ? mp.textPrimary : mp.textSub; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                                Text { anchors.centerIn: parent; text: "󰒮"; color: prevMa.containsMouse ? mp.textPrimary : mp.textSub; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                                 MouseArea { id: prevMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (popWin.pl && popWin.pl.canGoPrevious) popWin.pl.previous() }
                             }
 
@@ -593,7 +593,7 @@ Item {
                                     text: popWin.playing ? "󰏤" : "󰐊"
                                     color: mp.fgOnAccent
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 15
+                                    font.pixelSize: 14
                                 }
                                 MouseArea {
                                     id: playMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -604,7 +604,7 @@ Item {
                             Rectangle {
                                 Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: mp.btnRadius
                                 color: nextMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                Text { anchors.centerIn: parent; text: "󰒭"; color: nextMa.containsMouse ? mp.textPrimary : mp.textSub; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 15 }
+                                Text { anchors.centerIn: parent; text: "󰒭"; color: nextMa.containsMouse ? mp.textPrimary : mp.textSub; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                                 MouseArea { id: nextMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (popWin.pl && popWin.pl.canGoNext) popWin.pl.next() }
                             }
 
@@ -612,7 +612,7 @@ Item {
                                 visible: popWin.pl !== null && popWin.pl.loopSupported
                                 Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: mp.btnRadius
                                 color: loopMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                Text { anchors.centerIn: parent; text: (popWin.pl && popWin.pl.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"; color: (popWin.pl && popWin.pl.loopState !== MprisLoopState.None) ? mp.accentColor : mp.textMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 13 }
+                                Text { anchors.centerIn: parent; text: (popWin.pl && popWin.pl.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"; color: (popWin.pl && popWin.pl.loopState !== MprisLoopState.None) ? mp.accentColor : mp.textMuted; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: 14 }
                                 MouseArea { id: loopMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mp.cycleLoop(popWin.pl) }
                             }
 

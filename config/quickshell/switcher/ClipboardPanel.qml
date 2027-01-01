@@ -318,7 +318,7 @@ Item {
                                         text: "󰍉"
                                         color: cb.fgMuted
                                         font.family: cb.iconFont
-                                        font.pixelSize: 15
+                                        font.pixelSize: 14
                                     }
 
                                     TextInput {
@@ -328,7 +328,7 @@ Item {
                                         selectionColor: cb.accentColor
                                         selectedTextColor: cb.fgOnAccent
                                         font.family: cb.uiFont
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                         clip: true
                                         selectByMouse: true
                                         Component.onCompleted: text = cb.query
@@ -394,7 +394,7 @@ Item {
                                             text: "Search"
                                             color: cb.fgMuted
                                             font.family: cb.uiFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                         }
                                     }
                                 }
@@ -478,7 +478,7 @@ Item {
                                     text: "Clear"
                                     color: clearMa.containsMouse ? cb.fgPrimary : cb.fgMuted
                                     font.family: cb.uiFont
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: Font.Medium
                                 }
 
@@ -507,7 +507,7 @@ Item {
                                     text: "󰅍"
                                     color: "#2CFFFFFF"
                                     font.family: cb.iconFont
-                                    font.pixelSize: 30
+                                    font.pixelSize: 24
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
@@ -610,7 +610,7 @@ Item {
                                             text: clipRow.modelData.pinned ? "󰐃" : "󰅍"
                                             color: clipRow.modelData.pinned ? cb.accentColor : (clipRow.isSel ? cb.fgPrimary : cb.fgMuted)
                                             font.family: cb.iconFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                         }
 
                                         // Preview line + metadata
@@ -623,7 +623,7 @@ Item {
                                                 text: clipRow.modelData.preview
                                                 color: clipRow.isSel ? cb.fgPrimary : Qt.rgba(cb.fgPrimary.r, cb.fgPrimary.g, cb.fgPrimary.b, 0.84)
                                                 font.family: clipRow.modelData.colorHex !== "" ? cb.monoFont : cb.uiFont
-                                                font.pixelSize: 13
+                                                font.pixelSize: 14
                                                 font.weight: clipRow.isSel ? Font.Medium : Font.Normal
                                                 elide: Text.ElideRight
                                                 maximumLineCount: 1
@@ -641,7 +641,7 @@ Item {
                                                 text: subMeta
                                                 color: cb.fgMuted
                                                 font.family: cb.uiFont
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                             }
                                         }
 
@@ -761,7 +761,7 @@ Item {
                                             text: cb.currentItem ? cb.currentItem.value.trim() : ""
                                             color: cb.fgPrimary
                                             font.family: cb.monoFont
-                                            font.pixelSize: 22
+                                            font.pixelSize: 24
                                             font.bold: true
                                         }
 
@@ -815,7 +815,7 @@ Item {
                                             }
                                             color: cb.fgMuted
                                             font.family: cb.uiFont
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             elide: Text.ElideRight
                                         }
 
@@ -834,7 +834,7 @@ Item {
                                                 text: "Copy"
                                                 color: copyBtnMa.containsMouse ? cb.fgOnAccent : cb.accentColor
                                                 font.family: cb.uiFont
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                                 font.weight: Font.DemiBold
                                             }
 

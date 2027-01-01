@@ -209,7 +209,7 @@ Item {
                                     text: stTab.modelData.name
                                     color: stTab.active ? clk.fgPrimary : "#9e9a93"
                                     font.family: clk.uiFont
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: stTab.active ? Font.DemiBold : Font.Normal
                                 }
 
@@ -235,7 +235,7 @@ Item {
                                 text: clk.use12Hour ? "12h" : "24h"
                                 color: fmtMa.containsMouse ? clk.fgPrimary : "#9e9a93"
                                 font.family: clk.numFont
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
 
                             MouseArea {
@@ -294,7 +294,7 @@ Item {
                             text: clkStage.now.fullDate
                             color: clk.fgMuted
                             font.family: clk.uiFont
-                            font.pixelSize: 15
+                            font.pixelSize: 14
                             font.weight: Font.Normal
                         }
                     }
@@ -342,7 +342,7 @@ Item {
                                 text: clkStage.now.weekday
                                 color: clk.fgPrimary
                                 font.family: clk.uiFont
-                                font.pixelSize: 20
+                                font.pixelSize: 24
                                 font.weight: Font.Medium
                             }
 
@@ -358,7 +358,7 @@ Item {
                                 text: ":" + clkStage.now.sec + (clk.use12Hour ? (" " + clkStage.now.ampm) : "")
                                 color: "#78FFFFFF"
                                 font.family: clk.numFont
-                                font.pixelSize: 15
+                                font.pixelSize: 14
                             }
                         }
                     }
@@ -404,7 +404,7 @@ Item {
                             text: clkStage.now.fullDate
                             color: clk.fgMuted
                             font.family: clk.uiFont
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
 
                         // Hour hand (pivots cleanly on dial center)

@@ -437,14 +437,14 @@ Item {
                                 Rectangle {
                                     width: 24; height: 24; radius: fp.innerRadius
                                     color: minusMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                    Text { anchors.centerIn: parent; text: "−"; color: minusMa.containsMouse ? fp.fgPrimary : fp.fgMuted; font.family: fp.monoFont; font.pixelSize: 13 }
+                                    Text { anchors.centerIn: parent; text: "−"; color: minusMa.containsMouse ? fp.fgPrimary : fp.fgMuted; font.family: fp.monoFont; font.pixelSize: 14 }
                                     MouseArea { id: minusMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fp.adjustDuration(-5) }
                                 }
 
                                 Rectangle {
                                     width: 24; height: 24; radius: fp.innerRadius
                                     color: plusMa.containsMouse ? "#14FFFFFF" : "transparent"
-                                    Text { anchors.centerIn: parent; text: "+"; color: plusMa.containsMouse ? fp.fgPrimary : fp.fgMuted; font.family: fp.monoFont; font.pixelSize: 13 }
+                                    Text { anchors.centerIn: parent; text: "+"; color: plusMa.containsMouse ? fp.fgPrimary : fp.fgMuted; font.family: fp.monoFont; font.pixelSize: 14 }
                                     MouseArea { id: plusMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fp.adjustDuration(5) }
                                 }
                             }
@@ -521,7 +521,7 @@ Item {
                                         text: fp.running ? "Pause" : "Start"
                                         color: fp.running ? fp.accentColor : fp.fgOnAccent
                                         font.family: fp.uiFont
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                         font.weight: Font.DemiBold
                                     }
 
@@ -591,7 +591,7 @@ Item {
                                     selectionColor: fp.accentColor
                                     selectedTextColor: fp.fgOnAccent
                                     font.family: fp.uiFont
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     clip: true
                                     Keys.onReturnPressed: {
                                         fp.addTask(text);
@@ -622,7 +622,7 @@ Item {
                                 text: "Clear done"
                                 color: clrMa.containsMouse ? fp.fgPrimary : fp.fgMuted
                                 font.family: fp.uiFont
-                                font.pixelSize: 11
+                                font.pixelSize: 12
 
                                 MouseArea {
                                     id: clrMa
@@ -676,7 +676,7 @@ Item {
                                         text: tRow.isDone ? "󰄬" : "󰄰"
                                         color: tRow.isDone ? fp.accentColor : fp.fgMuted
                                         font.family: fp.monoFont
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                     }
 
                                     Text {
@@ -698,7 +698,7 @@ Item {
                                             text: "×"
                                             color: tDelMa.containsMouse ? fp.dangerColor : fp.fgMuted
                                             font.family: fp.uiFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                         }
                                         MouseArea {
                                             id: tDelMa

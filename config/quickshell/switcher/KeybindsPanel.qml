@@ -332,7 +332,7 @@ Item {
                                         selectionColor: kb.accentColor
                                         selectedTextColor: kb.fgOnAccent
                                         font.family: kb.uiFont
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                         clip: true
                                         selectByMouse: true
                                         onTextChanged: kb.query = text
@@ -353,17 +353,17 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: kbSearch.text === ""
                                             text: "Filter shortcuts or descriptions…"
-                                            color: "#6e6e78"
+                                            color: "#8a8378"
                                             font.family: kb.uiFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                         }
                                     }
 
                                     Text {
                                         text: String(kb.filteredBinds.length)
-                                        color: "#6e6e78"
+                                        color: "#8a8378"
                                         font.family: kb.monoFont
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                     }
                                 }
                             }
@@ -379,7 +379,7 @@ Item {
                                     text: "✕"
                                     color: kbCloseMa.containsMouse ? "#f4f1ea" : "#82828a"
                                     font.family: kb.uiFont
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 MouseArea {
@@ -525,7 +525,7 @@ Item {
                                                         text: modelData
                                                         color: parent.isMod ? "#9c9890" : kb.accentColor
                                                         font.family: kb.monoFont
-                                                        font.pixelSize: 10
+                                                        font.pixelSize: 12
                                                         font.bold: true
                                                     }
                                                 }

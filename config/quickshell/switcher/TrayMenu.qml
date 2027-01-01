@@ -196,7 +196,7 @@ Item {
                                     text: "‹"
                                     color: tm.accentColor
                                     font.family: "Inter"
-                                    font.pixelSize: 15
+                                    font.pixelSize: 14
                                     font.bold: true
                                 }
 
@@ -216,7 +216,7 @@ Item {
                                         : tm.itemDisplayTitle()
                                     color: tm.menuStack.length > 0 ? tm.textPrimary : tm.textMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: Font.Medium
                                     elide: Text.ElideRight
                                 }
@@ -313,7 +313,7 @@ Item {
                                                 : ""
                                             color: tm.accentColor
                                             font.family: "Inter"
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.bold: true
                                             horizontalAlignment: Text.AlignHCenter
                                         }

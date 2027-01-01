@@ -488,7 +488,7 @@ Item {
                                                         text: pinTag.modelData.name || pinTag.modelData.id
                                                         color: "#f4f1ea"
                                                         font.family: "Inter"
-                                                        font.pixelSize: 10
+                                                        font.pixelSize: 12
                                                         font.weight: Font.Medium
                                                     }
                                                 }
@@ -514,7 +514,7 @@ Item {
                                                 text: "Active"
                                                 color: wp.accentColor
                                                 font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 10
+                                                font.pixelSize: 12
                                                 font.bold: true
                                             }
                                         }
@@ -557,7 +557,7 @@ Item {
                                 text: wp.items.length > 0 ? ((wp.currentIndex + 1) + " / " + wp.items.length) : ""
                                 color: "#8c867e"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
 
                             Rectangle {
@@ -576,7 +576,7 @@ Item {
                                         text: "Unpin"
                                         color: "#d4d0c8"
                                         font.family: "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.weight: Font.Medium
                                     }
                                 }
@@ -609,7 +609,7 @@ Item {
                                             : ("Pin · " + (wp.activeThemeInfo.name || wp.themeId))
                                         color: wp.currentItemPinnedHere ? wp.accentColor : "#f4f1ea"
                                         font.family: "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.weight: Font.Medium
                                     }
                                 }
@@ -634,7 +634,7 @@ Item {
                                     text: "󰒟"
                                     color: shufMa.containsMouse ? wp.accentColor : "#b4aea4"
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 MouseArea {

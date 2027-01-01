@@ -10,30 +10,23 @@ QtObject {
 
     readonly property bool isSumi: themeId === "sumi-ink"
 
-    // Subtle 8% active-theme pigment blended into pitch-black OLED glass
-    function blendSurface(alpha, lift) {
-        var r = Math.min(1.0, 0.022 + lift + themeSurfaceBg.r * 0.14);
-        var g = Math.min(1.0, 0.022 + lift + themeSurfaceBg.g * 0.14);
-        var b = Math.min(1.0, 0.028 + lift + themeSurfaceBg.b * 0.14);
-        return Qt.rgba(r, g, b, alpha);
-    }
-
-    // Surfaces & scrims
+    // Surfaces & scrims: pitch black in every theme; only the accent changes
     readonly property color scrimBg: "#A2040406"
-    readonly property color surfaceGlass: blendSurface(0.92, 0.0)
-    readonly property color surfaceModal: blendSurface(0.88, 0.0)
-    readonly property color surfaceElevated: blendSurface(0.96, 0.025)
+    readonly property color surfaceGlass: "#000000"
+    readonly property color surfaceModal: "#000000"
+    readonly property color surfaceElevated: "#0c0c0c"
+    readonly property color surfaceWindow: "#000000"
     readonly property color surfaceInput: "#10FFFFFF"
     readonly property color rowHover: "#0AFFFFFF"
     readonly property color rowSelected: "#14FFFFFF"
-    readonly property color hairline: "#16FFFFFF"
+    readonly property color hairline: "#20FFFFFF"
     readonly property color hairlineStrong: "#24FFFFFF"
 
     // Unified warm editorial ink scale (zero cold Tailwind zinc clash)
     readonly property color fgPrimary: "#f4f1ea"
     readonly property color fgSecondary: "#b4aea4"
-    readonly property color fgMuted: "#7c766d"
-    readonly property color fgDim: "#524e48"
+    readonly property color fgMuted: "#989186"
+    readonly property color fgDim: "#7c766d"
 
     // Unified semantic palette
     readonly property color danger: "#dc2626"

@@ -20,8 +20,8 @@ Item {
 
     readonly property bool isSumi: themeId === "sumi-ink"
     readonly property int innerRadius: isSumi ? 4 : 8
-    readonly property color windowBg: "#FF08080B"
-    readonly property color sidebarBg: "#FF0B0B0F"
+    readonly property color windowBg: "#000000"
+    readonly property color sidebarBg: "#0a0a0a"
     readonly property color dangerColor: "#ef4444"
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
@@ -455,7 +455,7 @@ Item {
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: searchInput.text === ""
                                             text: "Search"
-                                            color: "#5e5a54"
+                                            color: "#8a8378"
                                             font.family: np.uiFont
                                             font.pixelSize: 12
                                         }
@@ -474,7 +474,7 @@ Item {
                                     text: "+"
                                     color: addMa.containsMouse ? np.accentColor : np.fgPrimary
                                     font.family: np.uiFont
-                                    font.pixelSize: 16
+                                    font.pixelSize: 17
                                     font.weight: Font.Medium
                                 }
 
@@ -540,7 +540,7 @@ Item {
                                             text: "󰐃"
                                             color: np.accentColor
                                             font.family: np.monoFont
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                         }
 
                                         Text {
@@ -556,9 +556,9 @@ Item {
                                         Text {
                                             visible: !nMa.containsMouse && !pinMa.containsMouse && !delMa.containsMouse
                                             text: np.formatAge(noteRow.modelData.updated)
-                                            color: "#5e5a54"
+                                            color: "#8a8378"
                                             font.family: np.monoFont
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                         }
 
                                         // Quiet pin & delete icons on hover
@@ -570,7 +570,7 @@ Item {
                                                 text: "󰐃"
                                                 color: (noteRow.modelData.pinned || pinMa.containsMouse) ? np.accentColor : np.fgMuted
                                                 font.family: np.monoFont
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                                 MouseArea {
                                                     id: pinMa
                                                     anchors.fill: parent
@@ -585,7 +585,7 @@ Item {
                                                 text: "󰆴"
                                                 color: (noteRow.armedDel || delMa.containsMouse) ? np.dangerColor : np.fgMuted
                                                 font.family: np.monoFont
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                                 MouseArea {
                                                     id: delMa
                                                     anchors.fill: parent
@@ -601,9 +601,9 @@ Item {
                                     Text {
                                         Layout.fillWidth: true
                                         text: np.previewLine(noteRow.modelData.content)
-                                        color: "#6c6861"
+                                        color: "#8a8378"
                                         font.family: np.uiFont
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -659,7 +659,7 @@ Item {
                             selectionColor: np.accentColor
                             selectedTextColor: np.fgOnAccent
                             font.family: np.uiFont
-                            font.pixelSize: 15
+                            font.pixelSize: 14
                             font.weight: Font.DemiBold
                             clip: true
                             selectByMouse: true
@@ -678,22 +678,22 @@ Item {
                         Text {
                             visible: np.toastText !== "" || np.dirty
                             text: np.toastText !== "" ? np.toastText : "Saving…"
-                            color: np.toastText !== "" ? np.accentColor : "#5e5a54"
+                            color: np.toastText !== "" ? np.accentColor : "#8a8378"
                             font.family: np.uiFont
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
 
                         Rectangle {
                             Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: np.innerRadius
                             color: copyMa.containsMouse ? "#14FFFFFF" : "transparent"
-                            Text { anchors.centerIn: parent; text: "󰆏"; color: copyMa.containsMouse ? np.fgPrimary : np.fgMuted; font.family: np.monoFont; font.pixelSize: 13 }
+                            Text { anchors.centerIn: parent; text: "󰆏"; color: copyMa.containsMouse ? np.fgPrimary : np.fgMuted; font.family: np.monoFont; font.pixelSize: 14 }
                             MouseArea { id: copyMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: np.copyCurrentNote() }
                         }
 
                         Rectangle {
                             Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: np.innerRadius
                             color: floatMa.containsMouse ? "#14FFFFFF" : "transparent"
-                            Text { anchors.centerIn: parent; text: np.isWinFloating ? "󰖯" : "󰖲"; color: floatMa.containsMouse ? np.fgPrimary : np.fgMuted; font.family: np.monoFont; font.pixelSize: 13 }
+                            Text { anchors.centerIn: parent; text: np.isWinFloating ? "󰖯" : "󰖲"; color: floatMa.containsMouse ? np.fgPrimary : np.fgMuted; font.family: np.monoFont; font.pixelSize: 14 }
                             MouseArea { id: floatMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: np.toggleWindowFloat() }
                         }
 

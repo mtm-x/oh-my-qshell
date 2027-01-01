@@ -144,7 +144,7 @@ Item {
                             }
                             color: osdHud.sigColor
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 16
+                            font.pixelSize: 17
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             SequentialAnimation {
@@ -211,7 +211,7 @@ Item {
                             text: osd.muted ? "Mute" : (osd.value + "%")
                             color: osd.muted ? osd.dangerColor : osd.textPrimary
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.bold: true
                         }
                     }

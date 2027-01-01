@@ -241,7 +241,7 @@ Item {
                                         text: "Annotate"
                                         color: cap.annotate ? cap.fgPrimary : (annMa.containsMouse ? cap.fgPrimary : cap.fgMuted)
                                         font.family: "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.weight: cap.annotate ? Font.DemiBold : Font.Normal
                                     }
 
@@ -277,7 +277,7 @@ Item {
                                         text: "Copy"
                                         color: !cap.annotate ? cap.fgPrimary : (cpyMa.containsMouse ? cap.fgPrimary : cap.fgMuted)
                                         font.family: "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.weight: !cap.annotate ? Font.DemiBold : Font.Normal
                                     }
 
@@ -334,7 +334,7 @@ Item {
                                         color: cTile.active ? cap.accentColor : cap.fgMuted
                                         opacity: cTile.active ? 1.0 : 0.55
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 10
+                                        font.pixelSize: 12
                                         font.bold: true
                                     }
 
@@ -347,7 +347,7 @@ Item {
                                             text: cTile.modelData.icon
                                             color: cTile.active ? cap.accentColor : cap.fgPrimary
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 20
+                                            font.pixelSize: 24
                                         }
 
                                         Text {
@@ -355,7 +355,7 @@ Item {
                                             text: cTile.modelData.label
                                             color: cTile.active ? cap.fgPrimary : cap.fgMuted
                                             font.family: "Inter"
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.weight: cTile.active ? Font.DemiBold : Font.Normal
                                         }
                                     }

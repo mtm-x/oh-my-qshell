@@ -57,7 +57,7 @@ Item {
     function aTint(alpha) { return Qt.rgba(tc.accentColor.r, tc.accentColor.g, tc.accentColor.b, alpha); }
     function hiTint(alpha) { return Qt.rgba(tc.accentHi.r, tc.accentHi.g, tc.accentHi.b, alpha); }
     function fgTint(alpha) { return Qt.rgba(tc.fgPrimary.r, tc.fgPrimary.g, tc.fgPrimary.b, alpha); }
-    function bgTint(alpha) { return Qt.rgba(tc.surfaceBg.r, tc.surfaceBg.g, tc.surfaceBg.b, alpha); }
+    function bgTint(alpha) { return "#000000"; }
 
     property bool barVisible: true
 
@@ -465,7 +465,7 @@ Item {
                                                 text: tcApp.fallbackChar
                                                 color: tcApp.focused ? tc.accentHi : tc.fgMuted
                                                 font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                                 font.bold: true
                                             }
 
@@ -523,7 +523,7 @@ Item {
                             width: 34
                             height: 68
                             radius: 8
-                            color: tcClockMa.containsMouse ? tc.aTint(0.11) : tc.tonalBg
+                            color: tcClockMa.containsMouse ? tc.aTint(0.11) : "#0c0c0c"
                             border.width: 1
                             border.color: tcClockMa.containsMouse ? tc.aTint(0.333) : tc.fgTint(0.102)
                             Behavior on color { ColorAnimation { duration: 130 } }
@@ -592,7 +592,7 @@ Item {
                                 text: tc.formatDayNum()
                                 color: tc.fgMuted
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 10
+                                font.pixelSize: 12
                                 font.bold: true
                             }
 
@@ -616,7 +616,7 @@ Item {
                             width: 32
                             height: 32
                             radius: 8
-                            color: tcMediaMa.containsMouse ? tc.aTint(0.18) : ((pl && pl.isPlaying) ? tc.aTint(0.11) : tc.tonalBg)
+                            color: tcMediaMa.containsMouse ? tc.aTint(0.18) : ((pl && pl.isPlaying) ? tc.aTint(0.11) : "#0c0c0c")
                             border.width: 1
                             border.color: (pl && pl.isPlaying) ? tc.aTint(0.333) : tc.fgTint(0.102)
                             Behavior on color { ColorAnimation { duration: 130 } }
@@ -626,7 +626,7 @@ Item {
                                 text: (tcMediaOrb.pl && tcMediaOrb.pl.isPlaying) ? "󰎈" : "󰏤"
                                 color: (tcMediaOrb.pl && tcMediaOrb.pl.isPlaying) ? tc.accentColor : tc.fgDim
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                             }
 
                             MouseArea {
@@ -677,7 +677,7 @@ Item {
                                     text: "󰔟"
                                     color: tc.focusRunning ? tc.fgOnAccent : tc.accentHi
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
@@ -737,7 +737,7 @@ Item {
                                         text: tc.trayFallbackGlyph(tcTrayBtn.modelData)
                                         color: tcTrayMa.containsMouse ? tc.accentHi : tc.fgMuted
                                         font.family: "Inter"
-                                        font.pixelSize: 10
+                                        font.pixelSize: 12
                                         font.bold: true
                                     }
 
@@ -782,7 +782,7 @@ Item {
                             width: 34
                             height: 38
                             radius: 7
-                            color: tcVolMa.containsMouse ? tc.aTint(0.11) : tc.tonalBg
+                            color: tcVolMa.containsMouse ? tc.aTint(0.11) : "#0c0c0c"
                             border.width: 1
                             border.color: tcVolMa.containsMouse ? tc.aTint(0.267) : tc.fgTint(0.078)
 
@@ -861,7 +861,7 @@ Item {
                                 text: tc.btIcon
                                 color: tc.btConnectedCount > 0 ? tc.accentColor : (tc.btPowered ? tc.fgMuted : tc.fgDim)
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                             }
 
                             MouseArea {
@@ -892,7 +892,7 @@ Item {
                                 text: tc.netInfo.icon
                                 color: tc.netInfo.connected ? tc.fgMuted : tc.fgDim
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                             }
 
                             MouseArea {
@@ -923,7 +923,7 @@ Item {
                             width: 34
                             height: 34
                             radius: 7
-                            color: crit ? "#e04840" : (tcBatMa.containsMouse ? tc.aTint(0.11) : tc.tonalBg)
+                            color: crit ? "#e04840" : (tcBatMa.containsMouse ? tc.aTint(0.11) : "#0c0c0c")
                             border.width: crit ? 0 : 1
                             border.color: tcBatMa.containsMouse ? tc.aTint(0.267) : tc.fgTint(0.078)
 
@@ -980,7 +980,7 @@ Item {
                                 text: tc.caffeineActive ? "󰅶" : "󰛊"
                                 color: tc.caffeineActive ? tc.accentColor : (tcCafMa.containsMouse ? tc.fgPrimary : tc.fgDim)
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                             }
 
                             MouseArea {
@@ -1038,7 +1038,7 @@ Item {
                             width: 32
                             height: hasUnread ? 36 : 30
                             radius: 8
-                            color: hasUnread ? tc.accentColor : (tcBellMa.containsMouse ? tc.aTint(0.118) : tc.tonalBg)
+                            color: hasUnread ? tc.accentColor : (tcBellMa.containsMouse ? tc.aTint(0.118) : "#0c0c0c")
                             border.width: hasUnread ? 0 : 1
                             border.color: tc.fgTint(0.102)
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -1052,7 +1052,7 @@ Item {
                                     text: tc.dndActive ? "󰂛" : (tc.noPopupsActive ? "󰂟" : (tc.unreadCount > 0 ? "󱅫" : "󰂚"))
                                     color: tcBell.hasUnread ? tc.fgOnAccent : (tc.dndActive ? tc.fgDim : tc.fgPrimary)
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 Text {
@@ -1061,7 +1061,7 @@ Item {
                                     text: String(tc.unreadCount)
                                     color: tc.fgOnAccent
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
+                                    font.pixelSize: 12
                                     font.bold: true
                                 }
                             }
