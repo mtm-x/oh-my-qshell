@@ -3,6 +3,7 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Io
 import Quickshell.Networking
+import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import QtQuick
@@ -81,7 +82,7 @@ Item {
     readonly property int trayRadius: isSumi ? 3 : 8
     readonly property int innerRadius: isSumi ? 2 : 6
 
-    readonly property bool isCluster: mode === "audio" || mode === "wifi" || mode === "battery"
+    readonly property bool isCluster: mode === "audio" || mode === "bluetooth" || mode === "wifi" || mode === "battery"
     readonly property bool agendaHasAnyData: agendaHasSources || agendaEvents.length > 0 || agendaTimezones.length > 0
     readonly property bool showAgendaPane: mode === "clock" && (agendaUserToggle ? agendaForceOpen : agendaHasAnyData)
     readonly property int calLeftWidth: 260
@@ -96,8 +97,9 @@ Item {
     function modeOrder(k) {
         if (k === "clock") return 0;
         if (k === "audio") return 1;
-        if (k === "wifi") return 2;
-        return 3;
+        if (k === "bluetooth") return 2;
+        if (k === "wifi") return 3;
+        return 4;
     }
 
     // Pitch-black surfaces subtly pigmented by active theme
@@ -147,6 +149,63 @@ Item {
         var m = mins % 60;
         var span = h > 0 ? (h + "h " + m + "m") : (m + "m");
         return batCharging ? (span + " to full") : (span + " remaining");
+    }
+
+    // Live Bluetooth adapter + top connected/paired devices
+    readonly property var btAdapter: Bluetooth.defaultAdapter
+    readonly property bool btPowered: btAdapter ? btAdapter.enabled : false
+    readonly property var topBtDevices: {
+        if (!btAdapter || !btAdapter.enabled || !btAdapter.devices) return [];
+        var raw = btAdapter.devices.values;
+        var arr = [];
+        for (var i = 0; i < raw.length; i++) {
+            var d = raw[i];
+            if (!d) continue;
+            if (!d.connected && !d.paired && !d.pairing) continue;
+            arr.push(d);
+        }
+        arr.sort(function(a, b) {
+            if (a.connected !== b.connected) return a.connected ? -1 : 1;
+            var na = (a.name || a.deviceName || a.address || "");
+            var nb = (b.name || b.deviceName || b.address || "");
+            return na.localeCompare(nb);
+        });
+        return arr.slice(0, 3);
+    }
+    readonly property int btConnectedCount: {
+        if (!btAdapter || !btAdapter.enabled || !btAdapter.devices) return 0;
+        var raw = btAdapter.devices.values;
+        var c = 0;
+        for (var i = 0; i < raw.length; i++) {
+            if (raw[i] && raw[i].connected) c += 1;
+        }
+        return c;
+    }
+
+    function btDeviceIcon(dev) {
+        if (!dev) return "󰂯";
+        var ico = String(dev.icon || "").toLowerCase();
+        if (ico.indexOf("headset") !== -1 || ico.indexOf("headphone") !== -1 || ico.indexOf("audio") !== -1) return "󰋋";
+        if (ico.indexOf("mouse") !== -1) return "󰍽";
+        if (ico.indexOf("keyboard") !== -1) return "󰌌";
+        if (ico.indexOf("phone") !== -1) return "󰏲";
+        if (ico.indexOf("gaming") !== -1 || ico.indexOf("joystick") !== -1) return "󰊗";
+        return "󰂯";
+    }
+
+    function btBatteryPct(dev) {
+        if (!dev || !dev.batteryAvailable) return -1;
+        var b = dev.battery;
+        if (isNaN(b) || b < 0) return -1;
+        return b <= 1.0 ? Math.round(b * 100) : Math.round(b);
+    }
+
+    function activateBtDevice(dev) {
+        if (!dev) return;
+        try {
+            if (dev.connected) dev.disconnect();
+            else dev.connect();
+        } catch (e) {}
     }
 
     // Live Networking + sorted nearby/saved networks
@@ -824,6 +883,7 @@ Item {
                 readonly property int activeContentHeight: {
                     if (hc.mode === "clock") return Math.ceil(calLeftCol.implicitHeight) + 32;
                     if (hc.mode === "audio") return Math.ceil(audioCol.implicitHeight) + 32;
+                    if (hc.mode === "bluetooth") return Math.ceil(btCol.implicitHeight) + 32;
                     if (hc.mode === "wifi") return Math.ceil(wifiCol.implicitHeight) + 32;
                     return Math.ceil(batCol.implicitHeight) + 32;
                 }
@@ -2008,27 +2068,20 @@ Item {
                             }
                         }
 
-                        // Quiet IP + Link Rate Inline Row (only when connected)
+                        // Quiet IP Inline Row (only when connected)
                         RowLayout {
-                            visible: hc.liveNet.connected
+                            visible: hc.liveNet.connected && hc.netIp !== "—"
                             Layout.fillWidth: true
                             spacing: 8
 
                             Text {
                                 text: hc.netIp
-                                color: hc.textSub
+                                color: hc.textMuted
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                             }
 
                             Item { Layout.fillWidth: true }
-
-                            Text {
-                                text: hc.liveNet.kind === "wired" ? "1000 Mb/s" : hc.netRate
-                                color: hc.textMuted
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
-                            }
                         }
 
                         // Live Nearby & Saved Networks (flat borderless rows)
@@ -2125,6 +2178,202 @@ Item {
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: hc.activateWifiNetwork(netRow.modelData)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =====================================================
+                // 3B. BLUETOOTH (Adapter Toggle + Paired/Connected Devices)
+                // =====================================================
+                Item {
+                    id: btView
+                    readonly property bool active: hc.mode === "bluetooth"
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: btCol.implicitHeight + 32
+                    opacity: active ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    enabled: active
+                    transform: Translate {
+                        x: btView.active ? 0 : (hc.slideDir * -14)
+                        Behavior on x { NumberAnimation { duration: 230; easing.type: Easing.OutExpo } }
+                    }
+                    Behavior on opacity { NumberAnimation { duration: 175; easing.type: Easing.OutCubic } }
+
+                    ColumnLayout {
+                        id: btCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 16
+                        spacing: 10
+
+                        // Header: Bare Glyph + Status + Soft Tonal Toggle
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            Text {
+                                text: !hc.btPowered ? "󰂲" : (hc.btConnectedCount > 0 ? "󰂱" : "󰂯")
+                                color: hc.btConnectedCount > 0 ? hc.accentColor : (hc.btPowered ? hc.textPrimary : hc.textMuted)
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 17
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: "Bluetooth"
+                                    color: hc.textPrimary
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: {
+                                        if (!hc.btAdapter) return "No adapter";
+                                        if (!hc.btPowered) return "Radio off";
+                                        if (hc.btConnectedCount > 0)
+                                            return hc.btConnectedCount + (hc.btConnectedCount === 1 ? " device connected" : " devices connected");
+                                        return hc.topBtDevices.length > 0 ? "Ready" : "No paired devices";
+                                    }
+                                    color: hc.btConnectedCount > 0 ? hc.textSub : hc.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Rectangle {
+                                visible: hc.btAdapter !== null
+                                Layout.preferredWidth: 42
+                                Layout.preferredHeight: 26
+                                radius: hc.innerRadius
+                                color: hc.btPowered
+                                    ? Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, btToggleMa.containsMouse ? 0.24 : 0.16)
+                                    : (btToggleMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: hc.btPowered ? "On" : "Off"
+                                    color: hc.btPowered ? hc.accentColor : hc.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    id: btToggleMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (hc.btAdapter) {
+                                            try { hc.btAdapter.enabled = !hc.btAdapter.enabled; } catch (e) {}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Paired / Connected Devices (flat borderless rows)
+                        ColumnLayout {
+                            visible: hc.btPowered && hc.topBtDevices.length > 0
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 1
+                                Layout.bottomMargin: 4
+                                color: hc.hairline
+                            }
+
+                            Repeater {
+                                model: hc.topBtDevices
+                                delegate: Rectangle {
+                                    id: btDevRow
+                                    required property var modelData
+                                    readonly property bool isConn: !!modelData && modelData.connected
+                                    readonly property bool isBusy: !!modelData && (modelData.state === BluetoothDeviceState.Connecting || modelData.pairing)
+                                    readonly property int batVal: hc.btBatteryPct(modelData)
+
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+                                    radius: hc.innerRadius
+                                    color: isConn
+                                        ? "#10FFFFFF"
+                                        : (btDevMa.containsMouse ? "#08FFFFFF" : "transparent")
+                                    Behavior on color { ColorAnimation { duration: 100 } }
+
+                                    Rectangle {
+                                        visible: btDevRow.isConn
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.topMargin: 6
+                                        anchors.bottomMargin: 6
+                                        width: 2
+                                        radius: 1
+                                        color: hc.accentColor
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 8
+                                        spacing: 8
+
+                                        Text {
+                                            text: hc.btDeviceIcon(btDevRow.modelData)
+                                            color: btDevRow.isConn ? hc.accentColor : hc.textSub
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 13
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: btDevRow.modelData ? (btDevRow.modelData.name || btDevRow.modelData.deviceName || btDevRow.modelData.address || "Device") : ""
+                                            color: btDevRow.isConn ? hc.textPrimary : hc.textSub
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                            font.weight: btDevRow.isConn ? Font.DemiBold : Font.Normal
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            visible: btDevRow.isConn && btDevRow.batVal >= 0
+                                            text: btDevRow.batVal + "%"
+                                            color: hc.textMuted
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                        }
+
+                                        Text {
+                                            text: btDevRow.isBusy ? "…" : (btDevRow.isConn ? "󰄬" : "Connect")
+                                            color: btDevRow.isConn ? hc.accentColor : hc.textMuted
+                                            font.family: btDevRow.isConn ? "JetBrainsMono Nerd Font" : "Inter"
+                                            font.pixelSize: btDevRow.isConn ? 13 : 11
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: btDevMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: hc.activateBtDevice(btDevRow.modelData)
                                     }
                                 }
                             }

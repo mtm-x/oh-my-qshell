@@ -636,6 +636,11 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        var p = sumiBtPill.mapToItem(null, Math.round(sumiBtPill.width / 2), 0);
+                                        tb.widgetHoverEnter("bluetooth", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                    }
+                                    onExited: tb.widgetHoverExit()
                                     onClicked: tb.toggleBluetooth()
                                 }
                             }
@@ -1212,6 +1217,11 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        var p = monoBtPill.mapToItem(null, Math.round(monoBtPill.width / 2), 0);
+                                        tb.widgetHoverEnter("bluetooth", barWin.modelData, barWin.margins.left + Math.round(p.x), barWin.margins.top + barWin.implicitHeight, false);
+                                    }
+                                    onExited: tb.widgetHoverExit()
                                     onClicked: tb.toggleBluetooth()
                                 }
                             }

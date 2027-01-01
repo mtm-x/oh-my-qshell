@@ -696,6 +696,11 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    var p = mBtPill.mapToItem(null, Math.round(mBtPill.width / 2), 0);
+                                    mb.widgetHoverEnter("bluetooth", matchaWin.modelData, matchaWin.margins.left + Math.round(p.x), matchaWin.margins.top + matchaWin.implicitHeight, false);
+                                }
+                                onExited: mb.widgetHoverExit()
                                 onClicked: mb.toggleBluetooth()
                             }
                         }
