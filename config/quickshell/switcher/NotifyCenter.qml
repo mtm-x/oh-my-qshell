@@ -35,8 +35,12 @@ Item {
     readonly property color dangerColor: tokens ? tokens.danger : "#dc2626"
 
     property bool drawerOpen: false
-    property bool dnd: false
-    property bool noPopups: false
+    property string notifyMode: "all" // "all" (popups + sound) | "silent" (popups, no sound) | "dnd" (no popups, no sound)
+    property string _preFocusMode: "all"
+    readonly property bool dnd: notifyMode === "dnd"
+    readonly property bool silentOnly: notifyMode === "silent"
+    readonly property bool soundMuted: notifyMode !== "all"
+    readonly property bool noPopups: notifyMode === "dnd"
     property bool groupByApp: false
     property var history: []
     property var toasts: []
@@ -584,11 +588,16 @@ Item {
             if (nc._prefsBuf && nc._prefsBuf.trim() !== "") {
                 try {
                     var p = JSON.parse(nc._prefsBuf);
-                    if (p && typeof p.dnd === "boolean") nc.dnd = p.dnd;
-                    if (p && typeof p.noPopups === "boolean") nc.noPopups = p.noPopups;
+                    if (p && (p.mode === "all" || p.mode === "silent" || p.mode === "dnd")) {
+                        nc.notifyMode = p.mode;
+                    } else if (p) {
+                        if (p.dnd) nc.notifyMode = "dnd";
+                        else if (p.noPopups) nc.notifyMode = "silent";
+                        else nc.notifyMode = "all";
+                    }
                 } catch (e) {}
             }
-            nc.applySilentAudio(nc.dnd);
+            nc.applySilentAudio(nc.soundMuted);
         }
     }
 
@@ -607,7 +616,7 @@ Item {
     }
 
     function burstSilentApp(appName, desktopEntry) {
-        if (!nc.dnd) return;
+        if (!nc.soundMuted) return;
         silentBurstProc.running = false;
         silentBurstProc.command = [
             "sh", "-c",
@@ -618,7 +627,7 @@ Item {
     }
 
     function savePrefs() {
-        var payload = JSON.stringify({ dnd: nc.dnd, noPopups: nc.noPopups });
+        var payload = JSON.stringify({ mode: nc.notifyMode, dnd: nc.dnd, noPopups: nc.noPopups });
         prefsWriteProc.running = false;
         prefsWriteProc.command = [
             "sh", "-c",
@@ -676,24 +685,39 @@ Item {
         nc.drawerOpen = !nc.drawerOpen;
     }
 
-    function setDnd(enable) {
-        nc.dnd = !!enable;
-        nc.applySilentAudio(nc.dnd);
+    function setMode(m) {
+        var next = (m === "silent" || m === "dnd") ? m : "all";
+        nc.notifyMode = next;
+        if (next === "dnd") nc.toasts = [];
+        nc.applySilentAudio(nc.soundMuted);
         nc.savePrefs();
+    }
+
+    function cycleMode() {
+        if (nc.notifyMode === "all") nc.setMode("silent");
+        else if (nc.notifyMode === "silent") nc.setMode("dnd");
+        else nc.setMode("all");
+    }
+
+    function setDnd(enable) {
+        if (enable) {
+            if (nc.notifyMode !== "dnd") nc._preFocusMode = nc.notifyMode;
+            nc.setMode("dnd");
+        } else {
+            nc.setMode(nc._preFocusMode || "all");
+        }
     }
 
     function toggleDnd() {
-        nc.setDnd(!nc.dnd);
+        nc.cycleMode();
     }
 
     function setNoPopups(enable) {
-        nc.noPopups = !!enable;
-        if (nc.noPopups) nc.toasts = [];
-        nc.savePrefs();
+        nc.setMode(enable ? "dnd" : "all");
     }
 
     function toggleNoPopups() {
-        nc.setNoPopups(!nc.noPopups);
+        nc.setMode(nc.notifyMode === "silent" ? "all" : "silent");
     }
 
     function dismissToast(nid) {
@@ -882,11 +906,11 @@ Item {
                 nc.trackUnseenPriority(entry, n.hints);
             }
 
-            if (nc.dnd && !n.lastGeneration && !nc._bootSuppress) {
+            if (nc.soundMuted && !n.lastGeneration && !nc._bootSuppress) {
                 nc.burstSilentApp(appNameStr, deStr);
             }
 
-            if (!n.lastGeneration && !nc._bootSuppress && !nc.noPopups && !nc.dnd) {
+            if (!n.lastGeneration && !nc._bootSuppress && !nc.noPopups) {
                 var nextToasts = [entry];
                 for (var j = 0; j < nc.toasts.length && nextToasts.length < 4; j++) {
                     var oldT = nc.toasts[j];
@@ -1508,44 +1532,60 @@ Item {
                                 }
                             }
 
-                            // Single clear Do Not Disturb toggle (soft tonal, zero chalk border)
-                            Rectangle {
-                                height: 28
-                                width: dndRow.implicitWidth + 18
-                                radius: nc.innerRadius
-                                color: nc.dnd
-                                    ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, dndHover.containsMouse ? 0.24 : 0.16)
-                                    : (dndHover.containsMouse ? "#16FFFFFF" : "#0DFFFFFF")
+                            // 3-way notification mode selector: All (pop-up + sound) · Silent (pop-up, no sound) · DND (neither)
+                            Row {
+                                spacing: 4
 
-                                Row {
-                                    id: dndRow
-                                    anchors.centerIn: parent
-                                    spacing: 5
+                                Repeater {
+                                    model: [
+                                        { id: "all",    icon: "󰂚", label: "All" },
+                                        { id: "silent", icon: "󰂟", label: "Silent" },
+                                        { id: "dnd",    icon: "󰂛", label: "DND" }
+                                    ]
 
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: nc.dnd ? "󰂛" : "󰂚"
-                                        color: nc.dnd ? nc.accentColor : nc.fgMuted
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 12
+                                    delegate: Rectangle {
+                                        id: modeBtn
+                                        required property var modelData
+                                        readonly property bool active: nc.notifyMode === modelData.id
+                                        height: 26
+                                        width: modeBtnRow.implicitWidth + 14
+                                        radius: nc.innerRadius
+                                        color: active
+                                            ? Qt.rgba(nc.accentColor.r, nc.accentColor.g, nc.accentColor.b, 0.18)
+                                            : (modeBtnMa.containsMouse ? "#14FFFFFF" : "transparent")
+                                        Behavior on color { ColorAnimation { duration: 110 } }
+
+                                        Row {
+                                            id: modeBtnRow
+                                            anchors.centerIn: parent
+                                            spacing: 4
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: modeBtn.modelData.icon
+                                                color: modeBtn.active ? nc.accentColor : (modeBtnMa.containsMouse ? nc.fgPrimary : nc.fgMuted)
+                                                font.family: "JetBrainsMono Nerd Font"
+                                                font.pixelSize: 11
+                                            }
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: modeBtn.modelData.label
+                                                color: modeBtn.active ? nc.accentColor : (modeBtnMa.containsMouse ? nc.fgPrimary : nc.fgMuted)
+                                                font.family: "Inter"
+                                                font.pixelSize: 11
+                                                font.weight: modeBtn.active ? Font.DemiBold : Font.Normal
+                                            }
+                                        }
+
+                                        MouseArea {
+                                            id: modeBtnMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: nc.setMode(modeBtn.modelData.id)
+                                        }
                                     }
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: nc.dnd ? "Silent" : "Do Not Disturb"
-                                        color: nc.dnd ? nc.accentColor : nc.fgMuted
-                                        font.family: "Inter"
-                                        font.pixelSize: 11
-                                        font.weight: nc.dnd ? Font.DemiBold : Font.Normal
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: dndHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: nc.toggleDnd()
                                 }
                             }
                         }

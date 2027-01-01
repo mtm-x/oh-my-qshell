@@ -823,7 +823,7 @@ ShellRoot {
             themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
-            noPopupsActive: notifyCenter.noPopups
+            noPopupsActive: notifyCenter.silentOnly
             caffeineActive: root.caffeineActive
             onToggleLauncher: { root.closeAllOverlays("launcher"); appLauncher.toggle(""); }
             onTogglePower: { root.closeAllOverlays("power"); powerMenu.toggle(); }
@@ -872,7 +872,7 @@ ShellRoot {
             themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
-            noPopupsActive: notifyCenter.noPopups
+            noPopupsActive: notifyCenter.silentOnly
             caffeineActive: root.caffeineActive
             onToggleLauncher: { root.closeAllOverlays("launcher"); appLauncher.toggle(""); }
             onTogglePower: { root.closeAllOverlays("power"); powerMenu.toggle(); }
@@ -921,7 +921,7 @@ ShellRoot {
             themeMark: root.themeMark
             unreadCount: notifyCenter.history.length
             dndActive: notifyCenter.dnd
-            noPopupsActive: notifyCenter.noPopups
+            noPopupsActive: notifyCenter.silentOnly
             caffeineActive: root.caffeineActive
             onToggleLauncher: { root.closeAllOverlays("launcher"); appLauncher.toggle(""); }
             onTogglePower: { root.closeAllOverlays("power"); powerMenu.toggle(); }
@@ -1165,7 +1165,11 @@ ShellRoot {
         }
 
         function dnd(): void {
-            notifyCenter.toggleDnd();
+            notifyCenter.cycleMode();
+        }
+
+        function mode(m: string): void {
+            notifyCenter.setMode(m);
         }
 
         function noPopups(): void {
