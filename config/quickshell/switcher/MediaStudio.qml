@@ -759,7 +759,7 @@ Item {
                 Item {
                     id: deckShell
                     anchors.centerIn: parent
-                    width: Math.min(studioWin.width - 72, 600)
+                    width: Math.min(studioWin.width - 72, 700)
                     height: cardContent.implicitHeight + 36
 
                     opacity: (ms.open && !ms.closing) ? 1 : 0
@@ -783,26 +783,6 @@ Item {
                         border.width: 1
                         border.color: ms.hairline
 
-                        // Subtle cached ambient art backdrop
-                        Image {
-                            anchors.fill: parent
-                            source: studioWin.artUrl
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: true
-                            sourceSize: Qt.size(200, 200)
-                            opacity: status === Image.Ready ? 0.14 : 0.0
-                        }
-
-                        Rectangle {
-                            anchors.fill: parent
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: "#7008080B" }
-                                GradientStop { position: 0.55; color: "#E608080B" }
-                                GradientStop { position: 1.0; color: "#F608080B" }
-                            }
-                        }
-
                         MouseArea { anchors.fill: parent }
 
                         ColumnLayout {
@@ -812,81 +792,17 @@ Item {
                             anchors.top: parent.top
                             anchors.leftMargin: 20
                             anchors.rightMargin: 20
-                            anchors.topMargin: 16
-                            spacing: 14
+                            anchors.topMargin: 20
+                            spacing: 16
 
-                            // 1. Header: state glyph + player source / flash + close
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 8
-
-                                Text {
-                                    text: studioWin.playing ? "♪" : "󰏤"
-                                    color: studioWin.playing ? ms.accentColor : ms.textMuted
-                                    font.family: ms.monoFont
-                                    font.pixelSize: 12
-                                }
-
-                                Text {
-                                    text: studioWin.statusFlash !== "" ? studioWin.statusFlash : studioWin.sourceLabel
-                                    color: studioWin.statusFlash !== "" ? ms.accentColor : (srcMa.containsMouse ? ms.textPrimary : ms.textMuted)
-                                    font.family: ms.uiFont
-                                    font.pixelSize: 11
-                                    font.weight: Font.Medium
-
-                                    MouseArea {
-                                        id: srcMa
-                                        anchors.fill: parent
-                                        anchors.margins: -4
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (ms.validPlayers.length > 1) {
-                                                ms.playerIndex = (ms.playerIndex + 1) % ms.validPlayers.length;
-                                                studioWin.flash(studioWin.sourceLabel);
-                                            } else {
-                                                ms.openPlayerApp(studioWin.pl);
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    visible: ms.validPlayers.length > 1 && studioWin.statusFlash === ""
-                                    text: (ms.playerIndex + 1) + "/" + ms.validPlayers.length
-                                    color: ms.textMuted
-                                    font.family: ms.monoFont
-                                    font.pixelSize: 10
-                                }
-
-                                Item { Layout.fillWidth: true }
-
-                                Text {
-                                    text: "󰅖"
-                                    color: closeMa.containsMouse ? ms.textPrimary : ms.textMuted
-                                    font.family: ms.monoFont
-                                    font.pixelSize: 12
-
-                                    MouseArea {
-                                        id: closeMa
-                                        anchors.fill: parent
-                                        anchors.margins: -6
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: ms.close()
-                                    }
-                                }
-                            }
-
-                            // 2. Track Identity
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 14
+                                spacing: 20
 
                                 ClippingRectangle {
                                     visible: studioWin.artUrl !== "" && coverArt.status !== Image.Error
-                                    Layout.preferredWidth: 72
-                                    Layout.preferredHeight: 72
+                                    Layout.preferredWidth: 192
+                                    Layout.preferredHeight: 192
                                     radius: ms.innerRadius
                                     color: ms.innerSurface
 
@@ -897,7 +813,7 @@ Item {
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                         cache: true
-                                        sourceSize: Qt.size(180, 180)
+                                        sourceSize: Qt.size(384, 384)
                                         mipmap: true
                                     }
 
@@ -927,35 +843,421 @@ Item {
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    spacing: 4
+                                    Layout.fillHeight: true
+                                    spacing: 10
 
-                                    Text {
+                                    // 1. Header: state glyph + player source / flash + close
+                                    RowLayout {
                                         Layout.fillWidth: true
-                                        text: studioWin.displayTitle
-                                        color: titleMa.containsMouse ? ms.accentColor : ms.textPrimary
-                                        font.family: ms.uiFont
-                                        font.pixelSize: 18
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
+                                        spacing: 8
 
-                                        MouseArea {
-                                            id: titleMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: ms.openPlayerApp(studioWin.pl)
+                                        Text {
+                                            text: studioWin.playing ? "♪" : "󰏤"
+                                            color: studioWin.playing ? ms.accentColor : ms.textMuted
+                                            font.family: ms.monoFont
+                                            font.pixelSize: 12
+                                        }
+
+                                        Text {
+                                            text: studioWin.statusFlash !== "" ? studioWin.statusFlash : studioWin.sourceLabel
+                                            color: studioWin.statusFlash !== "" ? ms.accentColor : (srcMa.containsMouse ? ms.textPrimary : ms.textMuted)
+                                            font.family: ms.uiFont
+                                            font.pixelSize: 12
+                                            font.weight: Font.Medium
+
+                                            MouseArea {
+                                                id: srcMa
+                                                anchors.fill: parent
+                                                anchors.margins: -4
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    if (ms.validPlayers.length > 1) {
+                                                        ms.playerIndex = (ms.playerIndex + 1) % ms.validPlayers.length;
+                                                        studioWin.flash(studioWin.sourceLabel);
+                                                    } else {
+                                                        ms.openPlayerApp(studioWin.pl);
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            visible: ms.validPlayers.length > 1 && studioWin.statusFlash === ""
+                                            text: (ms.playerIndex + 1) + "/" + ms.validPlayers.length
+                                            color: ms.textMuted
+                                            font.family: ms.monoFont
+                                            font.pixelSize: 12
+                                        }
+
+                                        Item { Layout.fillWidth: true }
+
+                                        Text {
+                                            text: "󰅖"
+                                            color: closeMa.containsMouse ? ms.textPrimary : ms.textMuted
+                                            font.family: ms.monoFont
+                                            font.pixelSize: 12
+
+                                            MouseArea {
+                                                id: closeMa
+                                                anchors.fill: parent
+                                                anchors.margins: -6
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: ms.close()
+                                            }
                                         }
                                     }
 
-                                    Text {
+                                ColumnLayout {
+                                            Layout.fillWidth: true
+                                                                                spacing: 4
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: studioWin.displayTitle
+                                                color: titleMa.containsMouse ? ms.accentColor : ms.textPrimary
+                                                font.family: ms.uiFont
+                                                font.pixelSize: 17
+                                                font.weight: Font.DemiBold
+                                                elide: Text.ElideRight
+
+                                                MouseArea {
+                                                    id: titleMa
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: ms.openPlayerApp(studioWin.pl)
+                                                }
+                                            }
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                visible: studioWin.subtitleText !== ""
+                                                text: studioWin.subtitleText
+                                                color: ms.textSub
+                                                font.family: ms.uiFont
+                                                font.pixelSize: 14
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+
+                                    Item { Layout.fillHeight: true }
+
+                                    // 4. Seek Timeline (shown only when track duration is known)
+                                    ColumnLayout {
+                                        visible: studioWin.hasLength
                                         Layout.fillWidth: true
-                                        visible: studioWin.subtitleText !== ""
-                                        text: studioWin.subtitleText
-                                        color: ms.textSub
-                                        font.family: ms.uiFont
-                                        font.pixelSize: 13
-                                        elide: Text.ElideRight
+                                        spacing: 4
+
+                                        Item {
+                                            id: seekWrap
+                                            Layout.fillWidth: true
+                                            Layout.preferredHeight: 16
+
+                                            readonly property real frac: {
+                                                if (!studioWin.hasLength) return 0;
+                                                if (studioWin.seeking) return studioWin.dragFrac;
+                                                return Math.max(0, Math.min(1, studioWin.livePos / studioWin.effectiveLength));
+                                            }
+
+                                            Rectangle {
+                                                id: seekTip
+                                                readonly property bool active: studioWin.canSeek && (seekMa.containsMouse || studioWin.seeking)
+                                                readonly property real tFrac: studioWin.seeking ? studioWin.dragFrac : studioWin.hoverSeekFrac
+                                                visible: active
+                                                y: -20
+                                                x: Math.max(0, Math.min(parent.width - width, parent.width * tFrac - width / 2))
+                                                width: seekTipTxt.implicitWidth + 10
+                                                height: 17
+                                                radius: ms.innerRadius
+                                                color: ms.innerSurface
+                                                border.width: 1
+                                                border.color: ms.hairline
+                                                z: 10
+
+                                                Text {
+                                                    id: seekTipTxt
+                                                    anchors.centerIn: parent
+                                                    text: studioWin.hasLength ? ms.formatDuration(seekTip.tFrac * studioWin.effectiveLength) : "0:00"
+                                                    color: ms.textPrimary
+                                                    font.family: ms.monoFont
+                                                    font.pixelSize: 12
+                                                    font.bold: true
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                id: seekRail
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                height: 3
+                                                radius: 1
+                                                color: "#1BFFFFFF"
+
+                                                Rectangle {
+                                                    anchors.left: parent.left
+                                                    anchors.top: parent.top
+                                                    anchors.bottom: parent.bottom
+                                                    width: Math.max(0, Math.min(parent.width, parent.width * seekWrap.frac))
+                                                    radius: 1
+                                                    color: ms.accentColor
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                visible: studioWin.canSeek
+                                                width: studioWin.seeking ? 3 : 2
+                                                height: (seekMa.containsMouse || studioWin.seeking) ? 12 : 8
+                                                radius: 1
+                                                anchors.verticalCenter: seekRail.verticalCenter
+                                                x: Math.max(0, Math.min(parent.width - width, parent.width * seekWrap.frac - width / 2))
+                                                color: ms.textPrimary
+                                                opacity: (seekMa.containsMouse || studioWin.seeking) ? 1.0 : 0.78
+                                            }
+
+                                            MouseArea {
+                                                id: seekMa
+                                                anchors.fill: parent
+                                                enabled: studioWin.canSeek
+                                                hoverEnabled: true
+                                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+
+                                                function fracAt(mx) { return Math.max(0, Math.min(1, mx / Math.max(1, width))); }
+                                                onPressed: function(ev) { studioWin.seeking = true; studioWin.dragFrac = fracAt(ev.x); }
+                                                onPositionChanged: function(ev) {
+                                                    var f = fracAt(ev.x);
+                                                    studioWin.hoverSeekFrac = f;
+                                                    if (pressed) studioWin.dragFrac = f;
+                                                }
+                                                onReleased: function(ev) {
+                                                    studioWin.dragFrac = fracAt(ev.x);
+                                                    studioWin.seekTo(studioWin.dragFrac * studioWin.effectiveLength);
+                                                    studioWin.seeking = false;
+                                                }
+                                                onCanceled: studioWin.seeking = false
+                                            }
+                                        }
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: ms.formatDuration(studioWin.seeking ? (studioWin.dragFrac * studioWin.effectiveLength) : studioWin.livePos)
+                                                color: studioWin.seeking ? ms.accentColor : ms.textMuted
+                                                font.family: ms.monoFont
+                                                font.pixelSize: 12
+                                            }
+                                            Item { Layout.fillWidth: true }
+                                            Text {
+                                                text: ms.formatDuration(studioWin.effectiveLength)
+                                                color: ms.textMuted
+                                                font.family: ms.monoFont
+                                                font.pixelSize: 12
+                                            }
+                                        }
+                                    }
+
+                                    // 5. Transport & Master Volume Row
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 10
+
+                                        // Left: Shuffle / Loop (only when supported by player)
+                                        RowLayout {
+                                            Layout.preferredWidth: 124
+                                            spacing: 4
+
+                                            Rectangle {
+                                                readonly property bool supported: studioWin.pl !== null && studioWin.pl.shuffleSupported
+                                                readonly property bool active: supported && studioWin.pl.shuffle
+                                                visible: supported
+                                                Layout.preferredWidth: 30; Layout.preferredHeight: 30
+                                                radius: ms.innerRadius
+                                                color: shufMa.containsMouse ? "#0DFFFFFF" : "transparent"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "󰒟"
+                                                    color: parent.active ? ms.accentColor : (shufMa.containsMouse ? ms.textPrimary : ms.textMuted)
+                                                    font.family: ms.monoFont
+                                                    font.pixelSize: 14
+                                                }
+
+                                                MouseArea {
+                                                    id: shufMa
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (!studioWin.pl) return;
+                                                        studioWin.pl.shuffle = !studioWin.pl.shuffle;
+                                                        studioWin.flash(studioWin.pl.shuffle ? "SHUFFLE ON" : "SHUFFLE OFF");
+                                                    }
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                readonly property bool supported: studioWin.pl !== null && studioWin.pl.loopSupported
+                                                readonly property bool active: supported && studioWin.pl.loopState !== MprisLoopState.None
+                                                visible: supported
+                                                Layout.preferredWidth: 30; Layout.preferredHeight: 30
+                                                radius: ms.innerRadius
+                                                color: loopMa.containsMouse ? "#0DFFFFFF" : "transparent"
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: (studioWin.pl && studioWin.pl.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"
+                                                    color: parent.active ? ms.accentColor : (loopMa.containsMouse ? ms.textPrimary : ms.textMuted)
+                                                    font.family: ms.monoFont
+                                                    font.pixelSize: 14
+                                                }
+
+                                                MouseArea {
+                                                    id: loopMa
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        if (!studioWin.pl) return;
+                                                        ms.cycleLoop(studioWin.pl);
+                                                        var st = studioWin.pl.loopState;
+                                                        studioWin.flash(st === MprisLoopState.Track ? "LOOP ONE" : (st === MprisLoopState.Playlist ? "LOOP ALL" : "LOOP OFF"));
+                                                    }
+                                                }
+                                            }
+
+                                            Item { Layout.fillWidth: true }
+                                        }
+
+                                        Item { Layout.fillWidth: true }
+
+                                        // Center: Prev / Play-Pause / Next
+                                        RowLayout {
+                                            spacing: 8
+
+                                            Rectangle {
+                                                readonly property bool canPrev: studioWin.pl !== null && studioWin.pl.canGoPrevious
+                                                Layout.preferredWidth: 34; Layout.preferredHeight: 34
+                                                radius: ms.innerRadius
+                                                color: (canPrev && prevMa.containsMouse) ? "#0DFFFFFF" : "transparent"
+                                                opacity: canPrev ? 1.0 : 0.28
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "󰒮"
+                                                    color: prevMa.containsMouse ? ms.textPrimary : ms.textSub
+                                                    font.family: ms.monoFont
+                                                    font.pixelSize: 17
+                                                }
+
+                                                MouseArea {
+                                                    id: prevMa
+                                                    anchors.fill: parent
+                                                    enabled: parent.canPrev
+                                                    hoverEnabled: true
+                                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                    onClicked: if (studioWin.pl) studioWin.pl.previous()
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                readonly property bool canToggle: studioWin.pl !== null && (studioWin.pl.canTogglePlaying || studioWin.pl.canPlay || studioWin.pl.canPause)
+                                                Layout.preferredWidth: 46; Layout.preferredHeight: 34
+                                                radius: ms.innerRadius
+                                                color: ms.accentColor
+                                                opacity: canToggle ? (playMa.pressed ? 0.85 : 1.0) : 0.35
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    anchors.horizontalCenterOffset: studioWin.playing ? 0 : 1
+                                                    text: studioWin.playing ? "󰏤" : "󰐊"
+                                                    color: ms.fgOnAccent
+                                                    font.family: ms.monoFont
+                                                    font.pixelSize: 17
+                                                }
+
+                                                MouseArea {
+                                                    id: playMa
+                                                    anchors.fill: parent
+                                                    enabled: parent.canToggle
+                                                    hoverEnabled: true
+                                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                    onClicked: if (studioWin.pl) studioWin.pl.togglePlaying()
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                readonly property bool canNext: studioWin.pl !== null && studioWin.pl.canGoNext
+                                                Layout.preferredWidth: 34; Layout.preferredHeight: 34
+                                                radius: ms.innerRadius
+                                                color: (canNext && nextMa.containsMouse) ? "#0DFFFFFF" : "transparent"
+                                                opacity: canNext ? 1.0 : 0.28
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "󰒭"
+                                                    color: nextMa.containsMouse ? ms.textPrimary : ms.textSub
+                                                    font.family: ms.monoFont
+                                                    font.pixelSize: 17
+                                                }
+
+                                                MouseArea {
+                                                    id: nextMa
+                                                    anchors.fill: parent
+                                                    enabled: parent.canNext
+                                                    hoverEnabled: true
+                                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                    onClicked: if (studioWin.pl) studioWin.pl.next()
+                                                }
+                                            }
+                                        }
+
+                                        Item { Layout.fillWidth: true }
+
+                                        // Right: Volume PrecisionFader
+                                        RowLayout {
+                                            Layout.preferredWidth: 124
+                                            spacing: 8
+
+                                            Text {
+                                                text: studioWin.sinkMuted || studioWin.displayVol <= 0.005 ? "󰝟" : (studioWin.displayVol < 0.45 ? "󰖀" : "󰕾")
+                                                color: studioWin.sinkMuted ? ms.accentColor : (volIconMa.containsMouse ? ms.textPrimary : ms.textMuted)
+                                                font.family: ms.monoFont
+                                                font.pixelSize: 14
+
+                                                MouseArea {
+                                                    id: volIconMa
+                                                    anchors.fill: parent
+                                                    anchors.margins: -4
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: studioWin.toggleMute()
+                                                }
+                                            }
+
+                                            PrecisionFader {
+                                                Layout.fillWidth: true
+                                                value: studioWin.displayVol
+                                                muted: studioWin.sinkMuted
+                                                accentColor: ms.accentColor
+                                                railHeight: 3
+                                                notchHeight: 11
+                                                onMoved: function(v) {
+                                                    if (studioWin.activeSink) ms.setNodeVol(studioWin.activeSink, v);
+                                                    else if (studioWin.pl && studioWin.hasPlayerVol) studioWin.pl.volume = v;
+                                                }
+                                            }
+
+                                            Text {
+                                                Layout.preferredWidth: 30
+                                                horizontalAlignment: Text.AlignRight
+                                                text: studioWin.sinkMuted ? "0%" : (Math.round(studioWin.displayVol * 100) + "%")
+                                                color: studioWin.sinkMuted ? ms.accentColor : ms.textMuted
+                                                font.family: ms.monoFont
+                                                font.pixelSize: 12
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -963,7 +1265,7 @@ Item {
                             // 3. Single-Mode PipeWire Spectrum Bars (zero fake waves, zero glow blobs)
                             Item {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 92
+                                Layout.preferredHeight: 56
 
                                 Canvas {
                                     id: vizCanvas
@@ -1014,322 +1316,6 @@ Item {
                                                 ctx.fillRect(bx, baseY - capH - 3, barW, 1.5);
                                             }
                                         }
-                                    }
-                                }
-                            }
-
-                            // 4. Seek Timeline (shown only when track duration is known)
-                            ColumnLayout {
-                                visible: studioWin.hasLength
-                                Layout.fillWidth: true
-                                spacing: 4
-
-                                Item {
-                                    id: seekWrap
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 16
-
-                                    readonly property real frac: {
-                                        if (!studioWin.hasLength) return 0;
-                                        if (studioWin.seeking) return studioWin.dragFrac;
-                                        return Math.max(0, Math.min(1, studioWin.livePos / studioWin.effectiveLength));
-                                    }
-
-                                    Rectangle {
-                                        id: seekTip
-                                        readonly property bool active: studioWin.canSeek && (seekMa.containsMouse || studioWin.seeking)
-                                        readonly property real tFrac: studioWin.seeking ? studioWin.dragFrac : studioWin.hoverSeekFrac
-                                        visible: active
-                                        y: -20
-                                        x: Math.max(0, Math.min(parent.width - width, parent.width * tFrac - width / 2))
-                                        width: seekTipTxt.implicitWidth + 10
-                                        height: 17
-                                        radius: ms.innerRadius
-                                        color: ms.innerSurface
-                                        border.width: 1
-                                        border.color: ms.hairline
-                                        z: 10
-
-                                        Text {
-                                            id: seekTipTxt
-                                            anchors.centerIn: parent
-                                            text: studioWin.hasLength ? ms.formatDuration(seekTip.tFrac * studioWin.effectiveLength) : "0:00"
-                                            color: ms.textPrimary
-                                            font.family: ms.monoFont
-                                            font.pixelSize: 9
-                                            font.bold: true
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        id: seekRail
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        height: 3
-                                        radius: 1
-                                        color: "#1BFFFFFF"
-
-                                        Rectangle {
-                                            anchors.left: parent.left
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
-                                            width: Math.max(0, Math.min(parent.width, parent.width * seekWrap.frac))
-                                            radius: 1
-                                            color: ms.accentColor
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        visible: studioWin.canSeek
-                                        width: studioWin.seeking ? 3 : 2
-                                        height: (seekMa.containsMouse || studioWin.seeking) ? 12 : 8
-                                        radius: 1
-                                        anchors.verticalCenter: seekRail.verticalCenter
-                                        x: Math.max(0, Math.min(parent.width - width, parent.width * seekWrap.frac - width / 2))
-                                        color: ms.textPrimary
-                                        opacity: (seekMa.containsMouse || studioWin.seeking) ? 1.0 : 0.78
-                                    }
-
-                                    MouseArea {
-                                        id: seekMa
-                                        anchors.fill: parent
-                                        enabled: studioWin.canSeek
-                                        hoverEnabled: true
-                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-
-                                        function fracAt(mx) { return Math.max(0, Math.min(1, mx / Math.max(1, width))); }
-                                        onPressed: function(ev) { studioWin.seeking = true; studioWin.dragFrac = fracAt(ev.x); }
-                                        onPositionChanged: function(ev) {
-                                            var f = fracAt(ev.x);
-                                            studioWin.hoverSeekFrac = f;
-                                            if (pressed) studioWin.dragFrac = f;
-                                        }
-                                        onReleased: function(ev) {
-                                            studioWin.dragFrac = fracAt(ev.x);
-                                            studioWin.seekTo(studioWin.dragFrac * studioWin.effectiveLength);
-                                            studioWin.seeking = false;
-                                        }
-                                        onCanceled: studioWin.seeking = false
-                                    }
-                                }
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Text {
-                                        text: ms.formatDuration(studioWin.seeking ? (studioWin.dragFrac * studioWin.effectiveLength) : studioWin.livePos)
-                                        color: studioWin.seeking ? ms.accentColor : ms.textMuted
-                                        font.family: ms.monoFont
-                                        font.pixelSize: 10
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                    Text {
-                                        text: ms.formatDuration(studioWin.effectiveLength)
-                                        color: ms.textMuted
-                                        font.family: ms.monoFont
-                                        font.pixelSize: 10
-                                    }
-                                }
-                            }
-
-                            // 5. Transport & Master Volume Row
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 10
-
-                                // Left: Shuffle / Loop (only when supported by player)
-                                RowLayout {
-                                    Layout.preferredWidth: 148
-                                    spacing: 4
-
-                                    Rectangle {
-                                        readonly property bool supported: studioWin.pl !== null && studioWin.pl.shuffleSupported
-                                        readonly property bool active: supported && studioWin.pl.shuffle
-                                        visible: supported
-                                        Layout.preferredWidth: 30; Layout.preferredHeight: 30
-                                        radius: ms.innerRadius
-                                        color: shufMa.containsMouse ? "#0DFFFFFF" : "transparent"
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰒟"
-                                            color: parent.active ? ms.accentColor : (shufMa.containsMouse ? ms.textPrimary : ms.textMuted)
-                                            font.family: ms.monoFont
-                                            font.pixelSize: 14
-                                        }
-
-                                        MouseArea {
-                                            id: shufMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                if (!studioWin.pl) return;
-                                                studioWin.pl.shuffle = !studioWin.pl.shuffle;
-                                                studioWin.flash(studioWin.pl.shuffle ? "SHUFFLE ON" : "SHUFFLE OFF");
-                                            }
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        readonly property bool supported: studioWin.pl !== null && studioWin.pl.loopSupported
-                                        readonly property bool active: supported && studioWin.pl.loopState !== MprisLoopState.None
-                                        visible: supported
-                                        Layout.preferredWidth: 30; Layout.preferredHeight: 30
-                                        radius: ms.innerRadius
-                                        color: loopMa.containsMouse ? "#0DFFFFFF" : "transparent"
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: (studioWin.pl && studioWin.pl.loopState === MprisLoopState.Track) ? "󰑘" : "󰑖"
-                                            color: parent.active ? ms.accentColor : (loopMa.containsMouse ? ms.textPrimary : ms.textMuted)
-                                            font.family: ms.monoFont
-                                            font.pixelSize: 14
-                                        }
-
-                                        MouseArea {
-                                            id: loopMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                if (!studioWin.pl) return;
-                                                ms.cycleLoop(studioWin.pl);
-                                                var st = studioWin.pl.loopState;
-                                                studioWin.flash(st === MprisLoopState.Track ? "LOOP ONE" : (st === MprisLoopState.Playlist ? "LOOP ALL" : "LOOP OFF"));
-                                            }
-                                        }
-                                    }
-
-                                    Item { Layout.fillWidth: true }
-                                }
-
-                                Item { Layout.fillWidth: true }
-
-                                // Center: Prev / Play-Pause / Next
-                                RowLayout {
-                                    spacing: 8
-
-                                    Rectangle {
-                                        readonly property bool canPrev: studioWin.pl !== null && studioWin.pl.canGoPrevious
-                                        Layout.preferredWidth: 34; Layout.preferredHeight: 34
-                                        radius: ms.innerRadius
-                                        color: (canPrev && prevMa.containsMouse) ? "#0DFFFFFF" : "transparent"
-                                        opacity: canPrev ? 1.0 : 0.28
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰒮"
-                                            color: prevMa.containsMouse ? ms.textPrimary : ms.textSub
-                                            font.family: ms.monoFont
-                                            font.pixelSize: 18
-                                        }
-
-                                        MouseArea {
-                                            id: prevMa
-                                            anchors.fill: parent
-                                            enabled: parent.canPrev
-                                            hoverEnabled: true
-                                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                            onClicked: if (studioWin.pl) studioWin.pl.previous()
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        readonly property bool canToggle: studioWin.pl !== null && (studioWin.pl.canTogglePlaying || studioWin.pl.canPlay || studioWin.pl.canPause)
-                                        Layout.preferredWidth: 46; Layout.preferredHeight: 34
-                                        radius: ms.innerRadius
-                                        color: ms.accentColor
-                                        opacity: canToggle ? (playMa.pressed ? 0.85 : 1.0) : 0.35
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            anchors.horizontalCenterOffset: studioWin.playing ? 0 : 1
-                                            text: studioWin.playing ? "󰏤" : "󰐊"
-                                            color: ms.fgOnAccent
-                                            font.family: ms.monoFont
-                                            font.pixelSize: 17
-                                        }
-
-                                        MouseArea {
-                                            id: playMa
-                                            anchors.fill: parent
-                                            enabled: parent.canToggle
-                                            hoverEnabled: true
-                                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                            onClicked: if (studioWin.pl) studioWin.pl.togglePlaying()
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        readonly property bool canNext: studioWin.pl !== null && studioWin.pl.canGoNext
-                                        Layout.preferredWidth: 34; Layout.preferredHeight: 34
-                                        radius: ms.innerRadius
-                                        color: (canNext && nextMa.containsMouse) ? "#0DFFFFFF" : "transparent"
-                                        opacity: canNext ? 1.0 : 0.28
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰒭"
-                                            color: nextMa.containsMouse ? ms.textPrimary : ms.textSub
-                                            font.family: ms.monoFont
-                                            font.pixelSize: 18
-                                        }
-
-                                        MouseArea {
-                                            id: nextMa
-                                            anchors.fill: parent
-                                            enabled: parent.canNext
-                                            hoverEnabled: true
-                                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                            onClicked: if (studioWin.pl) studioWin.pl.next()
-                                        }
-                                    }
-                                }
-
-                                Item { Layout.fillWidth: true }
-
-                                // Right: Volume PrecisionFader
-                                RowLayout {
-                                    Layout.preferredWidth: 148
-                                    spacing: 8
-
-                                    Text {
-                                        text: studioWin.sinkMuted || studioWin.displayVol <= 0.005 ? "󰝟" : (studioWin.displayVol < 0.45 ? "󰖀" : "󰕾")
-                                        color: studioWin.sinkMuted ? ms.accentColor : (volIconMa.containsMouse ? ms.textPrimary : ms.textMuted)
-                                        font.family: ms.monoFont
-                                        font.pixelSize: 14
-
-                                        MouseArea {
-                                            id: volIconMa
-                                            anchors.fill: parent
-                                            anchors.margins: -4
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: studioWin.toggleMute()
-                                        }
-                                    }
-
-                                    PrecisionFader {
-                                        Layout.fillWidth: true
-                                        value: studioWin.displayVol
-                                        muted: studioWin.sinkMuted
-                                        accentColor: ms.accentColor
-                                        railHeight: 3
-                                        notchHeight: 11
-                                        onMoved: function(v) {
-                                            if (studioWin.activeSink) ms.setNodeVol(studioWin.activeSink, v);
-                                            else if (studioWin.pl && studioWin.hasPlayerVol) studioWin.pl.volume = v;
-                                        }
-                                    }
-
-                                    Text {
-                                        Layout.preferredWidth: 30
-                                        horizontalAlignment: Text.AlignRight
-                                        text: studioWin.sinkMuted ? "0%" : (Math.round(studioWin.displayVol * 100) + "%")
-                                        color: studioWin.sinkMuted ? ms.accentColor : ms.textMuted
-                                        font.family: ms.monoFont
-                                        font.pixelSize: 10
                                     }
                                 }
                             }
