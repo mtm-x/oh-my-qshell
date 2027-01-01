@@ -268,7 +268,7 @@ hl.bind(MOD .. " + SHIFT + T", hl.dsp.exec_cmd(home .. "/.config/personal_script
 hl.bind(MOD .. " + CTRL + T",  hl.dsp.exec_cmd(home .. "/.config/personal_scripts/theme-switch.sh --toggle"),                            { description = "Toggle desktop theme" })
 hl.bind(MOD .. " + L",         hl.dsp.exec_cmd("pidof hyprlock || hyprlock"),                                                             { description = "Lock screen" })
 hl.bind(MOD .. " + slash",     hl.dsp.exec_cmd("qs -c switcher ipc call keybinds toggle"),                                                { description = "Keybindings cheat-sheet" })
-hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd(home .. "/.config/wlogout/logout-simple.sh"),                                              { description = "Logout menu" })
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd("qs -c switcher ipc call power toggle"),                                                   { description = "Power console" })
 
 -- Live-preview window/workspace switcher: hold SUPER, tap TAB/SHIFT+TAB, release SUPER to switch
 local switcher_active = false
@@ -437,10 +437,27 @@ hl.layer_rule({
 })
 
 hl.layer_rule({
-    name    = "wlogout-blur",
-    match   = { namespace = "^logout_dialog$" },
-    blur    = true,
-    no_anim = true,
+    name         = "quickshell-bar",
+    match        = { namespace = "^quickshell-bar$" },
+    blur         = true,
+    ignore_alpha = 0.05,
+    no_anim      = true,
+})
+
+hl.layer_rule({
+    name         = "quickshell-tray-menu",
+    match        = { namespace = "^quickshell-tray-menu$" },
+    blur         = true,
+    ignore_alpha = 0.05,
+    no_anim      = true,
+})
+
+hl.layer_rule({
+    name         = "quickshell-notify-badge",
+    match        = { namespace = "^quickshell-notify-badge$" },
+    blur         = true,
+    ignore_alpha = 0.05,
+    no_anim      = true,
 })
 
 hl.layer_rule({
@@ -551,7 +568,7 @@ hl.layer_rule({
     name         = "quickshell-wifi",
     match        = { namespace = "^quickshell-wifi$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -559,7 +576,7 @@ hl.layer_rule({
     name         = "quickshell-bluetooth",
     match        = { namespace = "^quickshell-bluetooth$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -698,14 +715,6 @@ hl.window_rule({
 })
 
 hl.window_rule({
-    name   = "tty-clock",
-    match  = { class = "^(tty-clock-window)$" },
-    float  = true,
-    size   = "(monitor_w*0.4) (monitor_h*0.35)",
-    center = true,
-})
-
-hl.window_rule({
     name    = "quickshell-calculator",
     match   = { title = "^(Calculator)$" },
     float   = true,
@@ -718,25 +727,9 @@ hl.window_rule({
     name    = "quickshell-notes-float",
     match   = { initial_title = "^(Notes Float)$" },
     float   = true,
-    size    = "920 588",
+    size    = "780 540",
     center  = true,
     no_anim = true,
-})
-
-hl.window_rule({
-    name   = "bluetui",
-    match  = { class = "^(bluetui-window)$" },
-    float  = true,
-    size   = "(monitor_w*0.7) (monitor_h*0.7)",
-    center = true,
-})
-
-hl.window_rule({
-    name   = "nmtui",
-    match  = { class = "^(nmtui-window)$" },
-    float  = true,
-    size   = "(monitor_w*0.55) (monitor_h*0.6)",
-    center = true,
 })
 
 hl.window_rule({
@@ -779,11 +772,11 @@ hl.window_rule({
     no_anim = true,
 })
 
--- Distinct border on floating windows so near-fullscreen floats are immediately obvious
+-- Distinct theme-tinted border on floating windows
 hl.window_rule({
     name         = "floating-window-border",
     match        = { float = true, fullscreen = false },
-    border_color = { colors = { "rgba(38bdf8ee)", "rgba(0284c7cc)" }, angle = 45 },
+    border_color = { colors = { ACCENT, ACCENT_DEEP }, angle = 45 },
 })
 
 -- Common floating dialogs
