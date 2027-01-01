@@ -33,6 +33,15 @@ if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
     _comp_options+=(globdots)
 fi
 
+# Replace harsh green background on world-writable dirs (ow/tw) with underlined bold blue
+if [[ -z "$LS_COLORS" ]] && command -v dircolors >/dev/null 2>&1; then
+    eval "$(dircolors -b)"
+fi
+LS_COLORS="${LS_COLORS%:}"
+LS_COLORS="${LS_COLORS%:ow=01;04;34:tw=01;04;34}:ow=01;04;34:tw=01;04;34"
+export LS_COLORS
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
 # Starship prompt (cached init + static pre-render per precmd)
 if command -v starship >/dev/null 2>&1; then
     export STARSHIP_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/starship"
@@ -185,3 +194,4 @@ alias TAS_DIR="/home/mtm/aurix/das/TAS_V1_1_0/bin/"
 alias hg="kitty +kitten hyperlinked_grep"
 alias hp="~/.config/personal_scripts/hypr-profile"
 alias vi="vim"
+alias rpi="kitten ssh rpi"
