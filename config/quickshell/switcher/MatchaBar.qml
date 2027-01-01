@@ -13,6 +13,7 @@ import QtQuick.Layouts
 Item {
     id: mb
 
+    property var barState: null
     property int unreadCount: 0
     property bool dndActive: false
     property bool noPopupsActive: false
@@ -20,6 +21,9 @@ Item {
     property string focusLabel: ""
     property bool focusRunning: false
 
+    signal toggleLauncher()
+    signal togglePower()
+    signal toggleBluetooth()
     signal toggleNotifications()
     signal toggleDnd()
     signal toggleCaffeine()
@@ -36,6 +40,7 @@ Item {
     signal mediaHoverExit()
     signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
     signal widgetHoverExit()
+    signal pinWidget(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
 
 
     property color accentColor: "#a3c962"
@@ -59,14 +64,17 @@ Item {
         objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
     }
 
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property int volPct: (sink && sink.audio) ? Math.round(sink.audio.volume * 100) : 0
-    readonly property bool volMuted: (sink && sink.audio) ? sink.audio.muted : false
+    readonly property var sink: barState ? barState.sink : Pipewire.defaultAudioSink
+    readonly property int volPct: barState ? barState.volPct : ((sink && sink.audio) ? Math.round(sink.audio.volume * 100) : 0)
+    readonly property bool volMuted: barState ? barState.volMuted : ((sink && sink.audio) ? sink.audio.muted : false)
 
-    readonly property var bat: UPower.displayDevice
-    readonly property int batPct: (bat && bat.ready) ? Math.round(bat.percentage * 100) : -1
-    readonly property bool batCharging: (bat && bat.ready) ? !UPower.onBattery : false
-    readonly property bool batPlugged: batCharging && batPct >= 98
+    readonly property var bat: barState ? barState.bat : UPower.displayDevice
+    readonly property int batPct: barState ? barState.batPct : ((bat && bat.ready) ? Math.round(bat.percentage * 100) : -1)
+    readonly property bool batCharging: barState ? barState.batCharging : ((bat && bat.ready) ? !UPower.onBattery : false)
+    readonly property bool batPlugged: barState ? barState.batPlugged : (batCharging && batPct >= 98)
+    readonly property bool btPowered: barState ? barState.btPowered : false
+    readonly property int btConnectedCount: barState ? barState.btConnectedCount : 0
+    readonly property string btIcon: barState ? barState.btIcon : "󰂯"
 
     readonly property var netInfo: {
         var devs = Networking.devices ? Networking.devices.values : [];
@@ -322,11 +330,10 @@ Item {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: mb.themeMark
+                                text: "✦"
                                 color: mLaunchMa.containsMouse ? mb.fgOnAccent : mb.accentColor
-                                font.family: "Noto Sans CJK JP"
-                                font.pixelSize: 12
-                                font.bold: true
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 13
                             }
 
                             MouseArea {
@@ -336,9 +343,9 @@ Item {
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: function(ev) {
-                                    if (ev.button === Qt.RightButton) mb.execSh("~/.config/wlogout/logout-simple.sh");
+                                    if (ev.button === Qt.RightButton) mb.togglePower();
                                     else if (ev.button === Qt.MiddleButton) mb.openThemePicker();
-                                    else mb.execSh("qs -c switcher ipc call launcher toggle");
+                                    else mb.toggleLauncher();
                                 }
                             }
                         }
@@ -508,13 +515,21 @@ Item {
                                 id: mClockMa
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
                                 onEntered: {
                                     var p = mClockPill.mapToItem(null, Math.round(mClockPill.width / 2), 0);
                                     mb.widgetHoverEnter("clock", matchaWin.modelData, matchaWin.margins.left + Math.round(p.x), matchaWin.margins.top + matchaWin.implicitHeight, false);
                                 }
                                 onExited: mb.widgetHoverExit()
-                                onClicked: mb.toggleClock()
+                                onClicked: function(ev) {
+                                    if (ev.button === Qt.RightButton) {
+                                        mb.toggleClock();
+                                    } else {
+                                        var p = mClockPill.mapToItem(null, Math.round(mClockPill.width / 2), 0);
+                                        mb.pinWidget("clock", matchaWin.modelData, matchaWin.margins.left + Math.round(p.x), matchaWin.margins.top + matchaWin.implicitHeight, false);
+                                    }
+                                }
                             }
                         }
 
@@ -643,7 +658,7 @@ Item {
                                 id: mVolMa
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
                                 onEntered: {
                                     var p = mVolPill.mapToItem(null, Math.round(mVolPill.width / 2), 0);
@@ -651,12 +666,37 @@ Item {
                                 }
                                 onExited: mb.widgetHoverExit()
                                 onClicked: function(ev) {
-                                    if (ev.button === Qt.RightButton) mb.toggleAudio();
-                                    else mb.toggleMute();
+                                    if (ev.button === Qt.MiddleButton || ev.button === Qt.RightButton) mb.toggleMute();
+                                    else mb.toggleAudio();
                                 }
                                 onWheel: function(w) {
                                     mb.setVolumeFraction((mb.volPct / 100.0) + (w.angleDelta.y > 0 ? 0.05 : -0.05));
                                 }
+                            }
+                        }
+
+                        // Bluetooth
+                        Rectangle {
+                            id: mBtPill
+                            Layout.preferredWidth: 26
+                            Layout.preferredHeight: 24
+                            radius: 7
+                            color: mBtMa.containsMouse ? mb.aTint(0.094) : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: mb.btIcon
+                                color: mb.btConnectedCount > 0 ? mb.accentColor : (mb.btPowered ? (mBtMa.containsMouse ? mb.accentColor : mb.fgMuted) : mb.fgDim)
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 13
+                            }
+
+                            MouseArea {
+                                id: mBtMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: mb.toggleBluetooth()
                             }
                         }
 
@@ -737,6 +777,10 @@ Item {
                                     mb.widgetHoverEnter("battery", matchaWin.modelData, matchaWin.margins.left + Math.round(p.x), matchaWin.margins.top + matchaWin.implicitHeight, false);
                                 }
                                 onExited: mb.widgetHoverExit()
+                                onClicked: {
+                                    var p = mBatPill.mapToItem(null, Math.round(mBatPill.width / 2), 0);
+                                    mb.pinWidget("battery", matchaWin.modelData, matchaWin.margins.left + Math.round(p.x), matchaWin.margins.top + matchaWin.implicitHeight, false);
+                                }
                             }
                         }
 

@@ -14,6 +14,7 @@ import QtQuick.Layouts
 Item {
     id: tc
 
+    property var barState: null
     property int unreadCount: 0
     property bool dndActive: false
     property bool noPopupsActive: false
@@ -21,6 +22,9 @@ Item {
     property string focusLabel: ""
     property bool focusRunning: false
 
+    signal toggleLauncher()
+    signal togglePower()
+    signal toggleBluetooth()
     signal toggleNotifications()
     signal toggleDnd()
     signal toggleCaffeine()
@@ -33,10 +37,11 @@ Item {
     signal openThemePicker()
     signal toggleTheme()
     signal openTrayMenu(var trayItem, int anchorX, int anchorY)
-    signal mediaHoverEnter(var targetScreen, int anchorX, int barBottomY)
+    signal mediaHoverEnter(var targetScreen, int anchorX, int barBottomY, bool isSide)
     signal mediaHoverExit()
     signal widgetHoverEnter(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
     signal widgetHoverExit()
+    signal pinWidget(string kind, var targetScreen, int anchorX, int anchorY, bool isSide)
 
 
     property color accentColor: "#e05a33"
@@ -60,14 +65,17 @@ Item {
         objects: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
     }
 
-    readonly property var sink: Pipewire.defaultAudioSink
-    readonly property int volPct: (sink && sink.audio) ? Math.round(sink.audio.volume * 100) : 0
-    readonly property bool volMuted: (sink && sink.audio) ? sink.audio.muted : false
+    readonly property var sink: barState ? barState.sink : Pipewire.defaultAudioSink
+    readonly property int volPct: barState ? barState.volPct : ((sink && sink.audio) ? Math.round(sink.audio.volume * 100) : 0)
+    readonly property bool volMuted: barState ? barState.volMuted : ((sink && sink.audio) ? sink.audio.muted : false)
 
-    readonly property var bat: UPower.displayDevice
-    readonly property int batPct: (bat && bat.ready) ? Math.round(bat.percentage * 100) : -1
-    readonly property bool batCharging: (bat && bat.ready) ? !UPower.onBattery : false
-    readonly property bool batPlugged: batCharging && batPct >= 98
+    readonly property var bat: barState ? barState.bat : UPower.displayDevice
+    readonly property int batPct: barState ? barState.batPct : ((bat && bat.ready) ? Math.round(bat.percentage * 100) : -1)
+    readonly property bool batCharging: barState ? barState.batCharging : ((bat && bat.ready) ? !UPower.onBattery : false)
+    readonly property bool batPlugged: barState ? barState.batPlugged : (batCharging && batPct >= 98)
+    readonly property bool btPowered: barState ? barState.btPowered : false
+    readonly property int btConnectedCount: barState ? barState.btConnectedCount : 0
+    readonly property string btIcon: barState ? barState.btIcon : "󰂯"
 
     readonly property var netInfo: {
         var devs = Networking.devices ? Networking.devices.values : [];
@@ -361,11 +369,10 @@ Item {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: tc.themeMark
+                                text: "✦"
                                 color: tcLaunchMa.containsMouse ? tc.fgOnAccent : tc.accentHi
-                                font.family: "Noto Sans CJK JP"
-                                font.pixelSize: 13
-                                font.bold: true
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 14
                             }
 
                             MouseArea {
@@ -375,9 +382,9 @@ Item {
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: function(ev) {
-                                    if (ev.button === Qt.RightButton) tc.execSh("~/.config/wlogout/logout-simple.sh");
+                                    if (ev.button === Qt.RightButton) tc.togglePower();
                                     else if (ev.button === Qt.MiddleButton) tc.openThemePicker();
-                                    else tc.execSh("qs -c switcher ipc call launcher toggle");
+                                    else tc.toggleLauncher();
                                 }
                             }
                         }
@@ -557,13 +564,21 @@ Item {
                                 id: tcClockMa
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
                                 onEntered: {
                                     var p = tcClockPill.mapToItem(null, 0, Math.round(tcClockPill.height / 2));
                                     tc.widgetHoverEnter("clock", tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth, Math.max(12, Math.round(p.y) - 120), true);
                                 }
                                 onExited: tc.widgetHoverExit()
-                                onClicked: tc.toggleClock()
+                                onClicked: function(ev) {
+                                    if (ev.button === Qt.RightButton) {
+                                        tc.toggleClock();
+                                    } else {
+                                        var p = tcClockPill.mapToItem(null, 0, Math.round(tcClockPill.height / 2));
+                                        tc.pinWidget("clock", tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth, Math.max(12, Math.round(p.y) - 120), true);
+                                    }
+                                }
                             }
                         }
 
@@ -585,7 +600,7 @@ Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: tc.formatMonthShort()
                                 color: tc.fgDim
-                                font.family: "IBM Plex Sans"
+                                font.family: "Inter"
                                 font.pixelSize: 9
                                 font.letterSpacing: 0.6
                             }
@@ -623,8 +638,8 @@ Item {
                                 onEntered: {
                                     if (!tcMediaOrb.active) return;
                                     var p = tcMediaOrb.mapToItem(null, 0, Math.round(tcMediaOrb.height / 2));
-                                    var targetY = Math.max(18, Math.min(tcWin.height - 260, Math.round(p.y) - 60));
-                                    tc.mediaHoverEnter(tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth + 210, targetY);
+                                    var targetY = Math.max(18, Math.min(tcWin.height - 260, Math.round(p.y)));
+                                    tc.mediaHoverEnter(tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth, targetY, true);
                                 }
                                 onExited: tc.mediaHoverExit()
                                 onClicked: function(ev) {
@@ -721,7 +736,7 @@ Item {
                                         visible: !tcTrayImg.visible
                                         text: tc.trayFallbackGlyph(tcTrayBtn.modelData)
                                         color: tcTrayMa.containsMouse ? tc.accentHi : tc.fgMuted
-                                        font.family: "IBM Plex Sans"
+                                        font.family: "Inter"
                                         font.pixelSize: 10
                                         font.bold: true
                                     }
@@ -815,7 +830,7 @@ Item {
                                 id: tcVolMa
                                 anchors.fill: parent
                                 hoverEnabled: true
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                                 cursorShape: Qt.PointingHandCursor
                                 onEntered: {
                                     var p = tcVolPill.mapToItem(null, 0, Math.round(tcVolPill.height / 2));
@@ -823,12 +838,38 @@ Item {
                                 }
                                 onExited: tc.widgetHoverExit()
                                 onClicked: function(ev) {
-                                    if (ev.button === Qt.RightButton) tc.toggleAudio();
-                                    else tc.toggleMute();
+                                    if (ev.button === Qt.MiddleButton || ev.button === Qt.RightButton) tc.toggleMute();
+                                    else tc.toggleAudio();
                                 }
                                 onWheel: function(w) {
                                     tc.setVolumeFraction((tc.volPct / 100.0) + (w.angleDelta.y > 0 ? 0.05 : -0.05));
                                 }
+                            }
+                        }
+
+                        // Bluetooth
+                        Rectangle {
+                            id: tcBtPill
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 32
+                            height: 24
+                            radius: 7
+                            color: tcBtMa.containsMouse ? tc.aTint(0.11) : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: tc.btIcon
+                                color: tc.btConnectedCount > 0 ? tc.accentColor : (tc.btPowered ? tc.fgMuted : tc.fgDim)
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 13
+                            }
+
+                            MouseArea {
+                                id: tcBtMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: tc.toggleBluetooth()
                             }
                         }
 
@@ -913,6 +954,10 @@ Item {
                                     tc.widgetHoverEnter("battery", tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth, Math.max(12, Math.round(p.y) - 110), true);
                                 }
                                 onExited: tc.widgetHoverExit()
+                                onClicked: {
+                                    var p = tcBatPill.mapToItem(null, 0, Math.round(tcBatPill.height / 2));
+                                    tc.pinWidget("battery", tcWin.modelData, tcWin.margins.left + tcWin.implicitWidth, Math.max(12, Math.round(p.y) - 110), true);
+                                }
                             }
                         }
 

@@ -18,7 +18,46 @@ ShellRoot {
     property string barStyle: "auto"
     property string launcherStyle: "auto"
     property string lockStyle: "auto"
-    readonly property string effectiveBarId: (root.barStyle === "auto" || root.barStyle === "") ? root.activeThemeId : root.barStyle
+    readonly property string effectiveBarId: {
+        var raw = (root.barStyle === "auto" || root.barStyle === "") ? root.activeThemeId : root.barStyle;
+        if (raw === "matcha") return "matcha";
+        if (raw === "terracotta") return "terracotta";
+        if (raw === "monolith" || raw === "floating" || raw === "kintsugi" || raw === "nordic") return "monolith";
+        return "sumi-ink";
+    }
+
+    ThemeTokens {
+        id: themeTokens
+        themeId: root.activeThemeId
+        themeSurfaceBg: root.themeSurfaceBg
+        accentColor: root.themeAccent
+        fgOnAccent: root.themeFgOnAccent
+    }
+
+    BarState {
+        id: barState
+    }
+
+    function closeAllOverlays(exceptId) {
+        if (exceptId !== "hover") barHoverCard.closeNow();
+        if (exceptId !== "mediaPopup") mediaPopup.closeNow();
+        if (exceptId !== "tray") trayMenu.close();
+        if (exceptId !== "launcher" && appLauncher.open) appLauncher.close();
+        if (exceptId !== "power" && powerMenu.open) powerMenu.close();
+        if (exceptId !== "wifi" && wifiPanel.open) wifiPanel.close();
+        if (exceptId !== "bluetooth" && bluetoothPanel.open) bluetoothPanel.close();
+        if (exceptId !== "audio" && audioPanel.open) audioPanel.close();
+        if (exceptId !== "notify" && notifyCenter.drawerOpen) notifyCenter.drawerOpen = false;
+        if (exceptId !== "clipboard" && clipboardPanel.open) clipboardPanel.close();
+        if (exceptId !== "keybinds" && keybindsPanel.open) keybindsPanel.close();
+        if (exceptId !== "focus" && focusPanel.open) focusPanel.close();
+        if (exceptId !== "session" && sessionPanel.open) sessionPanel.close();
+        if (exceptId !== "media" && mediaStudio.open) mediaStudio.close();
+        if (exceptId !== "clock" && clockOverlay.open) clockOverlay.close();
+        if (exceptId !== "wallpaper" && wallpaperPicker.open) wallpaperPicker.close();
+        if (exceptId !== "capture" && captureHud.open) captureHud.close();
+        if (exceptId !== "picker" && root.pickerOpen) root.pickerOpen = false;
+    }
 
     property color themeAccent: "#dc2626"
     property color themeAccentAlt: "#991b1b"
@@ -39,16 +78,10 @@ ShellRoot {
     readonly property int themeOsdTop: {
         if (root.effectiveBarId === "terracotta") return 18;
         if (root.effectiveBarId === "sumi-ink") return 44;
-        if (root.effectiveBarId === "nordic") return 46;
-        if (root.effectiveBarId === "saffron") return 48;
         return 52;
     }
     readonly property bool activeBarVisible: {
-        if (saffronBarLoader.item) return saffronBarLoader.item.barVisible;
         if (terracottaBarLoader.item) return terracottaBarLoader.item.barVisible;
-        if (yozakuraBarLoader.item) return yozakuraBarLoader.item.barVisible;
-        if (kintsugiBarLoader.item) return kintsugiBarLoader.item.barVisible;
-        if (nordicBarLoader.item) return nordicBarLoader.item.barVisible;
         if (matchaBarLoader.item) return matchaBarLoader.item.barVisible;
         if (topBarLoader.item) return topBarLoader.item.barVisible;
         return false;
@@ -174,38 +207,10 @@ ShellRoot {
     property string pendingThemeId: ""
     property string transitionMark: ""
     property string transitionThemeName: "Sumi-Ink"
-    property string transitionStyle: "shutter-part"
+    property string transitionStyle: "curtain-fade"
     property color transitionAccent: "#dc2626"
     property color transitionVeil: "#FF07070A"
     property color transitionText: "#f4f1ea"
-    property string lastTransitionStyle: ""
-    property var transitionCounters: ({})
-
-    readonly property var themeTransitionPools: ({
-        "sumi-ink":   ["shutter-part", "curtain-fade"],
-        "monolith":   ["shutter-part", "slide-right", "curtain-fade"],
-        "kintsugi":   ["curtain-fade", "shutter-part"],
-        "nordic":     ["lift-up", "shutter-part", "curtain-fade"],
-        "matcha":     ["lift-up", "curtain-fade", "shutter-part"],
-        "terracotta": ["slide-right", "shutter-part", "curtain-fade"],
-        "yozakura":   ["curtain-fade", "lift-up", "shutter-part"],
-        "saffron":    ["lift-up", "shutter-part", "curtain-fade"]
-    })
-
-    function pickThemeTransitionStyle(id) {
-        var pool = root.themeTransitionPools[id] || ["shutter-part", "curtain-fade"];
-        var idx = root.transitionCounters[id] || 0;
-        var chosen = pool[idx % pool.length];
-        if (chosen === root.lastTransitionStyle && pool.length > 1) {
-            idx += 1;
-            chosen = pool[idx % pool.length];
-        }
-        var nextCounters = Object.assign({}, root.transitionCounters);
-        nextCounters[id] = (idx + 1) % pool.length;
-        root.transitionCounters = nextCounters;
-        root.lastTransitionStyle = chosen;
-        return chosen;
-    }
 
     function applyThemePreset(id) {
         if (id === "saffron") {
@@ -374,8 +379,7 @@ ShellRoot {
             root.pickerOpen = false;
             return;
         }
-        clockOverlay.close();
-        powerMenu.close();
+        root.closeAllOverlays("picker");
         root.refreshThemeWallpapers();
         root.pickerTab = targetTab;
         var idx = 0;
@@ -554,7 +558,7 @@ ShellRoot {
         root.transitionAccent = tAccent;
         root.transitionVeil = tVeil;
         root.transitionText = tText;
-        root.transitionStyle = pickThemeTransitionStyle(id);
+        root.transitionStyle = "curtain-fade";
         root.transitionActive = false;
         root.transitionActive = true;
     }
@@ -796,23 +800,20 @@ ShellRoot {
         }
 
         function toggleBar(): void {
-            if (saffronBarLoader.item) saffronBarLoader.item.toggleBar();
-            else if (terracottaBarLoader.item) terracottaBarLoader.item.toggleBar();
-            else if (yozakuraBarLoader.item) yozakuraBarLoader.item.toggleBar();
-            else if (kintsugiBarLoader.item) kintsugiBarLoader.item.toggleBar();
-            else if (nordicBarLoader.item) nordicBarLoader.item.toggleBar();
+            if (terracottaBarLoader.item) terracottaBarLoader.item.toggleBar();
             else if (matchaBarLoader.item) matchaBarLoader.item.toggleBar();
             else if (topBarLoader.item) topBarLoader.item.toggleBar();
         }
     }
 
-    // Legacy TopBar (Sumi-Ink · Monolith — LazyLoaded only when active)
+    // Bar 1 & 2: Flat Rail (sumi-ink) & Floating Rail (monolith)
     LazyLoader {
         id: topBarLoader
         active: root.effectiveBarId === "sumi-ink" || root.effectiveBarId === "monolith"
 
         TopBar {
             themeId: root.effectiveBarId
+            barState: barState
             accentColor: root.themeAccent
             fgOnAccent: root.themeFgOnAccent
             surfaceBg: root.themeSurfaceBg
@@ -824,134 +825,42 @@ ShellRoot {
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
             caffeineActive: root.caffeineActive
+            onToggleLauncher: { root.closeAllOverlays("launcher"); appLauncher.toggle(""); }
+            onTogglePower: { root.closeAllOverlays("power"); powerMenu.toggle(); }
+            onToggleBluetooth: { root.closeAllOverlays("bluetooth"); bluetoothPanel.toggle(); }
             onToggleCaffeine: root.toggleCaffeine()
             focusLabel: focusPanel.barLabel
             focusRunning: focusPanel.running
-            onToggleFocus: focusPanel.toggle()
+            onToggleFocus: { root.closeAllOverlays("focus"); focusPanel.toggle(); }
             onToggleFocusRun: focusPanel.toggleRun()
-            onToggleNotifications: notifyCenter.toggleDrawer()
+            onToggleNotifications: { root.closeAllOverlays("notify"); notifyCenter.toggleDrawer(); }
             onToggleDnd: notifyCenter.toggleDnd()
-            onToggleAudio: audioPanel.toggle()
-            onToggleWifi: wifiPanel.toggle()
-            onToggleClock: clockOverlay.toggle()
-            onToggleMusic: {
-                mediaPopup.closeNow();
-                mediaStudio.toggle();
-            }
+            onToggleAudio: { root.closeAllOverlays("audio"); audioPanel.toggle(); }
+            onToggleWifi: { root.closeAllOverlays("wifi"); wifiPanel.toggle(); }
+            onToggleClock: { root.closeAllOverlays("clock"); clockOverlay.toggle(); }
+            onToggleMusic: { root.closeAllOverlays("media"); mediaStudio.toggle(); }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
                 switchThemeProc.running = false;
                 switchThemeProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/theme-switch.sh\" --toggle"];
                 switchThemeProc.running = true;
             }
-            onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
+            onOpenTrayMenu: function(item, ax) { root.closeAllOverlays("tray"); trayMenu.openFor(item, ax); }
+            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by, false); }
             onMediaHoverExit: mediaPopup.leaveBar()
             onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
             onWidgetHoverExit: barHoverCard.leaveItem()
+            onPinWidget: function(kind, scr, ax, ay, isSide) { root.closeAllOverlays("hover"); barHoverCard.pinItem(kind, scr, ax, ay, isSide); }
         }
     }
 
-    // Theme 3: Kintsugi Seiji Architectural Ledger Top Bar (LazyLoaded — 0 KB when inactive)
-    LazyLoader {
-        id: kintsugiBarLoader
-        active: root.effectiveBarId === "kintsugi"
-
-        KintsugiBar {
-            accentColor: root.themeAccent
-            accentHi: root.themeAccentHi
-            fgOnAccent: root.themeFgOnAccent
-            surfaceBg: root.themeSurfaceBg
-            tonalBg: root.themeTonalBg
-            fgPrimary: root.themeFgPrimary
-            fgMuted: root.themeFgMuted
-            fgDim: root.themeFgDim
-            themeMark: root.themeMark
-            unreadCount: notifyCenter.history.length
-            dndActive: notifyCenter.dnd
-            noPopupsActive: notifyCenter.noPopups
-            caffeineActive: root.caffeineActive
-            onToggleCaffeine: root.toggleCaffeine()
-            focusLabel: focusPanel.barLabel
-            focusRunning: focusPanel.running
-            onToggleFocus: focusPanel.toggle()
-            onToggleFocusRun: focusPanel.toggleRun()
-            onToggleNotifications: notifyCenter.toggleDrawer()
-            onToggleDnd: notifyCenter.toggleDnd()
-            onToggleAudio: audioPanel.toggle()
-            onToggleWifi: wifiPanel.toggle()
-            onToggleClock: clockOverlay.toggle()
-            onToggleMusic: {
-                mediaPopup.closeNow();
-                mediaStudio.toggle();
-            }
-            onOpenThemePicker: root.openThemePicker()
-            onToggleTheme: {
-                switchThemeProc.running = false;
-                switchThemeProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/theme-switch.sh\" --toggle"];
-                switchThemeProc.running = true;
-            }
-            onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
-            onMediaHoverExit: mediaPopup.leaveBar()
-            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
-            onWidgetHoverExit: barHoverCard.leaveItem()
-        }
-    }
-
-    // Theme 4: Nordic Frost Top Bar (LazyLoaded — 0 KB when inactive)
-    LazyLoader {
-        id: nordicBarLoader
-        active: root.effectiveBarId === "nordic"
-
-        NordicBar {
-            accentColor: root.themeAccent
-            accentHi: root.themeAccentHi
-            fgOnAccent: root.themeFgOnAccent
-            surfaceBg: root.themeSurfaceBg
-            tonalBg: root.themeTonalBg
-            fgPrimary: root.themeFgPrimary
-            fgMuted: root.themeFgMuted
-            fgDim: root.themeFgDim
-            themeMark: root.themeMark
-            unreadCount: notifyCenter.history.length
-            dndActive: notifyCenter.dnd
-            noPopupsActive: notifyCenter.noPopups
-            caffeineActive: root.caffeineActive
-            onToggleCaffeine: root.toggleCaffeine()
-            focusLabel: focusPanel.barLabel
-            focusRunning: focusPanel.running
-            onToggleFocus: focusPanel.toggle()
-            onToggleFocusRun: focusPanel.toggleRun()
-            onToggleNotifications: notifyCenter.toggleDrawer()
-            onToggleDnd: notifyCenter.toggleDnd()
-            onToggleAudio: audioPanel.toggle()
-            onToggleWifi: wifiPanel.toggle()
-            onToggleClock: clockOverlay.toggle()
-            onToggleMusic: {
-                mediaPopup.closeNow();
-                mediaStudio.toggle();
-            }
-            onOpenThemePicker: root.openThemePicker()
-            onToggleTheme: {
-                switchThemeProc.running = false;
-                switchThemeProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/theme-switch.sh\" --toggle"];
-                switchThemeProc.running = true;
-            }
-            onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
-            onMediaHoverExit: mediaPopup.leaveBar()
-            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
-            onWidgetHoverExit: barHoverCard.leaveItem()
-        }
-    }
-
-    // Theme 5: Matcha Slate Top Dock Bar (LazyLoaded — 0 KB when inactive)
+    // Bar 3: Floating Bento Pods (matcha)
     LazyLoader {
         id: matchaBarLoader
         active: root.effectiveBarId === "matcha"
 
         MatchaBar {
+            barState: barState
             accentColor: root.themeAccent
             accentHi: root.themeAccentHi
             fgOnAccent: root.themeFgOnAccent
@@ -965,40 +874,42 @@ ShellRoot {
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
             caffeineActive: root.caffeineActive
+            onToggleLauncher: { root.closeAllOverlays("launcher"); appLauncher.toggle(""); }
+            onTogglePower: { root.closeAllOverlays("power"); powerMenu.toggle(); }
+            onToggleBluetooth: { root.closeAllOverlays("bluetooth"); bluetoothPanel.toggle(); }
             onToggleCaffeine: root.toggleCaffeine()
             focusLabel: focusPanel.barLabel
             focusRunning: focusPanel.running
-            onToggleFocus: focusPanel.toggle()
+            onToggleFocus: { root.closeAllOverlays("focus"); focusPanel.toggle(); }
             onToggleFocusRun: focusPanel.toggleRun()
-            onToggleNotifications: notifyCenter.toggleDrawer()
+            onToggleNotifications: { root.closeAllOverlays("notify"); notifyCenter.toggleDrawer(); }
             onToggleDnd: notifyCenter.toggleDnd()
-            onToggleAudio: audioPanel.toggle()
-            onToggleWifi: wifiPanel.toggle()
-            onToggleClock: clockOverlay.toggle()
-            onToggleMusic: {
-                mediaPopup.closeNow();
-                mediaStudio.toggle();
-            }
+            onToggleAudio: { root.closeAllOverlays("audio"); audioPanel.toggle(); }
+            onToggleWifi: { root.closeAllOverlays("wifi"); wifiPanel.toggle(); }
+            onToggleClock: { root.closeAllOverlays("clock"); clockOverlay.toggle(); }
+            onToggleMusic: { root.closeAllOverlays("media"); mediaStudio.toggle(); }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
                 switchThemeProc.running = false;
                 switchThemeProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/theme-switch.sh\" --toggle"];
                 switchThemeProc.running = true;
             }
-            onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
+            onOpenTrayMenu: function(item, ax) { root.closeAllOverlays("tray"); trayMenu.openFor(item, ax); }
+            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by, false); }
             onMediaHoverExit: mediaPopup.leaveBar()
             onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
             onWidgetHoverExit: barHoverCard.leaveItem()
+            onPinWidget: function(kind, scr, ax, ay, isSide) { root.closeAllOverlays("hover"); barHoverCard.pinItem(kind, scr, ax, ay, isSide); }
         }
     }
 
-    // Theme 6: Terracotta Kiln-Clay Top Bar (LazyLoaded — 0 KB when inactive)
+    // Bar 4: Left Vertical Studio Rail (terracotta)
     LazyLoader {
         id: terracottaBarLoader
         active: root.effectiveBarId === "terracotta"
 
         TerracottaBar {
+            barState: barState
             accentColor: root.themeAccent
             accentHi: root.themeAccentHi
             fgOnAccent: root.themeFgOnAccent
@@ -1012,125 +923,32 @@ ShellRoot {
             dndActive: notifyCenter.dnd
             noPopupsActive: notifyCenter.noPopups
             caffeineActive: root.caffeineActive
+            onToggleLauncher: { root.closeAllOverlays("launcher"); appLauncher.toggle(""); }
+            onTogglePower: { root.closeAllOverlays("power"); powerMenu.toggle(); }
+            onToggleBluetooth: { root.closeAllOverlays("bluetooth"); bluetoothPanel.toggle(); }
             onToggleCaffeine: root.toggleCaffeine()
             focusLabel: focusPanel.barLabel
             focusRunning: focusPanel.running
-            onToggleFocus: focusPanel.toggle()
+            onToggleFocus: { root.closeAllOverlays("focus"); focusPanel.toggle(); }
             onToggleFocusRun: focusPanel.toggleRun()
-            onToggleNotifications: notifyCenter.toggleDrawer()
+            onToggleNotifications: { root.closeAllOverlays("notify"); notifyCenter.toggleDrawer(); }
             onToggleDnd: notifyCenter.toggleDnd()
-            onToggleAudio: audioPanel.toggle()
-            onToggleWifi: wifiPanel.toggle()
-            onToggleClock: clockOverlay.toggle()
-            onToggleMusic: {
-                mediaPopup.closeNow();
-                mediaStudio.toggle();
-            }
+            onToggleAudio: { root.closeAllOverlays("audio"); audioPanel.toggle(); }
+            onToggleWifi: { root.closeAllOverlays("wifi"); wifiPanel.toggle(); }
+            onToggleClock: { root.closeAllOverlays("clock"); clockOverlay.toggle(); }
+            onToggleMusic: { root.closeAllOverlays("media"); mediaStudio.toggle(); }
             onOpenThemePicker: root.openThemePicker()
             onToggleTheme: {
                 switchThemeProc.running = false;
                 switchThemeProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/theme-switch.sh\" --toggle"];
                 switchThemeProc.running = true;
             }
-            onOpenTrayMenu: function(item, ax, ay) { trayMenu.openFor(item, ax, ay); }
-            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
+            onOpenTrayMenu: function(item, ax, ay) { root.closeAllOverlays("tray"); trayMenu.openFor(item, ax, ay); }
+            onMediaHoverEnter: function(scr, ax, by, isSide) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by, isSide); }
             onMediaHoverExit: mediaPopup.leaveBar()
             onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
             onWidgetHoverExit: barHoverCard.leaveItem()
-        }
-    }
-
-    // Theme 7: Yozakura Night-Blossom Capsule Top Bar (LazyLoaded — 0 KB when inactive)
-    LazyLoader {
-        id: yozakuraBarLoader
-        active: root.effectiveBarId === "yozakura"
-
-        YozakuraBar {
-            accentColor: root.themeAccent
-            accentHi: root.themeAccentHi
-            fgOnAccent: root.themeFgOnAccent
-            surfaceBg: root.themeSurfaceBg
-            tonalBg: root.themeTonalBg
-            fgPrimary: root.themeFgPrimary
-            fgMuted: root.themeFgMuted
-            fgDim: root.themeFgDim
-            themeMark: root.themeMark
-            unreadCount: notifyCenter.history.length
-            dndActive: notifyCenter.dnd
-            noPopupsActive: notifyCenter.noPopups
-            caffeineActive: root.caffeineActive
-            onToggleCaffeine: root.toggleCaffeine()
-            focusLabel: focusPanel.barLabel
-            focusRunning: focusPanel.running
-            onToggleFocus: focusPanel.toggle()
-            onToggleFocusRun: focusPanel.toggleRun()
-            onToggleNotifications: notifyCenter.toggleDrawer()
-            onToggleDnd: notifyCenter.toggleDnd()
-            onToggleAudio: audioPanel.toggle()
-            onToggleWifi: wifiPanel.toggle()
-            onToggleClock: clockOverlay.toggle()
-            onToggleMusic: {
-                mediaPopup.closeNow();
-                mediaStudio.toggle();
-            }
-            onOpenThemePicker: root.openThemePicker()
-            onToggleTheme: {
-                switchThemeProc.running = false;
-                switchThemeProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/theme-switch.sh\" --toggle"];
-                switchThemeProc.running = true;
-            }
-            onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
-            onMediaHoverExit: mediaPopup.leaveBar()
-            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
-            onWidgetHoverExit: barHoverCard.leaveItem()
-        }
-    }
-
-    // Theme 8: Saffron Recessed Top Crown Bar (LazyLoaded — 0 KB when inactive)
-    LazyLoader {
-        id: saffronBarLoader
-        active: root.effectiveBarId === "saffron"
-
-        SaffronBar {
-            accentColor: root.themeAccent
-            accentHi: root.themeAccentHi
-            fgOnAccent: root.themeFgOnAccent
-            surfaceBg: root.themeSurfaceBg
-            tonalBg: root.themeTonalBg
-            fgPrimary: root.themeFgPrimary
-            fgMuted: root.themeFgMuted
-            fgDim: root.themeFgDim
-            themeMark: root.themeMark
-            unreadCount: notifyCenter.history.length
-            dndActive: notifyCenter.dnd
-            noPopupsActive: notifyCenter.noPopups
-            caffeineActive: root.caffeineActive
-            onToggleCaffeine: root.toggleCaffeine()
-            focusLabel: focusPanel.barLabel
-            focusRunning: focusPanel.running
-            onToggleFocus: focusPanel.toggle()
-            onToggleFocusRun: focusPanel.toggleRun()
-            onToggleNotifications: notifyCenter.toggleDrawer()
-            onToggleDnd: notifyCenter.toggleDnd()
-            onToggleAudio: audioPanel.toggle()
-            onToggleWifi: wifiPanel.toggle()
-            onToggleClock: clockOverlay.toggle()
-            onToggleMusic: {
-                mediaPopup.closeNow();
-                mediaStudio.toggle();
-            }
-            onOpenThemePicker: root.openThemePicker()
-            onToggleTheme: {
-                switchThemeProc.running = false;
-                switchThemeProc.command = ["sh", "-c", "\"$HOME/.config/personal_scripts/theme-switch.sh\" --toggle"];
-                switchThemeProc.running = true;
-            }
-            onOpenTrayMenu: function(item, ax) { trayMenu.openFor(item, ax); }
-            onMediaHoverEnter: function(scr, ax, by) { barHoverCard.closeNow(); mediaPopup.enterBar(scr, ax, by); }
-            onMediaHoverExit: mediaPopup.leaveBar()
-            onWidgetHoverEnter: function(kind, scr, ax, ay, isSide) { mediaPopup.closeNow(); barHoverCard.enterItem(kind, scr, ax, ay, isSide); }
-            onWidgetHoverExit: barHoverCard.leaveItem()
+            onPinWidget: function(kind, scr, ax, ay, isSide) { root.closeAllOverlays("hover"); barHoverCard.pinItem(kind, scr, ax, ay, isSide); }
         }
     }
 
@@ -1138,6 +956,7 @@ ShellRoot {
     MediaPopup {
         id: mediaPopup
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura
@@ -1146,7 +965,7 @@ ShellRoot {
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
         onToggleMusic: {
-            mediaPopup.closeNow();
+            root.closeAllOverlays("media");
             mediaStudio.openStudio();
         }
     }
@@ -1155,18 +974,19 @@ ShellRoot {
     BarHoverCard {
         id: barHoverCard
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura
         fgOnAccent: root.themeFgOnAccent
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
-        blocked: wifiPanel.open || audioPanel.open || bluetoothPanel.open || notifyCenter.drawerOpen || mediaStudio.open || clockOverlay.open || focusPanel.open || appLauncher.open || powerMenu.open || root.pickerOpen || wallpaperPicker.open || clipboardPanel.open || keybindsPanel.open || trayMenu.open
+        blocked: wifiPanel.open || audioPanel.open || bluetoothPanel.open || notifyCenter.drawerOpen || mediaStudio.open || clockOverlay.open || focusPanel.open || sessionPanel.open || appLauncher.open || powerMenu.open || root.pickerOpen || wallpaperPicker.open || clipboardPanel.open || keybindsPanel.open || trayMenu.open || captureHud.open || fileChooserPanel.open || notesPanel.open || calcPanel.open || root.open
         onHoveredOpened: mediaPopup.closeNow()
-        onOpenWifiWithSsid: function(ssid) { wifiPanel.openForSsid(ssid); }
+        onOpenWifiWithSsid: function(ssid) { root.closeAllOverlays("wifi"); wifiPanel.openForSsid(ssid); }
         onToggleTask: function(taskId) { focusPanel.toggleTaskById(taskId); }
         onFocusTask: function(taskId, mins) {
-            barHoverCard.closeNow();
+            root.closeAllOverlays("focus");
             focusPanel.startFocusForTask(taskId, mins);
         }
     }
@@ -1259,12 +1079,12 @@ ShellRoot {
         target: "media"
 
         function toggle(): void {
-            mediaPopup.closeNow();
+            root.closeAllOverlays("media");
             mediaStudio.toggle();
         }
 
         function open(): void {
-            mediaPopup.closeNow();
+            root.closeAllOverlays("media");
             mediaStudio.openStudio();
         }
 
@@ -1277,6 +1097,7 @@ ShellRoot {
     MediaStudio {
         id: mediaStudio
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura
@@ -1286,10 +1107,11 @@ ShellRoot {
         panelRadius: root.themeRadius
     }
 
-    // Native System Tray Context Menu (LazyLoaded = 0 KB idle RAM, shared across all 7 themes)
+    // Native System Tray Context Menu (LazyLoaded = 0 KB idle RAM)
     TrayMenu {
         id: trayMenu
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         bgColor: root.themeBg
@@ -1303,6 +1125,7 @@ ShellRoot {
         target: "audio"
 
         function toggle(): void {
+            root.closeAllOverlays("audio");
             audioPanel.toggle();
         }
 
@@ -1315,6 +1138,7 @@ ShellRoot {
     AudioPanel {
         id: audioPanel
         themeId: root.activeThemeId
+        tokens: themeTokens
         isSideRail: root.effectiveBarId === "terracotta"
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
@@ -1336,6 +1160,7 @@ ShellRoot {
         target: "notify"
 
         function toggle(): void {
+            root.closeAllOverlays("notify");
             notifyCenter.toggleDrawer();
         }
 
@@ -1356,10 +1181,12 @@ ShellRoot {
         target: "wallpaper"
 
         function toggle(): void {
+            root.closeAllOverlays("wallpaper");
             wallpaperPicker.toggle();
         }
 
         function random(): void {
+            root.closeAllOverlays("wallpaper");
             wallpaperPicker.toggle();
         }
     }
@@ -1368,6 +1195,7 @@ ShellRoot {
         target: "power"
 
         function toggle(): void {
+            root.closeAllOverlays("power");
             powerMenu.toggle();
         }
 
@@ -1388,6 +1216,7 @@ ShellRoot {
         target: "bluetooth"
 
         function toggle(): void {
+            root.closeAllOverlays("bluetooth");
             bluetoothPanel.toggle();
         }
 
@@ -1400,6 +1229,7 @@ ShellRoot {
         target: "wifi"
 
         function toggle(): void {
+            root.closeAllOverlays("wifi");
             wifiPanel.toggle();
         }
 
@@ -1412,6 +1242,7 @@ ShellRoot {
     WifiPanel {
         id: wifiPanel
         themeId: root.activeThemeId
+        tokens: themeTokens
         isSideRail: root.effectiveBarId === "terracotta"
         panelBg: root.themeBg
         accentColor: root.themeAccent
@@ -1428,6 +1259,7 @@ ShellRoot {
     BluetoothPanel {
         id: bluetoothPanel
         themeId: root.activeThemeId
+        tokens: themeTokens
         isSideRail: root.effectiveBarId === "terracotta"
         panelBg: root.themeBg
         surfaceBg: root.themeSurfaceBg
@@ -1447,6 +1279,7 @@ ShellRoot {
         target: "clipboard"
 
         function toggle(): void {
+            root.closeAllOverlays("clipboard");
             clipboardPanel.toggle();
         }
 
@@ -1458,6 +1291,7 @@ ShellRoot {
     ClipboardPanel {
         id: clipboardPanel
         themeId: root.activeThemeId
+        tokens: themeTokens
         panelBg: root.themeBg
         surfaceBg: root.themeSurfaceBg
         tonalBg: root.themeTonalBg
@@ -1474,10 +1308,12 @@ ShellRoot {
         target: "launcher"
 
         function toggle(): void {
+            root.closeAllOverlays("launcher");
             appLauncher.toggle("");
         }
 
         function mode(m: string): void {
+            root.closeAllOverlays("launcher");
             appLauncher.toggle(m);
         }
 
@@ -1493,6 +1329,7 @@ ShellRoot {
     AppLauncher {
         id: appLauncher
         themeId: root.activeThemeId
+        tokens: themeTokens
         launcherStyle: root.launcherStyle
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
@@ -1544,6 +1381,7 @@ ShellRoot {
         target: "focus"
 
         function toggle(): void {
+            root.closeAllOverlays("focus");
             focusPanel.toggle();
         }
 
@@ -1559,6 +1397,7 @@ ShellRoot {
     FocusPanel {
         id: focusPanel
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         bgColor: root.themeBg
@@ -1610,10 +1449,12 @@ ShellRoot {
         target: "session"
 
         function toggle(): void {
+            root.closeAllOverlays("session");
             sessionPanel.toggle();
         }
 
         function open(): void {
+            root.closeAllOverlays("session");
             sessionPanel.openPanel();
         }
 
@@ -1629,6 +1470,7 @@ ShellRoot {
     SessionPanel {
         id: sessionPanel
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         borderColor: root.themeBorder
@@ -1639,6 +1481,7 @@ ShellRoot {
         target: "clock"
 
         function toggle(): void {
+            root.closeAllOverlays("clock");
             clockOverlay.toggle();
         }
 
@@ -1658,6 +1501,7 @@ ShellRoot {
     ClockOverlay {
         id: clockOverlay
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         surfaceBg: root.themeSurfaceBg
@@ -1672,6 +1516,7 @@ ShellRoot {
         target: "capture"
 
         function toggle(): void {
+            root.closeAllOverlays("capture");
             captureHud.toggle();
         }
 
@@ -1683,6 +1528,7 @@ ShellRoot {
     CaptureHud {
         id: captureHud
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         surfaceBg: root.themeSurfaceBg
@@ -1730,6 +1576,7 @@ ShellRoot {
         target: "keybinds"
 
         function toggle(): void {
+            root.closeAllOverlays("keybinds");
             keybindsPanel.toggle();
         }
 
@@ -1742,6 +1589,7 @@ ShellRoot {
     KeybindsPanel {
         id: keybindsPanel
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         bgColor: root.themeBg
@@ -1752,6 +1600,7 @@ ShellRoot {
     PowerMenu {
         id: powerMenu
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
         accentAura: root.themeAccentAura
@@ -1770,6 +1619,7 @@ ShellRoot {
     WallpaperPicker {
         id: wallpaperPicker
         themeId: root.activeThemeId
+        tokens: themeTokens
         themeCatalog: root.themeCatalog
         accentColor: root.themeAccent
         accentAlt: root.themeAccentAlt
@@ -1784,6 +1634,7 @@ ShellRoot {
     NotifyCenter {
         id: notifyCenter
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         surfaceBg: root.themeSurfaceBg
@@ -2069,6 +1920,7 @@ ShellRoot {
 
         StyleDeckPicker {
             activeThemeId: root.activeThemeId
+            tokens: themeTokens
             barStyle: root.barStyle
             launcherStyle: root.launcherStyle
             lockStyle: root.lockStyle
