@@ -323,7 +323,7 @@ Item {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: !bt.adapter ? "No adapter" : (!btWin.powered ? "Off" : (btWin.scanning ? "Scanning…" : (btWin.sortedDevices.length + " devices")))
+                                    text: !bt.adapter ? "No adapter" : (!btWin.powered ? "Off" : (btWin.scanning ? "Scanning…" : (btWin.sortedDevices.length + (btWin.sortedDevices.length === 1 ? " device" : " devices"))))
                                     color: bt.fgMuted
                                     font.family: bt.uiFont
                                     font.pixelSize: 12
