@@ -11,100 +11,48 @@ Item {
     property var tokens: null
     property color accentColor: "#dc2626"
     property color fgOnAccent: "#ffffff"
-    property color borderColor: "#1FFFFFFF"
-    property int panelRadius: 14
+    property color borderColor: "#16FFFFFF"
+    property int panelRadius: 10
 
     property bool open: false
-    property string filterKind: "all" // all | pinned | auto
     property var snapshots: []
-    property var filteredSnapshots: []
     property int selectedIndex: 0
-    property var selectedSnap: (selectedIndex >= 0 && selectedIndex < filteredSnapshots.length) ? filteredSnapshots[selectedIndex] : null
+    readonly property var selectedSnap: (selectedIndex >= 0 && selectedIndex < snapshots.length) ? snapshots[selectedIndex] : null
 
-    property var selectedWorkspaces: ({})
-    property var expandedWorkspaces: ({})
-    property bool skipRunning: true
-    property bool offsetWorkspaces: false
-    property bool switchSession: false   // close current windows before restoring (project switch)
-    property bool saveFirst: true        // with switchSession: snapshot current session first
-    property bool autosaveEnabled: false
-    property bool shutdownSaveEnabled: false
-
+    property bool replaceCurrent: false
+    property bool confirmReplace: false
     property bool saveMode: false
-    property var liveWorkspaces: []
-    property bool liveLoading: false
-    property var saveWsSelection: ({})
-    property string saveNameInput: ""
-
-    property bool renameMode: false
-    property string renameInput: ""
+    property string saveName: ""
+    property string renameId: ""
+    property string renameText: ""
     property string confirmDeleteId: ""
-    property string statusMsg: ""
-
-    // Hover tooltip (same feel as FocusPanel)
-    property string tipText: ""
-    property real tipAnchorX: 0
-    property real tipAnchorY: 0
-
-    function showTip(item, rootItem, text) {
-        if (!item || !rootItem || !text) { sp.tipText = ""; return; }
-        var p = item.mapToItem(rootItem, item.width / 2, item.height + 6);
-        sp.tipAnchorX = p.x;
-        sp.tipAnchorY = p.y;
-        sp.tipText = text;
-    }
-
-    function hideTip() { sp.tipText = ""; }
 
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property string scriptPath: "$HOME/.config/personal_scripts/session-manager.py"
 
-    readonly property int cardRadius: tokens ? tokens.radiusCard : (themeId === "sumi-ink" ? 4 : 10)
-    readonly property int innerRadius: tokens ? tokens.radiusControl : (themeId === "sumi-ink" ? 3 : 6)
+    readonly property bool isSumi: themeId === "sumi-ink"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
     readonly property color surfaceBg: tokens ? tokens.surfaceModal : "#E0050507"
-    readonly property color railBg: tokens ? tokens.surfaceElevated : "#F00A0A0E"
-    property bool confirmSwitchRestore: false
-
-    function appIconUrl(appClass) {
-        if (!appClass) return "";
-        // Custom kitty classes (session-manager kitty-ws-N, scratchpads) -> kitty icon
-        appClass = /^(kitty-ws-.+|kitty-session.*|floating-kitty|bluetui-window|nmtui-window|tty-clock-window)$/i.test(appClass) ? "kitty" : appClass;
-        try {
-            var entry = DesktopEntries.heuristicLookup(appClass);
-            if (entry && entry.icon) {
-                var p = Quickshell.iconPath(entry.icon, true);
-                if (p) return p;
-            }
-            return Quickshell.iconPath(String(appClass).toLowerCase(), true) || "";
-        } catch (e) {
-            return "";
-        }
-    }
-
-    function wsIconClasses(ws) {
-        var list = [];
-        if (ws.kitty_count > 0) list.push("kitty");
-        if (ws.gui_apps) {
-            for (var i = 0; i < ws.gui_apps.length && list.length < 4; i++)
-                list.push(ws.gui_apps[i]);
-        }
-        return list;
-    }
+    readonly property color scrimBg: tokens ? tokens.scrimBg : "#A2040406"
+    readonly property color hairline: tokens ? tokens.hairline : "#16FFFFFF"
+    readonly property color fgPrimary: tokens ? tokens.fgPrimary : "#f4f1ea"
+    readonly property color fgSecondary: tokens ? tokens.fgSecondary : "#b4aea4"
+    readonly property color fgMuted: tokens ? tokens.fgMuted : "#7c766d"
+    readonly property color dangerColor: tokens ? tokens.danger : "#dc2626"
 
     function toggle() {
         if (sp.open) {
             close();
         } else {
             sp.saveMode = false;
-            sp.renameMode = false;
+            sp.saveName = "";
+            sp.renameId = "";
             sp.confirmDeleteId = "";
-            sp.statusMsg = "";
-            sp.tipText = "";
+            sp.confirmReplace = false;
             sp.open = true;
             refreshList();
-            checkAutosaveState();
-            checkShutdownSaveState();
         }
     }
 
@@ -116,9 +64,9 @@ Item {
     function close() {
         sp.open = false;
         sp.saveMode = false;
-        sp.renameMode = false;
+        sp.renameId = "";
         sp.confirmDeleteId = "";
-        sp.tipText = "";
+        sp.confirmReplace = false;
     }
 
     function quickSave() {
@@ -127,197 +75,40 @@ Item {
         quickSaveProc.running = true;
     }
 
-    function applyFilter() {
-        var out = [];
-        for (var i = 0; i < sp.snapshots.length; i++) {
-            var s = sp.snapshots[i];
-            if (sp.filterKind === "pinned" && !s.pinned) continue;
-            if (sp.filterKind === "auto" && s.kind === "manual") continue;
-            out.push(s);
-        }
-        sp.filteredSnapshots = out;
-        if (sp.selectedIndex >= out.length) sp.selectedIndex = Math.max(0, out.length - 1);
-        resetWorkspaceSelection();
-    }
-
-    function selectSnapshot(idx) {
-        if (idx < 0 || idx >= sp.filteredSnapshots.length) return;
-        sp.selectedIndex = idx;
-        sp.renameMode = false;
-        sp.confirmDeleteId = "";
-        sp.expandedWorkspaces = {};
-        resetWorkspaceSelection();
-    }
-
-    function resetWorkspaceSelection() {
-        var map = {};
-        var snap = sp.selectedSnap;
-        if (snap && snap.summary && snap.summary.workspace_ids) {
-            for (var i = 0; i < snap.summary.workspace_ids.length; i++)
-                map[String(snap.summary.workspace_ids[i])] = true;
-        }
-        sp.selectedWorkspaces = map;
-    }
-
-    function toggleWs(wsId) {
-        var next = Object.assign({}, sp.selectedWorkspaces);
-        var key = String(wsId);
-        next[key] = !next[key];
-        sp.selectedWorkspaces = next;
-    }
-
-    function toggleExpandWs(wsId) {
-        var next = Object.assign({}, sp.expandedWorkspaces);
-        var key = String(wsId);
-        next[key] = !next[key];
-        sp.expandedWorkspaces = next;
-    }
-
-    function setAllWs(state) {
-        var next = {};
-        var snap = sp.selectedSnap;
-        if (snap && snap.summary && snap.summary.workspace_ids) {
-            for (var i = 0; i < snap.summary.workspace_ids.length; i++)
-                next[String(snap.summary.workspace_ids[i])] = state;
-        }
-        sp.selectedWorkspaces = next;
-    }
-
-    function chosenWorkspaceIds() {
-        var out = [];
-        var snap = sp.selectedSnap;
-        if (!snap || !snap.summary || !snap.summary.workspace_ids) return out;
-        for (var i = 0; i < snap.summary.workspace_ids.length; i++) {
-            if (sp.selectedWorkspaces[String(snap.summary.workspace_ids[i])])
-                out.push(snap.summary.workspace_ids[i]);
-        }
-        return out;
-    }
-
-    // Inspector rows serve both modes: snapshot restore picks, or live save picks.
-    function isWsChecked(wsId) {
-        return sp.saveMode ? Boolean(sp.saveWsSelection[String(wsId)])
-                           : Boolean(sp.selectedWorkspaces[String(wsId)]);
-    }
-    function toggleAnyWs(wsId) {
-        if (sp.saveMode) sp.toggleSaveWs(wsId); else sp.toggleWs(wsId);
-    }
-
-    function toggleSaveWs(wsId) {
-        var next = Object.assign({}, sp.saveWsSelection);
-        var key = String(wsId);
-        next[key] = !next[key];
-        sp.saveWsSelection = next;
-    }
-
-    function openSaveDrawer() {
-        sp.hideTip();
-        sp.saveMode = !sp.saveMode;
-        if (sp.saveMode) {
-            sp.saveNameInput = "";
-            loadLiveWorkspaces();
-        }
-    }
-
-    function formatWsHeadline(ws) {
-        var parts = [];
-        if (ws.kitty_count > 0) {
-            var k = ws.kitty_count + " kitty";
-            if (ws.tab_count && ws.tab_count > ws.kitty_count)
-                k += " · " + ws.tab_count + " tabs";
-            parts.push(k);
-        }
-        if (ws.gui_apps && ws.gui_apps.length > 0)
-            parts.push(ws.gui_apps.join(", "));
-        return parts.join(" · ") || "empty";
-    }
-
-    function formatWsSubline(ws) {
-        var bits = [];
-        if (ws.vim_files && ws.vim_files.length > 0) {
-            var names = ws.vim_files.map(function(f) { return f.split("/").pop(); }).slice(0, 2);
-            var extra = ws.vim_files.length > 2 ? (" +" + (ws.vim_files.length - 2)) : "";
-            bits.push("vim: " + names.join(", ") + extra);
-        }
-        if (ws.dirs && ws.dirs.length > 0)
-            bits.push(ws.dirs.slice(0, 2).join(" · "));
-        return bits.join("  —  ");
-    }
-
-    function formatSnapStats(snap) {
-        if (!snap || !snap.summary) return "";
-        var s = snap.summary;
-        var out = [];
-        if (s.workspace_ids) out.push(s.workspace_ids.length + " ws");
-        if (s.tab_count && s.tab_count > (s.kitty_count || 0)) out.push(s.tab_count + " shells");
-        else if (s.kitty_count) out.push(s.kitty_count + " kitty");
-        if (s.gui_count) out.push(s.gui_count + " apps");
-        if (s.vim_file_count) out.push(s.vim_file_count + " vim");
-        return out.join(" · ");
-    }
-
-    property string _listBuf: ""
-    function refreshList() {
-        sp._listBuf = "";
-        listProc.running = false;
-        listProc.command = ["sh", "-c", "python3 " + sp.scriptPath + " list"];
-        listProc.running = true;
-    }
-
-    property string _liveBuf: ""
-    function loadLiveWorkspaces() {
-        sp._liveBuf = "";
-        sp.liveWorkspaces = [];
-        sp.liveLoading = true;
-        liveProc.running = false;
-        liveProc.command = ["sh", "-c", "python3 " + sp.scriptPath + " live-workspaces"];
-        liveProc.running = true;
-    }
-
-    function saveProfile() {
-        var wsIds = [];
-        for (var i = 0; i < sp.liveWorkspaces.length; i++) {
-            var wid = sp.liveWorkspaces[i].id;
-            if (sp.saveWsSelection[String(wid)]) wsIds.push(String(wid));
-        }
-        var wsArg = (wsIds.length > 0 && wsIds.length < sp.liveWorkspaces.length) ? wsIds.join(",") : "";
-        sp.statusMsg = "Saving…";
+    function saveNow() {
+        var nm = sp.saveName.trim();
+        sp.saveMode = false;
+        sp.saveName = "";
         actionProc.running = false;
         actionProc.command = [
             "sh", "-c",
-            "python3 " + sp.scriptPath + " save --kind manual --notify --name \"$1\" --workspaces \"$2\"",
-            "sh", sp.saveNameInput.trim(), wsArg
+            "python3 " + sp.scriptPath + " save --kind manual --notify --name \"$1\"",
+            "sh", nm
         ];
         actionProc.running = true;
-        sp.saveMode = false;
     }
 
-    function restoreSelected() {
-        var snap = sp.selectedSnap;
+    function restoreSnap(snap) {
         if (!snap) return;
-        var chosen = chosenWorkspaceIds();
-        if (chosen.length === 0) {
-            sp.statusMsg = "Select at least one workspace";
+        if (sp.replaceCurrent && !sp.confirmReplace) {
+            sp.confirmReplace = true;
+            confirmReplaceTimer.restart();
             return;
         }
-        var flags = "--notify";
-        if (sp.skipRunning) flags += " --skip-running";
-        if (sp.switchSession) {
-            flags += " --switch";
-            if (sp.saveFirst) flags += " --save-first";
-        } else if (sp.offsetWorkspaces) {
-            flags += " --offset-workspaces";
-        }
+        sp.confirmReplace = false;
+        confirmReplaceTimer.stop();
+        var flags = sp.replaceCurrent
+            ? "--notify --skip-running --switch --save-first"
+            : "--notify --skip-running";
         Quickshell.execDetached([
             "sh", "-c",
-            "python3 " + sp.scriptPath + " restore \"$1\" --workspaces \"$2\" " + flags,
-            "sh", snap.id, chosen.join(",")
+            "python3 " + sp.scriptPath + " restore \"$1\" " + flags,
+            "sh", snap.id
         ]);
         sp.close();
     }
 
-    function togglePinSelected() {
-        var snap = sp.selectedSnap;
+    function togglePin(snap) {
         if (!snap) return;
         actionProc.running = false;
         actionProc.command = ["sh", "-c", "python3 " + sp.scriptPath + " pin \"$1\" --toggle", "sh", snap.id];
@@ -325,17 +116,16 @@ Item {
     }
 
     function commitRename() {
-        var snap = sp.selectedSnap;
-        var nm = sp.renameInput.trim();
-        sp.renameMode = false;
-        if (!snap || nm === "") return;
+        var id = sp.renameId;
+        var nm = sp.renameText.trim();
+        sp.renameId = "";
+        if (!id || nm === "") return;
         actionProc.running = false;
-        actionProc.command = ["sh", "-c", "python3 " + sp.scriptPath + " rename \"$1\" \"$2\"", "sh", snap.id, nm];
+        actionProc.command = ["sh", "-c", "python3 " + sp.scriptPath + " rename \"$1\" \"$2\"", "sh", id, nm];
         actionProc.running = true;
     }
 
-    function requestDeleteSelected() {
-        var snap = sp.selectedSnap;
+    function requestDelete(snap) {
         if (!snap) return;
         if (sp.confirmDeleteId !== snap.id) {
             sp.confirmDeleteId = snap.id;
@@ -349,38 +139,63 @@ Item {
         actionProc.running = true;
     }
 
-    function checkAutosaveState() {
-        autosaveCheckProc.running = false;
-        autosaveCheckProc.running = true;
+    function snapSubtitle(snap) {
+        if (!snap) return "";
+        var parts = [];
+        if (snap.display_time) parts.push(snap.display_time);
+        var s = snap.summary || {};
+        if (s.workspace_ids && s.workspace_ids.length > 0)
+            parts.push(s.workspace_ids.length + " ws");
+        var totalApps = (s.gui_count || 0) + (s.kitty_count || 0);
+        if (totalApps > 0) parts.push(totalApps + (totalApps === 1 ? " window" : " windows"));
+        return parts.join(" · ");
     }
 
-    function toggleAutosave() {
-        var next = !sp.autosaveEnabled;
-        sp.autosaveEnabled = next;
-        autosaveToggleProc.running = false;
-        autosaveToggleProc.command = [
-            "systemctl", "--user",
-            next ? "enable" : "disable",
-            "--now", "session-autosave.timer"
-        ];
-        autosaveToggleProc.running = true;
+    function snapApps(snap) {
+        if (!snap || !snap.summary || !snap.summary.workspaces) return [];
+        var seen = {};
+        var out = [];
+        var wsList = snap.summary.workspaces;
+        for (var i = 0; i < wsList.length && out.length < 4; i++) {
+            var w = wsList[i];
+            if (w.kitty_count > 0 && !seen["kitty"]) {
+                seen["kitty"] = true;
+                out.push("kitty");
+            }
+            if (w.gui_apps) {
+                for (var j = 0; j < w.gui_apps.length && out.length < 4; j++) {
+                    var cls = String(w.gui_apps[j]);
+                    if (!seen[cls]) {
+                        seen[cls] = true;
+                        out.push(cls);
+                    }
+                }
+            }
+        }
+        return out;
     }
 
-    function checkShutdownSaveState() {
-        shutdownCheckProc.running = false;
-        shutdownCheckProc.running = true;
+    function appIconUrl(appClass) {
+        if (!appClass) return "";
+        var norm = /^(kitty-ws-.+|kitty-session.*|floating-kitty)$/i.test(appClass) ? "kitty" : appClass;
+        try {
+            var entry = DesktopEntries.heuristicLookup(norm);
+            if (entry && entry.icon) {
+                var p = Quickshell.iconPath(entry.icon, true);
+                if (p) return p;
+            }
+            return Quickshell.iconPath(String(norm).toLowerCase(), true) || "";
+        } catch (e) {
+            return "";
+        }
     }
 
-    function toggleShutdownSave() {
-        var next = !sp.shutdownSaveEnabled;
-        sp.shutdownSaveEnabled = next;
-        shutdownToggleProc.running = false;
-        shutdownToggleProc.command = [
-            "systemctl", "--user",
-            next ? "enable" : "disable",
-            "--now", "session-shutdown-guard.service"
-        ];
-        shutdownToggleProc.running = true;
+    property string _listBuf: ""
+    function refreshList() {
+        sp._listBuf = "";
+        listProc.running = false;
+        listProc.command = ["sh", "-c", "python3 " + sp.scriptPath + " list"];
+        listProc.running = true;
     }
 
     Timer {
@@ -388,6 +203,13 @@ Item {
         interval: 2600
         repeat: false
         onTriggered: sp.confirmDeleteId = ""
+    }
+
+    Timer {
+        id: confirmReplaceTimer
+        interval: 3000
+        repeat: false
+        onTriggered: sp.confirmReplace = false
     }
 
     Process {
@@ -404,57 +226,14 @@ Item {
             } catch (e) {
                 sp.snapshots = [];
             }
-            sp.statusMsg = "";
-            sp.applyFilter();
-        }
-    }
-
-    Process {
-        id: liveProc
-        running: false
-        stdout: SplitParser {
-            splitMarker: ""
-            onRead: function(chunk) { sp._liveBuf += chunk; }
-        }
-        onExited: {
-            try {
-                var parsed = JSON.parse(sp._liveBuf || "[]");
-                sp.liveWorkspaces = Array.isArray(parsed) ? parsed : [];
-                sp.liveLoading = false;
-            } catch (e) {
-                sp.liveWorkspaces = [];
-                sp.liveLoading = false;
-            }
-            var map = {};
-            for (var i = 0; i < sp.liveWorkspaces.length; i++)
-                map[String(sp.liveWorkspaces[i].id)] = true;
-            sp.saveWsSelection = map;
+            if (sp.selectedIndex >= sp.snapshots.length)
+                sp.selectedIndex = Math.max(0, sp.snapshots.length - 1);
         }
     }
 
     Process { id: actionProc; running: false; onExited: sp.refreshList() }
     Process { id: quickSaveProc; running: false; onExited: if (sp.open) sp.refreshList() }
-    Process { id: restoreProc; running: false }
 
-    Process {
-        id: autosaveCheckProc
-        running: false
-        command: ["systemctl", "--user", "is-active", "--quiet", "session-autosave.timer"]
-        onExited: function(code) { sp.autosaveEnabled = (code === 0); }
-    }
-    Process { id: autosaveToggleProc; running: false; onExited: sp.checkAutosaveState() }
-
-    Process {
-        id: shutdownCheckProc
-        running: false
-        command: ["systemctl", "--user", "is-enabled", "--quiet", "session-shutdown-guard.service"]
-        onExited: function(code) { sp.shutdownSaveEnabled = (code === 0); }
-    }
-    Process { id: shutdownToggleProc; running: false; onExited: sp.checkShutdownSaveState() }
-
-    // =====================================================================
-    // SESSION OVERLAY (FocusPanel-grade rail + canvas — LazyLoaded = 0 KB idle)
-    // =====================================================================
     LazyLoader {
         active: sp.open
 
@@ -484,1183 +263,489 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                 Keys.onEscapePressed: {
-                    if (sp.renameMode) { sp.renameMode = false; stage.forceActiveFocus(); }
-                    else if (sp.saveMode) { sp.saveMode = false; stage.forceActiveFocus(); }
+                    if (sp.renameId !== "") { sp.renameId = ""; stage.forceActiveFocus(); }
+                    else if (sp.saveMode) { sp.saveMode = false; sp.saveName = ""; stage.forceActiveFocus(); }
                     else sp.close();
                 }
 
                 Keys.onPressed: function(ev) {
-                    if (sp.saveMode || sp.renameMode) return;
+                    if (sp.saveMode || sp.renameId !== "") return;
                     if (ev.key === Qt.Key_Q) {
                         sp.close();
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_Down || ev.key === Qt.Key_J) {
-                        if (sp.selectedIndex < sp.filteredSnapshots.length - 1) sp.selectSnapshot(sp.selectedIndex + 1);
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_Up || ev.key === Qt.Key_K) {
-                        if (sp.selectedIndex > 0) sp.selectSnapshot(sp.selectedIndex - 1);
-                        ev.accepted = true;
-                    } else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
-                        if (sp.selectedSnap) {
-                            if (sp.switchSession && !sp.confirmSwitchRestore) {
-                                sp.confirmSwitchRestore = true;
-                                sp.statusMsg = "Press Enter again to close current windows & restore";
-                            } else {
-                                sp.confirmSwitchRestore = false;
-                                sp.restoreSelected();
-                            }
+                        if (sp.snapshots.length > 0) {
+                            sp.selectedIndex = (sp.selectedIndex + 1) % sp.snapshots.length;
+                            sp.confirmReplace = false;
                         }
                         ev.accepted = true;
-                    } else if (ev.key === Qt.Key_N) {
-                        sp.openSaveDrawer();
+                    } else if (ev.key === Qt.Key_Up || ev.key === Qt.Key_K) {
+                        if (sp.snapshots.length > 0) {
+                            sp.selectedIndex = (sp.selectedIndex + sp.snapshots.length - 1) % sp.snapshots.length;
+                            sp.confirmReplace = false;
+                        }
                         ev.accepted = true;
-                    } else if (ev.key === Qt.Key_P) {
-                        sp.togglePinSelected();
+                    } else if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) {
+                        sp.restoreSnap(sp.selectedSnap);
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_N) {
+                        sp.saveMode = true;
+                        sp.saveName = "";
+                        saveInput.forceActiveFocus();
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_P && sp.selectedSnap) {
+                        sp.togglePin(sp.selectedSnap);
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_R && sp.selectedSnap) {
-                        sp.renameInput = sp.selectedSnap.name || "";
-                        sp.renameMode = true;
-                        renameField.forceActiveFocus();
-                        renameField.selectAll();
+                        sp.renameId = sp.selectedSnap.id;
+                        sp.renameText = sp.selectedSnap.name || "";
                         ev.accepted = true;
-                    } else if (ev.key === Qt.Key_S) {
-                        if (sp.selectedWorkspaces["scratchpad"] !== undefined) sp.toggleWs("scratchpad");
-                        ev.accepted = true;
-                    } else if (ev.key >= Qt.Key_1 && ev.key <= Qt.Key_9) {
-                        var wid = ev.key - Qt.Key_0;
-                        if (sp.selectedWorkspaces[String(wid)] !== undefined) sp.toggleWs(wid);
+                    } else if (ev.key === Qt.Key_Delete && sp.selectedSnap) {
+                        sp.requestDelete(sp.selectedSnap);
                         ev.accepted = true;
                     }
                 }
 
-                // Backdrop scrim
+                // Frosted scrim
                 Rectangle {
                     anchors.fill: parent
-                    color: "#9E040406"
+                    color: sp.scrimBg
                     MouseArea { anchors.fill: parent; onClicked: sp.close() }
                 }
 
-                // Main Window Card
+                // Single focused session palette
                 Rectangle {
                     id: card
                     anchors.centerIn: parent
-                    width: Math.min(sessionWin.screen.width - 120, 860)
-                    height: Math.min(sessionWin.screen.height - 140, 500)
+                    width: Math.min(520, sessionWin.width - 48)
+                    height: Math.min(460, Math.max(200, cardCol.implicitHeight + 32))
                     radius: sp.cardRadius
                     color: sp.surfaceBg
                     border.width: 1
-                    border.color: sp.borderColor
+                    border.color: sp.hairline
                     clip: true
-                    scale: 0.98
+                    scale: 0.97
 
-                    Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutExpo } }
                     MouseArea { anchors.fill: parent; z: -1 }
 
-                    RowLayout {
+                    ColumnLayout {
+                        id: cardCol
                         anchors.fill: parent
-                        spacing: 0
+                        anchors.margins: 16
+                        spacing: 12
 
-                        // =================================================
-                        // LEFT RAIL (Darker surface, full height — FocusPanel style)
-                        // =================================================
-                        Rectangle {
-                            Layout.preferredWidth: 228
-                            Layout.fillHeight: true
-                            color: sp.railBg
+                        // Header: Sessions + Save trigger (or inline Save input)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
 
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 12
-                                spacing: 8
+                            Text {
+                                visible: !sp.saveMode
+                                Layout.fillWidth: true
+                                text: "Sessions"
+                                color: sp.fgPrimary
+                                font.family: sp.uiFont
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                            }
 
-                                // Rail Header: SESSIONS + '+' button
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: 6
-                                    Layout.rightMargin: 2
+                            Rectangle {
+                                visible: sp.saveMode
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 32
+                                radius: sp.innerRadius
+                                color: "#10FFFFFF"
+
+                                TextInput {
+                                    id: saveInput
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: sp.fgPrimary
+                                    selectionColor: sp.accentColor
+                                    selectedTextColor: sp.fgOnAccent
+                                    font.family: sp.uiFont
+                                    font.pixelSize: 13
+                                    text: sp.saveName
+                                    onTextChanged: sp.saveName = text
+                                    Keys.onReturnPressed: sp.saveNow()
+                                    Keys.onEnterPressed: sp.saveNow()
+                                    Keys.onEscapePressed: { sp.saveMode = false; sp.saveName = ""; stage.forceActiveFocus(); }
 
                                     Text {
-                                        text: "Sessions"
-                                        color: "#7c766d"
+                                        visible: saveInput.text === ""
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: "Session name (optional)…"
+                                        color: sp.fgMuted
                                         font.family: sp.uiFont
-                                        font.pixelSize: 11
-                                        font.weight: Font.Medium
-                                        Layout.fillWidth: true
+                                        font.pixelSize: 12
                                     }
+                                }
+                            }
 
-                                    Rectangle {
-                                        id: addSnapBtn
-                                        width: 24; height: 24; radius: 6
-                                        color: sp.saveMode ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.20) : (addSnapMa.containsMouse ? "#1AFFFFFF" : "transparent")
-                                        border.width: sp.saveMode ? 1 : 0
-                                        border.color: Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.56)
-                                        Behavior on color { ColorAnimation { duration: 100 } }
+                            Rectangle {
+                                Layout.preferredWidth: saveBtnTxt.implicitWidth + 20
+                                Layout.preferredHeight: 30
+                                radius: sp.innerRadius
+                                color: sp.saveMode
+                                    ? sp.accentColor
+                                    : (saveBtnMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
+                                Behavior on color { ColorAnimation { duration: 120 } }
 
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: sp.saveMode ? "×" : "+"
-                                            color: sp.saveMode ? "#f4f1ea" : "#a1a1aa"
-                                            font.family: sp.monoFont
-                                            font.pixelSize: 14
-                                        }
+                                Text {
+                                    id: saveBtnTxt
+                                    anchors.centerIn: parent
+                                    text: sp.saveMode ? "Save" : "+ Save current"
+                                    color: sp.saveMode ? sp.fgOnAccent : sp.fgPrimary
+                                    font.family: sp.uiFont
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                }
 
-                                        MouseArea {
-                                            id: addSnapMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onEntered: sp.showTip(addSnapBtn, stage, sp.saveMode ? "Cancel" : "Save profile (N)")
-                                            onExited: sp.hideTip()
-                                            onClicked: sp.openSaveDrawer()
+                                MouseArea {
+                                    id: saveBtnMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (sp.saveMode) {
+                                            sp.saveNow();
+                                            stage.forceActiveFocus();
+                                        } else {
+                                            sp.saveMode = true;
+                                            sp.saveName = "";
+                                            saveInput.forceActiveFocus();
                                         }
                                     }
                                 }
+                            }
+                        }
 
-                                // Quiet filter tabs inside rail
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: sp.hairline
+                        }
+
+                        // Empty state
+                        Text {
+                            visible: sp.snapshots.length === 0
+                            Layout.fillWidth: true
+                            Layout.topMargin: 28
+                            Layout.bottomMargin: 28
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "No saved sessions yet"
+                            color: sp.fgMuted
+                            font.family: sp.uiFont
+                            font.pixelSize: 13
+                        }
+
+                        // Flat borderless session list
+                        ListView {
+                            id: snapList
+                            visible: sp.snapshots.length > 0
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.min(310, contentHeight)
+                            model: sp.snapshots
+                            currentIndex: sp.selectedIndex
+                            onCurrentIndexChanged: {
+                                if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain);
+                            }
+                            spacing: 2
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+
+                            SlimScrollBar { target: snapList }
+
+                            delegate: Rectangle {
+                                id: sRow
+                                required property var modelData
+                                required property int index
+                                readonly property bool isSel: index === sp.selectedIndex
+                                readonly property bool isRenaming: sp.renameId === modelData.id
+                                readonly property bool delArmed: sp.confirmDeleteId === modelData.id
+                                readonly property bool rowHovered: rowMa.containsMouse || pinMa.containsMouse || renMa.containsMouse || delMa.containsMouse
+                                readonly property var apps: sp.snapApps(modelData)
+
+                                width: snapList.width - (snapList.contentHeight > snapList.height + 1 ? 10 : 0)
+                                height: 52
+                                radius: sp.innerRadius
+                                color: isSel ? "#14FFFFFF" : (rowHovered ? "#0AFFFFFF" : "transparent")
+                                Behavior on color { ColorAnimation { duration: 100 } }
+
+                                // 2px surgical left accent mark
+                                Rectangle {
+                                    visible: sRow.isSel
+                                    anchors.left: parent.left
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    anchors.topMargin: 9
+                                    anchors.bottomMargin: 9
+                                    width: 2
+                                    radius: 1
+                                    color: sp.accentColor
+                                }
+
+                                MouseArea {
+                                    id: rowMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        sp.selectedIndex = sRow.index;
+                                        sp.confirmReplace = false;
+                                    }
+                                    onDoubleClicked: {
+                                        sp.selectedIndex = sRow.index;
+                                        sp.restoreSnap(sRow.modelData);
+                                    }
+                                }
+
                                 RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: 2
-                                    Layout.rightMargin: 2
-                                    spacing: 2
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 8
+                                    spacing: 10
 
-                                    Repeater {
-                                        model: [
-                                            { id: "all",    label: "All" },
-                                            { id: "pinned", label: "Pinned" },
-                                            { id: "auto",   label: "Auto" }
-                                        ]
-                                        delegate: Rectangle {
-                                            readonly property bool active: sp.filterKind === modelData.id
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+
+                                        // Name or inline rename field
+                                        RowLayout {
                                             Layout.fillWidth: true
-                                            Layout.preferredHeight: 24
-                                            radius: sp.innerRadius
-                                            color: active ? "#14FFFFFF" : (fltMa.containsMouse ? "#0AFFFFFF" : "transparent")
+                                            spacing: 6
 
                                             Text {
-                                                anchors.centerIn: parent
-                                                text: modelData.label
-                                                color: parent.active ? "#e4e4e7" : "#63636c"
-                                                font.family: sp.uiFont
-                                                font.pixelSize: 11
-                                                font.weight: parent.active ? Font.Medium : Font.Normal
+                                                visible: Boolean(sRow.modelData.pinned) && !sRow.isRenaming
+                                                text: "󰐃"
+                                                color: sp.accentColor
+                                                font.family: sp.monoFont
+                                                font.pixelSize: 10
                                             }
 
+                                            Text {
+                                                visible: !sRow.isRenaming
+                                                Layout.fillWidth: true
+                                                text: sRow.modelData.name || sRow.modelData.id
+                                                color: sRow.isSel ? sp.fgPrimary : sp.fgSecondary
+                                                font.family: sp.uiFont
+                                                font.pixelSize: 13
+                                                font.weight: sRow.isSel ? Font.DemiBold : Font.Normal
+                                                elide: Text.ElideRight
+                                            }
+
+                                            TextInput {
+                                                id: inlineRename
+                                                visible: sRow.isRenaming
+                                                Layout.fillWidth: true
+                                                color: sp.fgPrimary
+                                                selectionColor: sp.accentColor
+                                                selectedTextColor: sp.fgOnAccent
+                                                font.family: sp.uiFont
+                                                font.pixelSize: 13
+                                                text: sp.renameText
+                                                onTextChanged: if (sRow.isRenaming) sp.renameText = text
+                                                onVisibleChanged: {
+                                                    if (visible) {
+                                                        text = sp.renameText;
+                                                        forceActiveFocus();
+                                                        selectAll();
+                                                    }
+                                                }
+                                                Keys.onReturnPressed: { sp.commitRename(); stage.forceActiveFocus(); }
+                                                Keys.onEnterPressed: { sp.commitRename(); stage.forceActiveFocus(); }
+                                                Keys.onEscapePressed: { sp.renameId = ""; stage.forceActiveFocus(); }
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: sp.snapSubtitle(sRow.modelData)
+                                            color: sp.fgMuted
+                                            font.family: sp.uiFont
+                                            font.pixelSize: 11
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    // Quiet app icons preview (hidden when row actions show on hover)
+                                    Row {
+                                        visible: !sRow.rowHovered && !sRow.delArmed && sRow.apps.length > 0
+                                        spacing: 4
+                                        Repeater {
+                                            model: sRow.apps
+                                            delegate: Image {
+                                                required property var modelData
+                                                readonly property string ico: sp.appIconUrl(modelData)
+                                                visible: ico !== ""
+                                                width: 16
+                                                height: 16
+                                                source: ico
+                                                sourceSize: Qt.size(24, 24)
+                                                smooth: true
+                                                opacity: sRow.isSel ? 0.9 : 0.55
+                                            }
+                                        }
+                                    }
+
+                                    // Hover-only quiet row actions (Pin · Rename · Delete)
+                                    Row {
+                                        visible: sRow.rowHovered || sRow.delArmed
+                                        spacing: 2
+
+                                        Rectangle {
+                                            width: 26; height: 26; radius: sp.innerRadius
+                                            color: pinMa.containsMouse ? "#16FFFFFF" : "transparent"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰐃"
+                                                color: sRow.modelData.pinned ? sp.accentColor : (pinMa.containsMouse ? sp.fgPrimary : sp.fgMuted)
+                                                font.family: sp.monoFont
+                                                font.pixelSize: 12
+                                            }
                                             MouseArea {
-                                                id: fltMa
+                                                id: pinMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: sp.togglePin(sRow.modelData)
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            width: 26; height: 26; radius: sp.innerRadius
+                                            color: renMa.containsMouse ? "#16FFFFFF" : "transparent"
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰏫"
+                                                color: renMa.containsMouse ? sp.fgPrimary : sp.fgMuted
+                                                font.family: sp.monoFont
+                                                font.pixelSize: 12
+                                            }
+                                            MouseArea {
+                                                id: renMa
                                                 anchors.fill: parent
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
-                                                    sp.filterKind = modelData.id;
-                                                    sp.selectedIndex = 0;
-                                                    sp.applyFilter();
+                                                    sp.renameId = sRow.modelData.id;
+                                                    sp.renameText = sRow.modelData.name || "";
                                                 }
                                             }
                                         }
-                                    }
-                                }
 
-                                // Snapshot Rail List
-                                ListView {
-                                    id: snapList
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    model: sp.filteredSnapshots
-                                    currentIndex: sp.selectedIndex
-                                    spacing: 2
-                                    clip: true
-                                    boundsBehavior: Flickable.StopAtBounds
-
-                                    SlimScrollBar { target: snapList }
-
-                                    delegate: Rectangle {
-                                        id: sRow
-                                        readonly property bool active: index === sp.selectedIndex
-                                        readonly property var sum: modelData.summary || ({})
-                                        width: snapList.width - (snapList.contentHeight > snapList.height + 1 ? 8 : 0)
-                                        height: 44
-                                        radius: sp.innerRadius
-                                        color: active ? "#14FFFFFF" : (srMa.containsMouse ? "#0BFFFFFF" : "transparent")
-
-                                        // 2px FocusPanel accent indicator
                                         Rectangle {
-                                            visible: sRow.active
-                                            anchors.left: parent.left
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
-                                            anchors.topMargin: 8
-                                            anchors.bottomMargin: 8
-                                            width: 2
-                                            radius: 1
-                                            color: sp.accentColor
-                                        }
-
-                                        ColumnLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 10
-                                            anchors.rightMargin: 8
-                                            anchors.topMargin: 6
-                                            anchors.bottomMargin: 6
-                                            spacing: 1
-
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 5
-
-                                                Text {
-                                                    visible: Boolean(modelData.pinned)
-                                                    text: "󰐃"
-                                                    color: sp.accentColor
-                                                    font.family: sp.monoFont
-                                                    font.pixelSize: 9
-                                                }
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: modelData.name || modelData.id
-                                                    color: sRow.active ? "#f4f1ea" : "#9a9aa4"
-                                                    font.family: sp.uiFont
-                                                    font.pixelSize: 12
-                                                    font.weight: sRow.active ? Font.Medium : Font.Normal
-                                                    elide: Text.ElideRight
-                                                }
-
-                                                Text {
-                                                    text: modelData.kind === "shutdown" ? "exit" : (modelData.kind === "autosave" ? "auto" : "")
-                                                    color: "#52525b"
-                                                    font.family: sp.monoFont
-                                                    font.pixelSize: 9
-                                                }
-                                            }
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: (sum.workspace_ids ? sum.workspace_ids.length : 0) + " ws · "
-                                                      + ((sum.tab_count && sum.tab_count > (sum.kitty_count || 0)) ? (sum.tab_count + " shells") : ((sum.kitty_count || 0) + " kitty"))
-                                                      + (sum.vim_file_count ? (" · " + sum.vim_file_count + " vim") : "")
-                                                color: "#5a5a64"
-                                                font.family: sp.monoFont
-                                                font.pixelSize: 9
-                                                elide: Text.ElideRight
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: srMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: function(ev) {
-                                                sp.selectSnapshot(index);
-                                                if (ev.button === Qt.RightButton) {
-                                                    sp.renameInput = modelData.name || "";
-                                                    sp.renameMode = true;
-                                                    renameField.forceActiveFocus();
-                                                    renameField.selectAll();
-                                                }
-                                            }
-                                            onDoubleClicked: {
-                                                sp.selectSnapshot(index);
-                                                sp.restoreSelected();
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Rail Footer: Background Automation Toggles (cleanly separated from Restore!)
-                                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#10FFFFFF" }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: 6
-                                    Layout.rightMargin: 4
-                                    Layout.topMargin: 2
-                                    spacing: 6
-
-                                    // Toggle 1: 5m Autosave (soft tonal On/Off)
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: "Autosave (5m)"
-                                            color: sp.autosaveEnabled ? "#d4d0c8" : "#6c6861"
-                                            font.family: sp.uiFont
-                                            font.pixelSize: 11
-                                        }
-                                        Rectangle {
-                                            width: 36; height: 22; radius: sp.innerRadius
-                                            color: sp.autosaveEnabled
-                                                ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.18)
-                                                : "#12FFFFFF"
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: sp.autosaveEnabled ? "On" : "Off"
-                                                color: sp.autosaveEnabled ? sp.accentColor : "#7a766f"
-                                                font.family: sp.uiFont
-                                                font.pixelSize: 10
-                                                font.weight: Font.DemiBold
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: sp.toggleAutosave()
-                                            }
-                                        }
-                                    }
-
-                                    // Toggle 2: Pre-shutdown / logout save (soft tonal On/Off)
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: "Save on exit"
-                                            color: sp.shutdownSaveEnabled ? "#d4d0c8" : "#6c6861"
-                                            font.family: sp.uiFont
-                                            font.pixelSize: 11
-                                        }
-                                        Rectangle {
-                                            width: 36; height: 22; radius: sp.innerRadius
-                                            color: sp.shutdownSaveEnabled
-                                                ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.18)
-                                                : "#12FFFFFF"
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: sp.shutdownSaveEnabled ? "On" : "Off"
-                                                color: sp.shutdownSaveEnabled ? sp.accentColor : "#7a766f"
-                                                font.family: sp.uiFont
-                                                font.pixelSize: 10
-                                                font.weight: Font.DemiBold
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: sp.toggleShutdownSave()
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Subtle hairline separating rail and canvas
-                        Rectangle { Layout.preferredWidth: 1; Layout.fillHeight: true; color: "#10FFFFFF" }
-
-                        // =================================================
-                        // RIGHT MAIN CANVAS
-                        // =================================================
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-
-                            ColumnLayout {
-                                anchors.fill: parent
-                                spacing: 0
-
-                                // ── SAVE PROFILE VIEW (replaces header cleanly when saveMode is active) ──
-                                Rectangle {
-                                    visible: sp.saveMode
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: saveBoxCol.implicitHeight + 24
-                                    color: "#0AFFFFFF"
-
-                                    ColumnLayout {
-                                        id: saveBoxCol
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 20
-                                        anchors.rightMargin: 20
-                                        anchors.topMargin: 12
-                                        anchors.bottomMargin: 12
-                                        spacing: 10
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 8
-
-                                            Rectangle {
-                                                Layout.fillWidth: true
-                                                Layout.preferredHeight: 34
-                                                radius: sp.innerRadius
-                                                color: "#12FFFFFF"
-
-                                                TextInput {
-                                                    id: profileInput
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 12
-                                                    anchors.rightMargin: 12
-                                                    verticalAlignment: TextInput.AlignVCenter
-                                                    color: "#f4f1ea"
-                                                    selectionColor: sp.accentColor
-                                                    selectedTextColor: sp.fgOnAccent
-                                                    font.family: sp.uiFont
-                                                    font.pixelSize: 13
-                                                    text: sp.saveNameInput
-                                                    onTextChanged: sp.saveNameInput = text
-                                                    Keys.onReturnPressed: sp.saveProfile()
-                                                    Keys.onEscapePressed: { sp.saveMode = false; stage.forceActiveFocus(); }
-
-                                                    Component.onCompleted: if (sp.saveMode) forceActiveFocus()
-                                                    Connections {
-                                                        target: sp
-                                                        function onSaveModeChanged() {
-                                                            if (sp.saveMode) profileInput.forceActiveFocus();
-                                                        }
-                                                    }
-
-                                                    Text {
-                                                        visible: profileInput.text === ""
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        text: "Name this profile (e.g. kernel, autosar, web)…"
-                                                        color: "#5a5a64"
-                                                        font.family: sp.uiFont
-                                                        font.pixelSize: 12
-                                                    }
-                                                }
-                                            }
-
-                                            Rectangle {
-                                                Layout.preferredWidth: 74
-                                                Layout.preferredHeight: 34
-                                                radius: sp.innerRadius
-                                                color: Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, saveBtnMa.containsMouse ? 0.28 : 0.18)
-                                                border.width: 1
-                                                border.color: Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, saveBtnMa.containsMouse ? 0.78 : 0.56)
-                                                Behavior on color { ColorAnimation { duration: 100 } }
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "Save"
-                                                    color: "#f4f1ea"
-                                                    font.family: sp.uiFont
-                                                    font.pixelSize: 12
-                                                    font.weight: Font.DemiBold
-                                                }
-
-                                                MouseArea {
-                                                    id: saveBtnMa
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: sp.saveProfile()
-                                                }
-                                            }
-                                        }
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 8
-
-                                            Text {
-                                                text: "Workspaces"
-                                                color: "#63636c"
-                                                font.family: sp.monoFont
-                                                font.pixelSize: 10
-                                            }
-
-                                            Flow {
-                                                Layout.fillWidth: true
-                                                spacing: 6
-
-                                                Repeater {
-                                                    model: sp.liveWorkspaces
-                                                    delegate: Rectangle {
-                                                        readonly property bool on: Boolean(sp.saveWsSelection[String(modelData.id)])
-                                                        width: swLbl.implicitWidth + 16
-                                                        height: 24
-                                                        radius: 6
-                                                        color: on ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.18) : "#10FFFFFF"
-                                                        border.width: 1
-                                                        border.color: on ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.54) : "#14FFFFFF"
-                                                        Behavior on color { ColorAnimation { duration: 100 } }
-
-                                                        Text {
-                                                            id: swLbl
-                                                            anchors.centerIn: parent
-                                                            text: (String(modelData.id) === "scratchpad" ? "SP" : ("WS " + modelData.id)) + " (" + modelData.window_count + ")"
-                                                            color: parent.on ? "#f4f1ea" : "#8a8a93"
-                                                            font.family: sp.monoFont
-                                                            font.pixelSize: 10
-                                                            font.weight: parent.on ? Font.DemiBold : Font.Normal
-                                                        }
-
-                                                        MouseArea {
-                                                            anchors.fill: parent
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: sp.toggleSaveWs(modelData.id)
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Rectangle { visible: sp.saveMode; Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#10FFFFFF" }
-
-                                // ── INSPECTOR BODY ──
-                                Item {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-
-                                    ColumnLayout {
-                                        visible: sp.saveMode || sp.selectedSnap !== null
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 20
-                                        anchors.rightMargin: 20
-                                        anchors.topMargin: 16
-                                        anchors.bottomMargin: 12
-                                        spacing: 12
-
-                                        // Save-mode header: we're previewing the LIVE session, not a snapshot
-                                        ColumnLayout {
-                                            visible: sp.saveMode
-                                            Layout.fillWidth: true
-                                            spacing: 2
-                                            Text {
-                                                text: "Current session"
-                                                color: "#e4e4e7"
-                                                font.family: sp.uiFont; font.pixelSize: 17; font.bold: true
-                                            }
-                                            Text {
-                                                text: sp.liveLoading ? "Scanning open windows…"
-                                                      : "This is what will be saved · uncheck workspaces to leave them out"
-                                                color: "#63636c"
-                                                font.family: sp.monoFont; font.pixelSize: 10
-                                            }
-                                        }
-
-                                        // Header: Title + Stats + Tooltipped Actions + Close
-                                        RowLayout {
-                                            visible: !sp.saveMode
-                                            Layout.fillWidth: true
-                                            spacing: 6
-
-                                            ColumnLayout {
-                                                visible: !sp.renameMode
-                                                Layout.fillWidth: true
-                                                spacing: 2
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: sp.selectedSnap ? sp.selectedSnap.name : ""
-                                                    color: "#f4f1ea"
-                                                    font.family: sp.uiFont
-                                                    font.pixelSize: 17
-                                                    font.bold: true
-                                                    elide: Text.ElideRight
-                                                }
-
-                                                RowLayout {
-                                                    Layout.fillWidth: true
-                                                    spacing: 6
-
-                                                    Text {
-                                                        text: sp.selectedSnap ? ((sp.selectedSnap.display_time || "") + "  ·  " + sp.formatSnapStats(sp.selectedSnap)) : ""
-                                                        color: "#71717a"
-                                                        font.family: sp.monoFont
-                                                        font.pixelSize: 10
-                                                    }
-
-                                                    Text {
-                                                        visible: Boolean(sp.selectedSnap && sp.selectedSnap.partial_fallback)
-                                                        Layout.fillWidth: true
-                                                        text: "· pre-IPC"
-                                                        color: "#a18a5c"
-                                                        font.family: sp.monoFont
-                                                        font.pixelSize: 10
-                                                        elide: Text.ElideRight
-
-                                                        MouseArea {
-                                                            anchors.fill: parent
-                                                            hoverEnabled: true
-                                                            onEntered: sp.showTip(parent, stage, "Captured before Kitty restart (dirs & cmds saved; scrollback starts after next Kitty launch)")
-                                                            onExited: sp.hideTip()
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            // Inline rename field
-                                            Rectangle {
-                                                visible: sp.renameMode
-                                                Layout.fillWidth: true
-                                                Layout.preferredHeight: 32
-                                                radius: sp.innerRadius
-                                                color: "#14FFFFFF"
-
-                                                TextInput {
-                                                    id: renameField
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 10
-                                                    anchors.rightMargin: 10
-                                                    verticalAlignment: TextInput.AlignVCenter
-                                                    color: "#f4f1ea"
-                                                    selectionColor: sp.accentColor
-                                                    selectedTextColor: sp.fgOnAccent
-                                                    font.family: sp.uiFont
-                                                    font.pixelSize: 13
-                                                    text: sp.renameInput
-                                                    onTextChanged: sp.renameInput = text
-                                                    Keys.onReturnPressed: { sp.commitRename(); stage.forceActiveFocus(); }
-                                                    Keys.onEscapePressed: { sp.renameMode = false; stage.forceActiveFocus(); }
-                                                }
-                                            }
-
-                                            // Rename
-                                            Rectangle {
-                                                id: renBtn
-                                                Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 7
-                                                color: renMa.containsMouse ? "#16FFFFFF" : "transparent"
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: sp.renameMode ? "✓" : "󰏫"
-                                                    color: sp.renameMode ? sp.accentColor : (renMa.containsMouse ? "#f4f1ea" : "#71717a")
-                                                    font.family: sp.monoFont; font.pixelSize: 13
-                                                }
-                                                MouseArea {
-                                                    id: renMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                    onEntered: sp.showTip(renBtn, stage, sp.renameMode ? "Save name" : "Rename (R)")
-                                                    onExited: sp.hideTip()
-                                                    onClicked: {
-                                                        sp.hideTip();
-                                                        if (sp.renameMode) { sp.commitRename(); stage.forceActiveFocus(); }
-                                                        else if (sp.selectedSnap) {
-                                                            sp.renameInput = sp.selectedSnap.name || "";
-                                                            sp.renameMode = true;
-                                                            renameField.forceActiveFocus();
-                                                            renameField.selectAll();
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            // Pin
-                                            Rectangle {
-                                                id: pinBtn
-                                                readonly property bool isPinned: Boolean(sp.selectedSnap && sp.selectedSnap.pinned)
-                                                Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 7
-                                                color: isPinned ? "#18FFFFFF" : (pinMa.containsMouse ? "#16FFFFFF" : "transparent")
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "󰐃"
-                                                    color: parent.isPinned ? sp.accentColor : (pinMa.containsMouse ? "#f4f1ea" : "#71717a")
-                                                    font.family: sp.monoFont; font.pixelSize: 13
-                                                }
-                                                MouseArea {
-                                                    id: pinMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                    onEntered: sp.showTip(pinBtn, stage, pinBtn.isPinned ? "Unpin (P)" : "Pin profile (P)")
-                                                    onExited: sp.hideTip()
-                                                    onClicked: { sp.hideTip(); sp.togglePinSelected(); }
-                                                }
-                                            }
-
-                                            // Delete (2-click armed confirm)
-                                            Rectangle {
-                                                id: delBtn
-                                                readonly property bool armed: Boolean(sp.selectedSnap && sp.confirmDeleteId === sp.selectedSnap.id)
-                                                Layout.preferredWidth: armed ? 64 : 28
-                                                Layout.preferredHeight: 28; radius: 7
-                                                color: armed ? "#38dc2626" : (delMa.containsMouse ? "#24dc2626" : "transparent")
-                                                Behavior on Layout.preferredWidth { NumberAnimation { duration: 110 } }
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: parent.armed ? "Sure?" : "󰆴"
-                                                    color: parent.armed ? "#fca5a5" : (delMa.containsMouse ? "#f87171" : "#71717a")
-                                                    font.family: parent.armed ? sp.uiFont : sp.monoFont
-                                                    font.pixelSize: parent.armed ? 11 : 13
-                                                    font.bold: parent.armed
-                                                }
-                                                MouseArea {
-                                                    id: delMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                    onEntered: sp.showTip(delBtn, stage, delBtn.armed ? "Click again to delete" : "Delete snapshot")
-                                                    onExited: sp.hideTip()
-                                                    onClicked: { sp.hideTip(); sp.requestDeleteSelected(); }
-                                                }
-                                            }
-
-                                            // Close
-                                            Rectangle {
-                                                id: closeBtn
-                                                Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 7
-                                                color: closeMa.containsMouse ? "#16FFFFFF" : "transparent"
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "✕"
-                                                    color: closeMa.containsMouse ? "#f4f1ea" : "#63636c"
-                                                    font.family: sp.uiFont; font.pixelSize: 12
-                                                }
-                                                MouseArea {
-                                                    id: closeMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                    onClicked: sp.close()
-                                                }
-                                            }
-                                        }
-
-                                        // Subheader: WORKSPACES + All / None
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            Text {
-                                                text: "WORKSPACES"
-                                                color: "#63636c"
-                                                font.family: sp.monoFont
-                                                font.pixelSize: 10
-                                                font.bold: true
-                                            }
-                                            Text {
-                                                text: "· click row to inspect, check to include"
-                                                color: "#4a4a54"
-                                                font.family: sp.monoFont
-                                                font.pixelSize: 10
-                                            }
-                                            Item { Layout.fillWidth: true }
-                                            Text {
-                                                text: "All"
-                                                color: allMa.containsMouse ? "#f4f1ea" : "#71717a"
-                                                font.family: sp.uiFont; font.pixelSize: 11
-                                                MouseArea { id: allMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sp.setAllWs(true) }
-                                            }
-                                            Text { text: "/"; color: "#3f3f46"; font.pixelSize: 11 }
-                                            Text {
-                                                text: "None"
-                                                color: noneMa.containsMouse ? "#f4f1ea" : "#71717a"
-                                                font.family: sp.uiFont; font.pixelSize: 11
-                                                MouseArea { id: noneMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sp.setAllWs(false) }
-                                            }
-                                        }
-
-                                        // Expandable Workspace Cards with Real App Icons
-                                        ListView {
-                                            id: wsList
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            spacing: 5
-                                            clip: true
-                                            boundsBehavior: Flickable.StopAtBounds
-                                            model: sp.saveMode ? sp.liveWorkspaces
-                                                   : ((sp.selectedSnap && sp.selectedSnap.summary && sp.selectedSnap.summary.workspaces) ? sp.selectedSnap.summary.workspaces : [])
-
-                                            SlimScrollBar { target: wsList }
-
-                                            delegate: Rectangle {
-                                                id: wsCard
-                                                readonly property bool checked: sp.isWsChecked(modelData.id)
-                                                readonly property bool expanded: Boolean(sp.expandedWorkspaces[String(modelData.id)])
-                                                readonly property var entries: modelData.entries || []
-                                                readonly property bool canExpand: entries.length > 0
-                                                readonly property string subTxt: sp.formatWsSubline(modelData)
-
-                                                width: wsList.width - (wsList.contentHeight > wsList.height + 1 ? 8 : 0)
-                                                height: wsCardCol.implicitHeight + 18
-                                                radius: sp.innerRadius
-                                                color: checked ? (wsMa.containsMouse ? "#14FFFFFF" : "#0CFFFFFF") : (wsMa.containsMouse ? "#08FFFFFF" : "#04FFFFFF")
-                                                Behavior on color { ColorAnimation { duration: 100 } }
-
-                                                ColumnLayout {
-                                                    id: wsCardCol
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.top: parent.top
-                                                    anchors.leftMargin: 12
-                                                    anchors.rightMargin: 12
-                                                    anchors.topMargin: 9
-                                                    spacing: 8
-
-                                                    RowLayout {
-                                                        Layout.fillWidth: true
-                                                        spacing: 10
-
-                                                        // Checkbox (dedicated hit target)
-                                                        Item {
-                                                            Layout.preferredWidth: 22
-                                                            Layout.preferredHeight: 22
-                                                            Rectangle {
-                                                                anchors.centerIn: parent
-                                                                width: 15; height: 15; radius: 4
-                                                                color: wsCard.checked ? sp.accentColor : "#18FFFFFF"
-                                                                Behavior on color { ColorAnimation { duration: 100 } }
-                                                                Text {
-                                                                    visible: wsCard.checked
-                                                                    anchors.centerIn: parent
-                                                                    text: "✓"
-                                                                    color: sp.fgOnAccent
-                                                                    font.pixelSize: 9; font.bold: true
-                                                                }
-                                                            }
-                                                            MouseArea {
-                                                                anchors.fill: parent
-                                                                cursorShape: Qt.PointingHandCursor
-                                                                onClicked: sp.toggleAnyWs(modelData.id)
-                                                            }
-                                                        }
-
-                                                        // Workspace number pill
-                                                        Text {
-                                                            text: String(modelData.id) === "scratchpad" ? "SP" : String(modelData.id).padStart(2, "0")
-                                                            color: wsCard.checked ? sp.accentColor : "#52525b"
-                                                            font.family: sp.monoFont
-                                                            font.pixelSize: 12
-                                                            font.bold: true
-                                                            Layout.preferredWidth: 22
-                                                        }
-
-                                                        // Real Desktop App Icons
-                                                        RowLayout {
-                                                            spacing: 4
-                                                            Repeater {
-                                                                model: sp.wsIconClasses(modelData)
-                                                                delegate: Item {
-                                                                    readonly property string iconSrc: sp.appIconUrl(modelData)
-                                                                    Layout.preferredWidth: 18
-                                                                    Layout.preferredHeight: 18
-                                                                    Image {
-                                                                        visible: iconSrc !== ""
-                                                                        anchors.fill: parent
-                                                                        source: iconSrc
-                                                                        sourceSize.width: 24
-                                                                        sourceSize.height: 24
-                                                                        smooth: true
-                                                                        opacity: wsCard.checked ? 0.95 : 0.4
-                                                                    }
-                                                                    Rectangle {
-                                                                        visible: iconSrc === ""
-                                                                        anchors.fill: parent
-                                                                        radius: 4
-                                                                        color: "#1AFFFFFF"
-                                                                        Text {
-                                                                            anchors.centerIn: parent
-                                                                            text: String(modelData).charAt(0).toUpperCase()
-                                                                            color: "#a1a1aa"
-                                                                            font.family: sp.monoFont
-                                                                            font.pixelSize: 9
-                                                                            font.bold: true
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-
-                                                        // Summary text
-                                                        ColumnLayout {
-                                                            Layout.fillWidth: true
-                                                            spacing: 1
-                                                            Text {
-                                                                Layout.fillWidth: true
-                                                                text: sp.formatWsHeadline(modelData)
-                                                                color: wsCard.checked ? "#f4f1ea" : "#63636c"
-                                                                font.family: sp.uiFont
-                                                                font.pixelSize: 12
-                                                                font.weight: Font.Medium
-                                                                elide: Text.ElideRight
-                                                            }
-                                                            Text {
-                                                                visible: !wsCard.expanded && wsCard.subTxt !== ""
-                                                                Layout.fillWidth: true
-                                                                text: wsCard.subTxt
-                                                                color: "#6e6e78"
-                                                                font.family: sp.monoFont
-                                                                font.pixelSize: 10
-                                                                elide: Text.ElideRight
-                                                            }
-                                                        }
-
-                                                        // Expand chevron
-                                                        Text {
-                                                            visible: wsCard.canExpand
-                                                            text: wsCard.expanded ? "▾" : "▸"
-                                                            color: "#63636c"
-                                                            font.family: sp.monoFont
-                                                            font.pixelSize: 12
-                                                        }
-                                                    }
-
-                                                    // Expanded Per-Tab / Vim / Directory Breakdown
-                                                    ColumnLayout {
-                                                        visible: wsCard.expanded && wsCard.entries.length > 0
-                                                        Layout.fillWidth: true
-                                                        Layout.leftMargin: 32
-                                                        Layout.bottomMargin: 4
-                                                        spacing: 4
-
-                                                        Repeater {
-                                                            model: wsCard.expanded ? wsCard.entries : []
-                                                            delegate: RowLayout {
-                                                                required property var modelData
-                                                                Layout.fillWidth: true
-                                                                spacing: 8
-
-                                                                Text {
-                                                                    Layout.preferredWidth: 28
-                                                                    text: modelData.kind === "vim" ? "vim"
-                                                                          : (modelData.kind === "cmd" ? "cmd"
-                                                                          : (modelData.kind === "gui" ? "app" : "sh"))
-                                                                    color: modelData.kind === "gui" ? sp.accentColor : "#7a766f"
-                                                                    font.family: sp.monoFont
-                                                                    font.pixelSize: 10
-                                                                }
-
-                                                                Text {
-                                                                    Layout.fillWidth: true
-                                                                    text: modelData.label + (modelData.count > 1 ? ("  ×" + modelData.count) : "")
-                                                                    color: "#d4d4d8"
-                                                                    font.family: sp.monoFont
-                                                                    font.pixelSize: 10
-                                                                    elide: Text.ElideRight
-                                                                }
-
-                                                                Text {
-                                                                    visible: modelData.kind !== "shell" && modelData.sub !== ""
-                                                                    text: modelData.sub
-                                                                    color: "#5a5a64"
-                                                                    font.family: sp.monoFont
-                                                                    font.pixelSize: 9
-                                                                    elide: Text.ElideRight
-                                                                    Layout.maximumWidth: 160
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-
-                                                MouseArea {
-                                                    id: wsMa
-                                                    anchors.fill: parent
-                                                    anchors.leftMargin: 34
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        if (wsCard.canExpand) sp.toggleExpandWs(modelData.id);
-                                                        else sp.toggleAnyWs(modelData.id);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Empty state
-                                    Column {
-                                        visible: !sp.saveMode && sp.selectedSnap === null
-                                        anchors.centerIn: parent
-                                        spacing: 6
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: "No saved sessions"
-                                            color: "#8a8a93"
-                                            font.family: sp.uiFont; font.pixelSize: 13; font.weight: Font.Medium
-                                        }
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: "Press N or click + to capture a profile"
-                                            color: "#52525b"
-                                            font.family: sp.monoFont; font.pixelSize: 11
-                                        }
-                                    }
-                                }
-
-                                // ── CLEAN RESTORE FOOTER (Restore controls only!) ──
-                                Rectangle { visible: !sp.saveMode; Layout.fillWidth: true; Layout.preferredHeight: 1; color: "#10FFFFFF" }
-
-                                Item {
-                                    visible: !sp.saveMode
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 50
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 20
-                                        anchors.rightMargin: 20
-                                        spacing: 14
-
-                                        // Restore option 1: Skip running apps
-                                        Item {
-                                            Layout.preferredWidth: skipR.implicitWidth + 4
-                                            Layout.preferredHeight: 26
-                                            RowLayout {
-                                                id: skipR
-                                                anchors.centerIn: parent
-                                                spacing: 5
-                                                Text {
-                                                    text: sp.skipRunning ? "✓" : "·"
-                                                    color: sp.skipRunning ? sp.accentColor : "#52525b"
-                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
-                                                }
-                                                Text {
-                                                    text: "Skip open"
-                                                    color: sp.skipRunning ? "#f4f1ea" : "#6c6861"
-                                                    font.family: sp.uiFont; font.pixelSize: 11
-                                                }
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onEntered: sp.showTip(parent, stage, "Don't duplicate apps already running")
-                                                onExited: sp.hideTip()
-                                                onClicked: sp.skipRunning = !sp.skipRunning
-                                            }
-                                        }
-
-                                        // Restore option 2: Shift to empty workspaces
-                                        Item {
-                                            Layout.preferredWidth: empR.implicitWidth + 8
-                                            Layout.preferredHeight: 26
-                                            RowLayout {
-                                                id: empR
-                                                anchors.centerIn: parent
-                                                spacing: 5
-                                                Text {
-                                                    text: sp.offsetWorkspaces ? "✓" : "·"
-                                                    color: sp.offsetWorkspaces ? sp.accentColor : "#52525b"
-                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
-                                                }
-                                                Text {
-                                                    text: "Empty WS"
-                                                    color: sp.offsetWorkspaces ? "#f4f1ea" : "#6c6861"
-                                                    font.family: sp.uiFont; font.pixelSize: 11
-                                                }
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onEntered: sp.showTip(parent, stage, "Place restored windows on unused workspaces")
-                                                onExited: sp.hideTip()
-                                                onClicked: {
-                                                    sp.offsetWorkspaces = !sp.offsetWorkspaces;
-                                                    if (sp.offsetWorkspaces) sp.switchSession = false;
-                                                    sp.confirmSwitchRestore = false;
-                                                }
-                                            }
-                                        }
-
-                                        // Restore option 3: Project switch (close current session first)
-                                        Item {
-                                            Layout.preferredWidth: swR.implicitWidth + 8
-                                            Layout.preferredHeight: 26
-                                            RowLayout {
-                                                id: swR
-                                                anchors.centerIn: parent
-                                                spacing: 5
-                                                Text {
-                                                    text: sp.switchSession ? "✓" : "·"
-                                                    color: sp.switchSession ? sp.accentColor : "#52525b"
-                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
-                                                }
-                                                Text {
-                                                    text: "Close current"
-                                                    color: sp.switchSession ? "#f4f1ea" : "#6c6861"
-                                                    font.family: sp.uiFont; font.pixelSize: 11
-                                                }
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onEntered: sp.showTip(parent, stage, "Close current windows before restoring")
-                                                onExited: sp.hideTip()
-                                                onClicked: {
-                                                    sp.switchSession = !sp.switchSession;
-                                                    if (sp.switchSession) sp.offsetWorkspaces = false;
-                                                    sp.confirmSwitchRestore = false;
-                                                }
-                                            }
-                                        }
-
-                                        // Restore option 3b: Save current session before switching
-                                        Item {
-                                            visible: sp.switchSession
-                                            Layout.preferredWidth: svR.implicitWidth + 8
-                                            Layout.preferredHeight: 26
-                                            RowLayout {
-                                                id: svR
-                                                anchors.centerIn: parent
-                                                spacing: 5
-                                                Text {
-                                                    text: sp.saveFirst ? "✓" : "·"
-                                                    color: sp.saveFirst ? sp.accentColor : "#52525b"
-                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
-                                                }
-                                                Text {
-                                                    text: "Save first"
-                                                    color: sp.saveFirst ? "#f4f1ea" : "#6c6861"
-                                                    font.family: sp.uiFont; font.pixelSize: 11
-                                                }
-                                            }
-                                            MouseArea {
-                                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onEntered: sp.showTip(parent, stage, sp.saveFirst ? "Current session is snapshotted before closing" : "Current windows are closed WITHOUT saving")
-                                                onExited: sp.hideTip()
-                                                onClicked: sp.saveFirst = !sp.saveFirst
-                                            }
-                                        }
-
-                                        Text {
-                                            visible: sp.statusMsg !== ""
-                                            text: sp.statusMsg
-                                            color: sp.accentColor
-                                            font.family: sp.monoFont; font.pixelSize: 10
-                                        }
-
-                                        Item { Layout.fillWidth: true }
-
-                                        // Primary CTA
-                                        Rectangle {
-                                            readonly property int count: sp.chosenWorkspaceIds().length
-                                            visible: sp.selectedSnap !== null
-                                            Layout.preferredWidth: ctaRow.implicitWidth + 24
-                                            Layout.preferredHeight: 32
+                                            width: sRow.delArmed ? 52 : 26
+                                            height: 26
                                             radius: sp.innerRadius
-                                            color: count > 0
-                                                   ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, ctaMa.containsMouse ? 0.26 : 0.17)
-                                                   : "#14FFFFFF"
-                                            border.width: 1
-                                            border.color: count > 0
-                                                          ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, ctaMa.containsMouse ? 0.78 : 0.56)
-                                                          : "#18FFFFFF"
-                                            opacity: count > 0 ? 1.0 : 0.45
-                                            Behavior on color { ColorAnimation { duration: 120 } }
-
-                                            RowLayout {
-                                                id: ctaRow
+                                            color: sRow.delArmed ? "#34dc2626" : (delMa.containsMouse ? "#20dc2626" : "transparent")
+                                            Text {
                                                 anchors.centerIn: parent
-                                                spacing: 6
-                                                Text {
-                                                    text: (sp.switchSession ? "Switch · " : "Restore · ") + parent.parent.count + " ws"
-                                                    color: parent.parent.count > 0 ? "#f4f1ea" : "#71717a"
-                                                    font.family: sp.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold
-                                                }
-                                                Text {
-                                                    text: "↵"
-                                                    color: parent.parent.count > 0 ? sp.accentColor : "#71717a"
-                                                    font.family: sp.monoFont; font.pixelSize: 11; font.bold: true
-                                                }
+                                                text: sRow.delArmed ? "Delete" : "󰆴"
+                                                color: (sRow.delArmed || delMa.containsMouse) ? sp.dangerColor : sp.fgMuted
+                                                font.family: sRow.delArmed ? sp.uiFont : sp.monoFont
+                                                font.pixelSize: sRow.delArmed ? 11 : 12
+                                                font.weight: sRow.delArmed ? Font.DemiBold : Font.Normal
                                             }
-
                                             MouseArea {
-                                                id: ctaMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                                onClicked: sp.restoreSelected()
+                                                id: delMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: sp.requestDelete(sRow.modelData)
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                }
 
-                // Floating Tooltip (matches FocusPanel.qml)
-                Rectangle {
-                    visible: sp.tipText !== ""
-                    width: tipLbl.implicitWidth + 14
-                    height: 22
-                    x: Math.max(8, Math.min(sp.tipAnchorX - width / 2, stage.width - width - 8))
-                    y: Math.max(8, Math.min(sp.tipAnchorY, stage.height - height - 8))
-                    radius: 5
-                    color: "#FF16161D"
-                    border.width: 1
-                    border.color: "#24FFFFFF"
-                    z: 95
+                        // Minimal footer: Replace toggle + Restore CTA
+                        Rectangle {
+                            visible: sp.snapshots.length > 0
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: sp.hairline
+                        }
 
-                    Text {
-                        id: tipLbl
-                        anchors.centerIn: parent
-                        text: sp.tipText
-                        color: "#e4e4e7"
-                        font.family: sp.uiFont
-                        font.pixelSize: 11
+                        RowLayout {
+                            visible: sp.snapshots.length > 0
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            // Clean optional switch: Replace current windows (auto-saves before closing)
+                            Rectangle {
+                                Layout.preferredWidth: repRow.implicitWidth + 16
+                                Layout.preferredHeight: 28
+                                radius: sp.innerRadius
+                                color: sp.replaceCurrent
+                                    ? Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.16)
+                                    : (repMa.containsMouse ? "#10FFFFFF" : "transparent")
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Row {
+                                    id: repRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Text {
+                                        text: sp.replaceCurrent ? "󰄬" : "󰄰"
+                                        color: sp.replaceCurrent ? sp.accentColor : sp.fgMuted
+                                        font.family: sp.monoFont
+                                        font.pixelSize: 12
+                                    }
+                                    Text {
+                                        text: "Replace open windows"
+                                        color: sp.replaceCurrent ? sp.fgPrimary : sp.fgMuted
+                                        font.family: sp.uiFont
+                                        font.pixelSize: 11
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: repMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        sp.replaceCurrent = !sp.replaceCurrent;
+                                        sp.confirmReplace = false;
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillWidth: true }
+
+                            Rectangle {
+                                Layout.preferredWidth: ctaTxt.implicitWidth + 24
+                                Layout.preferredHeight: 30
+                                radius: sp.innerRadius
+                                color: sp.confirmReplace
+                                    ? sp.dangerColor
+                                    : (ctaMa.containsMouse ? sp.accentColor : Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.20))
+                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                Text {
+                                    id: ctaTxt
+                                    anchors.centerIn: parent
+                                    text: sp.confirmReplace ? "Confirm replace" : "Restore"
+                                    color: (sp.confirmReplace || ctaMa.containsMouse) ? sp.fgOnAccent : sp.accentColor
+                                    font.family: sp.uiFont
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    id: ctaMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: sp.restoreSnap(sp.selectedSnap)
+                                }
+                            }
+                        }
                     }
                 }
             }
