@@ -690,18 +690,11 @@ Item {
         PanelWindow {
             id: fcWin
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-filechooser"
-            WlrLayershell.keyboardFocus: fcWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: fcWin._focusReleased = true
-            }
 
             anchors {
                 top: true

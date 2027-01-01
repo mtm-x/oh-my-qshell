@@ -9,6 +9,7 @@ Item {
     id: cb
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color panelBg: "#EE0B0B0E"
     property color surfaceBg: "#09090c"
     property color tonalBg: "#131318"
@@ -20,13 +21,13 @@ Item {
     property int panelRadius: 14
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int trayRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 4 : 8
-    readonly property color surfaceBase: "#D809090D"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int trayRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property color surfaceBase: tokens ? tokens.surfaceModal : "#E0050507"
     readonly property color cardBg: "#0EFFFFFF"
     readonly property color cardHover: "#14FFFFFF"
-    readonly property color dangerColor: "#ef4444"
+    readonly property color dangerColor: tokens ? tokens.danger : "#dc2626"
 
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
@@ -225,18 +226,11 @@ Item {
         PanelWindow {
             id: cbWin
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-clipboard"
-            WlrLayershell.keyboardFocus: cbWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: cbWin._focusReleased = true
-            }
 
             anchors {
                 top: true
@@ -249,6 +243,9 @@ Item {
                 id: cbStage
                 anchors.fill: parent
                 opacity: 0
+                focus: true
+
+                Keys.onEscapePressed: cb.close()
 
                 Component.onCompleted: {
                     opacity = 1;
@@ -536,6 +533,9 @@ Item {
                                 Layout.fillHeight: true
                                 model: cb.filteredItems
                                 currentIndex: cb.selectedIdx
+                                onCurrentIndexChanged: {
+                                    if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain);
+                                }
                                 spacing: 6
                                 clip: true
                                 boundsBehavior: Flickable.StopAtBounds
@@ -561,7 +561,8 @@ Item {
                                         anchors.fill: parent
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: cb.copyItem(clipRow.modelData)
+                                        onClicked: cb.selectedIdx = clipRow.index
+                                        onDoubleClicked: cb.copyItem(clipRow.modelData)
                                     }
 
                                     RowLayout {

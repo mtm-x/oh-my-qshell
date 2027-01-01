@@ -8,6 +8,7 @@ Item {
     property color accentColor: "#dc2626"
     property int railHeight: 4
     property int notchHeight: 14
+    readonly property alias dragging: faderMa.pressed
     signal moved(real newValue)
 
     implicitHeight: Math.max(22, notchHeight + 8)

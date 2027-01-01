@@ -13,6 +13,7 @@ Item {
     id: nc
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#f4f1ea"
     property color fgOnAccent: "#09090b"
     property color surfaceBg: "#09090c"
@@ -25,13 +26,13 @@ Item {
     property bool isSideBar: false
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int trayRadius: isSumi ? 3 : 8
-    readonly property int innerRadius: isSumi ? 2 : 6
-    readonly property color surfaceBase: "#F2040406"
-    readonly property color cardBg: "#FF070709"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int trayRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property color surfaceBase: tokens ? tokens.surfaceGlass : "#F0050507"
+    readonly property color cardBg: tokens ? tokens.surfaceElevated : "#FF070709"
     readonly property color cardHover: "#FF0D0D11"
-    readonly property color dangerColor: "#e56b64"
+    readonly property color dangerColor: tokens ? tokens.danger : "#dc2626"
 
     property bool drawerOpen: false
     property bool dnd: false
@@ -1289,18 +1290,11 @@ Item {
         PanelWindow {
             id: drawerWin
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-notify-drawer"
-            WlrLayershell.keyboardFocus: drawerWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: drawerWin._focusReleased = true
-            }
 
             anchors {
                 top: true

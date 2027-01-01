@@ -10,6 +10,7 @@ Item {
     id: lp
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
     property color fgOnAccent: "#ffffff"
@@ -26,11 +27,11 @@ Item {
     property string themeMark: ""
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int innerRadius: isSumi ? 4 : 8
-    readonly property color oledSurface: "#D809090D"
-    readonly property color innerSurface: "#CC0D0D12"
-    readonly property color hairline: "#18FFFFFF"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property color oledSurface: tokens ? tokens.surfaceModal : "#E0050507"
+    readonly property color innerSurface: tokens ? tokens.surfaceElevated : "#F00A0A0E"
+    readonly property color hairline: tokens ? tokens.hairline : "#16FFFFFF"
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
 

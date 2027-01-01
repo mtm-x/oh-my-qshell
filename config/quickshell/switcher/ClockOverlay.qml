@@ -8,6 +8,7 @@ Item {
     id: clk
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#f5f5f7"
     property color fgOnAccent: "#09090b"
     property color surfaceBg: "#09090c"
@@ -17,7 +18,7 @@ Item {
     property color borderColor: "#16FFFFFF"
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int innerRadius: isSumi ? 4 : 8
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
     readonly property string uiFont: "Inter"
     readonly property string numFont: "JetBrainsMono Nerd Font"
 
@@ -406,31 +407,48 @@ Item {
                             font.pixelSize: 11
                         }
 
-                        Rectangle {
-                            width: 3; height: 70; radius: 1
-                            color: clk.fgPrimary
-                            x: parent.width / 2 - width / 2
-                            y: parent.height / 2 - height + 12
-                            transformOrigin: Item.Bottom
+                        // Hour hand (pivots cleanly on dial center)
+                        Item {
+                            anchors.fill: parent
                             rotation: (clkStage.now.hours + clkStage.now.minutes / 60.0) * 30.0
+
+                            Rectangle {
+                                width: 3
+                                height: 70
+                                radius: 1
+                                color: clk.fgPrimary
+                                x: parent.width / 2 - width / 2
+                                y: parent.height / 2 - 58
+                            }
                         }
 
-                        Rectangle {
-                            width: 2; height: 104; radius: 1
-                            color: clk.fgPrimary
-                            x: parent.width / 2 - width / 2
-                            y: parent.height / 2 - height + 14
-                            transformOrigin: Item.Bottom
+                        // Minute hand (pivots cleanly on dial center)
+                        Item {
+                            anchors.fill: parent
                             rotation: (clkStage.now.minutes + clkStage.now.seconds / 60.0) * 6.0
+
+                            Rectangle {
+                                width: 2
+                                height: 104
+                                radius: 1
+                                color: clk.fgPrimary
+                                x: parent.width / 2 - width / 2
+                                y: parent.height / 2 - 90
+                            }
                         }
 
-                        Rectangle {
-                            width: 1; height: 118
-                            color: clk.accentColor
-                            x: parent.width / 2 - width / 2
-                            y: parent.height / 2 - height + 20
-                            transformOrigin: Item.Bottom
+                        // Second hand (pivots cleanly on dial center)
+                        Item {
+                            anchors.fill: parent
                             rotation: clkStage.now.seconds * 6.0
+
+                            Rectangle {
+                                width: 1
+                                height: 118
+                                color: clk.accentColor
+                                x: parent.width / 2 - width / 2
+                                y: parent.height / 2 - 98
+                            }
                         }
 
                         Rectangle {

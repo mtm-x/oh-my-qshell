@@ -9,6 +9,7 @@ Item {
     id: bt
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property bool isSideRail: false
     property color panelBg: "#EC0B0B0E"
     property color surfaceBg: "#09090c"
@@ -24,12 +25,12 @@ Item {
     property int topMargin: 44
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int trayRadius: isSumi ? 3 : 8
-    readonly property int innerRadius: isSumi ? 2 : 6
-    readonly property color surfaceBase: "#F2040406"
-    readonly property color cardBg: "#FF070709"
-    readonly property color dangerColor: "#e56b64"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int trayRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property color surfaceBase: tokens ? tokens.surfaceGlass : "#F0050507"
+    readonly property color cardBg: tokens ? tokens.surfaceElevated : "#FF070709"
+    readonly property color dangerColor: tokens ? tokens.danger : "#dc2626"
 
     readonly property color uiAccent: bt.accentColor
     readonly property color uiAccentFg: bt.fgOnAccent
@@ -152,18 +153,11 @@ Item {
         PanelWindow {
             id: btWin
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-bluetooth"
-            WlrLayershell.keyboardFocus: btWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: btWin._focusReleased = true
-            }
 
             anchors {
                 top: true
@@ -336,17 +330,16 @@ Item {
                                 }
                             }
 
-                            // Scan hairline button
+                            // Quiet borderless scan button (matches WifiPanel)
                             Rectangle {
                                 visible: btWin.powered
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 28
                                 radius: bt.innerRadius
-                                color: scanMa.containsMouse ? "#12FFFFFF" : bt.cardBg
-                                border.width: 1
-                                border.color: btWin.scanning ? bt.accentColor : "#1AFFFFFF"
+                                color: btWin.scanning
+                                    ? Qt.rgba(bt.accentColor.r, bt.accentColor.g, bt.accentColor.b, 0.16)
+                                    : (scanMa.containsMouse ? "#14FFFFFF" : "transparent")
                                 Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                 Text {
                                     anchors.centerIn: parent
@@ -464,15 +457,21 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.min(368, contentHeight)
                             model: btWin.sortedDevices
+                            currentIndex: bt.selectedIdx
+                            onCurrentIndexChanged: {
+                                if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain);
+                            }
                             spacing: 2
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
+
+                            SlimScrollBar { target: devList }
 
                             delegate: Rectangle {
                                 id: devRow
                                 required property var modelData
                                 required property int index
-                                width: devList.width
+                                width: devList.width - (devList.contentHeight > devList.height + 1 ? 10 : 0)
                                 height: 48
                                 radius: bt.innerRadius
 

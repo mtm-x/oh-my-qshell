@@ -9,6 +9,7 @@ Item {
     id: tm
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#dc2626"
     property color fgOnAccent: "#ffffff"
     property color bgColor: "#F2040406"
@@ -26,14 +27,14 @@ Item {
     property int anchorY: 0
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int rowRadius: isSumi ? 2 : 6
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int rowRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
 
-    readonly property color surfaceBg: "#F4040406"
-    readonly property color hairline: "#1AFFFFFF"
-    readonly property color textPrimary: "#f2efe9"
-    readonly property color textMuted: "#86827b"
-    readonly property color rowHover: "#10FFFFFF"
+    readonly property color surfaceBg: tokens ? tokens.surfaceGlass : "#F0050507"
+    readonly property color hairline: tokens ? tokens.hairline : "#16FFFFFF"
+    readonly property color textPrimary: tokens ? tokens.fgPrimary : "#f4f1ea"
+    readonly property color textMuted: tokens ? tokens.fgMuted : "#7c766d"
+    readonly property color rowHover: tokens ? tokens.rowHover : "#0AFFFFFF"
 
     function openFor(item, xPos, yPos) {
         if (!item) return;
@@ -99,7 +100,7 @@ Item {
             id: menuWin
             WlrLayershell.namespace: "quickshell-tray-menu"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 

@@ -8,6 +8,7 @@ Item {
     id: kb
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#f4f1ea"
     property color fgOnAccent: "#09090b"
     property color bgColor: "#EC0A0A0D"
@@ -16,9 +17,9 @@ Item {
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int innerRadius: isSumi ? 4 : 8
-    readonly property color oledSurface: "#D809090D"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property color oledSurface: tokens ? tokens.surfaceModal : "#E0050507"
 
     property bool open: false
     property string query: ""
@@ -50,7 +51,7 @@ Item {
         }
         kb.query = "";
         kb.activeCategory = "All";
-        if (kb.allBinds.length === 0) kb.loadBinds();
+        kb.loadBinds();
         kb.open = true;
     }
 
@@ -214,18 +215,11 @@ Item {
         PanelWindow {
             id: kbWin
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-keybinds"
-            WlrLayershell.keyboardFocus: kbWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: kbWin._focusReleased = true
-            }
 
             anchors {
                 top: true
@@ -278,8 +272,8 @@ Item {
                 Rectangle {
                     id: kbCard
                     anchors.centerIn: parent
-                    width: 920
-                    height: 580
+                    width: Math.min(920, kbWin.width - 48)
+                    height: Math.min(580, kbWin.height - 64)
                     radius: kb.cardRadius
                     color: kb.oledSurface
                     border.width: 1

@@ -897,10 +897,6 @@ Item {
                 Component.onCompleted: calcStage.forceActiveFocus()
                 onActiveFocusChanged: {
                     calc.winFocused = activeFocus;
-                    if (activeFocus && calc.pendingOpenWarp) {
-                        warpTimer.interval = 35;
-                        warpTimer.restart();
-                    }
                 }
 
                 Keys.onEscapePressed: calc.close()

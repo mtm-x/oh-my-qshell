@@ -9,6 +9,7 @@ Item {
     id: ap
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property bool isSideRail: false
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
@@ -26,12 +27,12 @@ Item {
     property int topMargin: 44
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int trayRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 4 : 8
-    readonly property color surfaceBase: "#F208080B"
-    readonly property color rowBg: "#0DFFFFFF"
-    readonly property color dangerColor: "#ef4444"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int trayRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property color surfaceBase: tokens ? tokens.surfaceGlass : "#F0050507"
+    readonly property color rowBg: tokens ? tokens.rowHover : "#0AFFFFFF"
+    readonly property color dangerColor: tokens ? tokens.danger : "#dc2626"
 
     property bool open: false
     property string activeTab: "output" // "output" | "apps" | "input"
@@ -198,18 +199,11 @@ Item {
         PanelWindow {
             id: audioWin
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-audio"
-            WlrLayershell.keyboardFocus: audioWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: audioWin._focusReleased = true
-            }
 
             anchors {
                 top: true
@@ -433,10 +427,10 @@ Item {
                                 }
 
                                 Text {
-                                    text: audioWin.sinkMuted ? "MUTED" : (ap.safePct(audioWin.activeSink) + "%")
+                                    text: audioWin.sinkMuted ? "Muted" : (ap.safePct(audioWin.activeSink) + "%")
                                     color: audioWin.sinkMuted ? ap.dangerColor : ap.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: audioWin.sinkMuted ? 11 : 14
+                                    font.pixelSize: audioWin.sinkMuted ? 12 : 14
                                     font.bold: true
                                 }
                             }
@@ -554,6 +548,7 @@ Item {
 
                         // ── 3A. OUTPUT LIST (FLAT BORDERLESS ROWS) ──
                         Flickable {
+                            id: sinkFlick
                             visible: ap.activeTab === "output" && audioWin.sinks.length > 0
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.min(240, sinkCol.implicitHeight)
@@ -561,9 +556,11 @@ Item {
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
 
+                            SlimScrollBar { target: sinkFlick }
+
                             ColumnLayout {
                                 id: sinkCol
-                                width: parent.width
+                                width: sinkFlick.width - (sinkFlick.contentHeight > sinkFlick.height + 1 ? 10 : 0)
                                 spacing: 2
 
                                 Repeater {
@@ -669,15 +666,18 @@ Item {
                             }
 
                             Flickable {
+                                id: appsFlick
                                 anchors.fill: parent
                                 visible: audioWin.appStreams.length > 0
                                 contentHeight: appsCol.implicitHeight
                                 clip: true
                                 boundsBehavior: Flickable.StopAtBounds
 
+                                SlimScrollBar { target: appsFlick }
+
                                 ColumnLayout {
                                     id: appsCol
-                                    width: parent.width
+                                    width: appsFlick.width - (appsFlick.contentHeight > appsFlick.height + 1 ? 10 : 0)
                                     spacing: 8
 
                                     Repeater {
@@ -748,10 +748,10 @@ Item {
                                                     }
 
                                                     Text {
-                                                        text: appCard.isMuted ? "󰝟" : (ap.safePct(appCard.modelData) + "%")
+                                                        text: appCard.isMuted ? "Muted" : (ap.safePct(appCard.modelData) + "%")
                                                         color: appCard.isMuted ? ap.dangerColor : (appMuteMa.containsMouse ? ap.fgPrimary : ap.fgMuted)
                                                         font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: appCard.isMuted ? 13 : 11
+                                                        font.pixelSize: 11
 
                                                         MouseArea {
                                                             id: appMuteMa
@@ -828,7 +828,7 @@ Item {
                                     }
 
                                     Text {
-                                        text: audioWin.srcMuted ? "OFF" : (ap.safePct(audioWin.activeSource) + "%")
+                                        text: audioWin.srcMuted ? "Muted" : (ap.safePct(audioWin.activeSource) + "%")
                                         color: audioWin.srcMuted ? ap.dangerColor : ap.fgMuted
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 11
@@ -848,6 +848,7 @@ Item {
                             }
 
                             Flickable {
+                                id: srcFlick
                                 visible: audioWin.sources.length > 0
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: Math.min(180, srcCol.implicitHeight)
@@ -855,9 +856,11 @@ Item {
                                 clip: true
                                 boundsBehavior: Flickable.StopAtBounds
 
+                                SlimScrollBar { target: srcFlick }
+
                                 ColumnLayout {
                                     id: srcCol
-                                    width: parent.width
+                                    width: srcFlick.width - (srcFlick.contentHeight > srcFlick.height + 1 ? 10 : 0)
                                     spacing: 2
 
                                     Repeater {

@@ -11,6 +11,7 @@ Item {
     id: ms
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
@@ -79,15 +80,15 @@ Item {
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int innerRadius: isSumi ? 4 : 8
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
 
-    readonly property color oledSurface: "#D809090D"
+    readonly property color oledSurface: tokens ? tokens.surfaceModal : "#E0050507"
     readonly property color innerSurface: "#10FFFFFF"
-    readonly property color hairline: "#16FFFFFF"
-    readonly property color textPrimary: "#f4f1ea"
-    readonly property color textSub: "#a8a49c"
-    readonly property color textMuted: "#6c6861"
+    readonly property color hairline: tokens ? tokens.hairline : "#16FFFFFF"
+    readonly property color textPrimary: tokens ? tokens.fgPrimary : "#f4f1ea"
+    readonly property color textSub: tokens ? tokens.fgSecondary : "#b4aea4"
+    readonly property color textMuted: tokens ? tokens.fgMuted : "#7c766d"
 
     readonly property var validPlayers: {
         var list = Mpris.players ? Mpris.players.values : [];

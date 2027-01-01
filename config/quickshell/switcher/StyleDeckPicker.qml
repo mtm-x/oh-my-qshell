@@ -8,6 +8,7 @@ PanelWindow {
     id: pickerWin
 
     property string activeThemeId: "sumi-ink"
+    property var tokens: null
     property string barStyle: "auto"
     property string launcherStyle: "auto"
     property string lockStyle: "auto"
@@ -45,12 +46,12 @@ PanelWindow {
     signal selectPower(string styleId)
 
     readonly property bool isSumi: activeThemeId === "sumi-ink"
-    readonly property int deckRadius: isSumi ? 6 : 14
-    readonly property int cardRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 3 : 7
-    readonly property color oledSurface: "#D809090D"
-    readonly property color innerSurface: "#FF0E0E12"
-    readonly property color hairline: "#16FFFFFF"
+    readonly property int deckRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int cardRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property int innerRadius: tokens ? tokens.radiusPill : (isSumi ? 2 : 4)
+    readonly property color oledSurface: tokens ? tokens.surfaceModal : "#E0050507"
+    readonly property color innerSurface: tokens ? tokens.surfaceElevated : "#FF0E0E12"
+    readonly property color hairline: tokens ? tokens.hairline : "#16FFFFFF"
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
 
@@ -225,8 +226,8 @@ PanelWindow {
         Keys.onEscapePressed: pickerWin.closeRequested()
         Keys.onTabPressed: pickerWin.switchTab(pickerWin.activeTab + 1)
         Keys.onBacktabPressed: pickerWin.switchTab(pickerWin.activeTab - 1)
-        Keys.onReturnPressed: pickerWin.commitIndex(pickerWin.pickerIndex)
-        Keys.onEnterPressed: pickerWin.commitIndex(pickerWin.pickerIndex)
+        Keys.onReturnPressed: pickerWin.commitIndex(pickerWin.focusIdx)
+        Keys.onEnterPressed: pickerWin.commitIndex(pickerWin.focusIdx)
         Keys.onLeftPressed: {
             var n = pickerWin.activeCatalog.length;
             if (n > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex - 1 + n) % n;
@@ -265,8 +266,8 @@ PanelWindow {
         Rectangle {
             id: deck
             anchors.centerIn: parent
-            width: 960
-            height: 452
+            width: Math.min(960, pickerWin.width - 48)
+            height: Math.min(452, pickerWin.height - 64)
             radius: pickerWin.deckRadius
             color: pickerWin.oledSurface
             border.width: 1
@@ -665,17 +666,6 @@ PanelWindow {
                     Rectangle { width: 10; height: 4; radius: 1; color: "#77FFFFFF" }
                     Rectangle { width: 10; height: 4; radius: 1; color: "#55FFFFFF" }
                 }
-            }
-
-            // 5. Recessed Top Crown
-            Rectangle {
-                visible: bid === "saffron"
-                anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width * 0.78; height: 18; radius: 6; color: "#F20B0A07"; border.width: 1; border.color: pickerWin.aTint(0.45)
-                Rectangle { anchors.top: parent.top; anchors.left: parent.left; anchors.right: parent.right; height: 4; color: "#F20B0A07" }
-                Rectangle { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 4; radius: 2; color: acc }
-                Text { anchors.centerIn: parent; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: pickerWin.monoFont; font.pixelSize: 8; font.bold: true }
-                Rectangle { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 4; radius: 2; color: "#77FFFFFF" }
             }
         }
     }

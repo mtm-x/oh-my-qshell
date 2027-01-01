@@ -12,6 +12,7 @@ Item {
     id: hc
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
@@ -27,9 +28,10 @@ Item {
 
     Component.onCompleted: hc.refreshAgenda()
 
-    // Hover state machine (0 KB idle RAM)
+    // Hover + click-pin state machine (0 KB idle RAM)
     property bool mounted: false
     property bool closing: false
+    property bool pinned: false
     property bool barHovered: false
     property bool popupHovered: false
     property bool dragging: false
@@ -98,19 +100,19 @@ Item {
         return 3;
     }
 
-    // Pitch-black surfaces with crisp theme accents
-    readonly property color surfaceBase: "#F2040406"
-    readonly property color tonalBg: "#FF070709"
+    // Pitch-black surfaces subtly pigmented by active theme
+    readonly property color surfaceBase: tokens ? tokens.surfaceGlass : "#F0050507"
+    readonly property color tonalBg: tokens ? tokens.surfaceElevated : "#FF070709"
     readonly property color tonalHover: "#0EFFFFFF"
 
     readonly property color accentSoft: "#10FFFFFF"
     readonly property color accentSoftHover: "#16FFFFFF"
-    readonly property color cardBorder: "#1AFFFFFF"
+    readonly property color cardBorder: tokens ? tokens.hairline : "#16FFFFFF"
     readonly property color hairline: "#14FFFFFF"
 
-    readonly property color textPrimary: "#f2efe9"
-    readonly property color textSub: "#b6b2aa"
-    readonly property color textMuted: "#78746d"
+    readonly property color textPrimary: tokens ? tokens.fgPrimary : "#f4f1ea"
+    readonly property color textSub: tokens ? tokens.fgSecondary : "#b4aea4"
+    readonly property color textMuted: tokens ? tokens.fgMuted : "#7c766d"
 
     // PipeWire default sink
     PwObjectTracker {
@@ -262,6 +264,7 @@ Item {
 
     function enterItem(kind, scr, ax, ay, isSide) {
         if (hc.blocked) return;
+        if (hc.pinned && hc.mounted) return;
         hc.barHovered = true;
         hc.pendingMode = kind;
         if (scr) hc.targetScreen = scr;
@@ -297,16 +300,45 @@ Item {
         openTimer.restart();
     }
 
+    function pinItem(kind, scr, ax, ay, isSide) {
+        if (hc.mounted && hc.pinned && hc.mode === kind) {
+            hc.closeNow();
+            return;
+        }
+        openTimer.stop();
+        closeTimer.stop();
+        unloadTimer.stop();
+        hc.pinned = true;
+        hc.closing = false;
+        hc.pendingMode = kind;
+        if (scr) hc.targetScreen = scr;
+        hc.sideMode = !!isSide;
+        if (ax >= 0) hc.anchorX = ax;
+        if (ay >= 0) hc.anchorY = ay;
+        hc.slideDir = (hc.modeOrder(kind) >= hc.modeOrder(hc.mode)) ? 1 : -1;
+        hc.mode = kind;
+        hc.monthOffset = 0;
+        hc.now = new Date();
+        if (kind === "clock") {
+            hc.selectedDate = hc.isoDate(hc.now);
+            hc.agendaTab = "day";
+        }
+        hc.mounted = true;
+        hc.hoveredOpened();
+        hc.refreshTelemetry(kind);
+    }
+
     function leaveItem() {
         hc.barHovered = false;
         openTimer.stop();
-        if (hc.mounted && !hc.popupHovered && !hc.dragging)
+        if (hc.mounted && !hc.pinned && !hc.popupHovered && !hc.dragging)
             closeTimer.restart();
     }
 
     function closeNow() {
         openTimer.stop();
         closeTimer.stop();
+        hc.pinned = false;
         hc.barHovered = false;
         hc.popupHovered = false;
         hc.dragging = false;
@@ -344,7 +376,7 @@ Item {
         interval: 250
         repeat: false
         onTriggered: {
-            if (!hc.barHovered && !hc.popupHovered && !hc.dragging) {
+            if (!hc.pinned && !hc.barHovered && !hc.popupHovered && !hc.dragging) {
                 hc.closing = true;
                 unloadTimer.restart();
             }
@@ -736,7 +768,7 @@ Item {
 
             WlrLayershell.namespace: "quickshell-media"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: hc.pinned ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
@@ -761,6 +793,11 @@ Item {
             // Root item owns HoverHandler so child MouseAreas never steal hover; Region mask clips events to hoverZone
             Item {
                 anchors.fill: parent
+                focus: hc.pinned
+
+                Keys.onEscapePressed: {
+                    if (hc.pinned) hc.closeNow();
+                }
 
                 HoverHandler {
                     onHoveredChanged: {
@@ -769,7 +806,7 @@ Item {
                             closeTimer.stop();
                             unloadTimer.stop();
                             hc.closing = false;
-                        } else if (!hc.barHovered && !hc.dragging) {
+                        } else if (!hc.pinned && !hc.barHovered && !hc.dragging) {
                             closeTimer.restart();
                         }
                     }
@@ -1942,24 +1979,23 @@ Item {
                                 }
                             }
 
-                            // Crisp editorial ON / OFF toggle (no M3 sliding switch)
+                            // Soft tonal Wi-Fi toggle (matches WifiPanel/BluetoothPanel)
                             Rectangle {
                                 Layout.preferredWidth: 42
                                 Layout.preferredHeight: 26
                                 radius: hc.innerRadius
-                                color: wifiToggleMa.containsMouse ? hc.tonalHover : hc.tonalBg
-                                border.width: 1
-                                border.color: Networking.wifiEnabled ? hc.accentColor : "#1AFFFFFF"
+                                color: Networking.wifiEnabled
+                                    ? Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, wifiToggleMa.containsMouse ? 0.24 : 0.16)
+                                    : (wifiToggleMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
                                 Behavior on color { ColorAnimation { duration: 120 } }
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: Networking.wifiEnabled ? "ON" : "OFF"
+                                    text: Networking.wifiEnabled ? "On" : "Off"
                                     color: Networking.wifiEnabled ? hc.accentColor : hc.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
-                                    font.bold: true
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
                                 }
 
                                 MouseArea {
@@ -2338,32 +2374,23 @@ Item {
                                     font.weight: Font.Medium
                                 }
 
-                                Text {
-                                    text: hc.nightLightOn ? (hc.nightTemp + "K") : "Off"
-                                    color: hc.nightLightOn ? "#e5b567" : hc.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
-                                    Behavior on color { ColorAnimation { duration: 140 } }
-                                }
-
-                                // Crisp editorial ON / OFF toggle (no M3 sliding switch)
+                                // Single soft tonal Night Light toggle (shows Kelvin when on, Off when off — zero duplicate status)
                                 Rectangle {
-                                    Layout.preferredWidth: 40
+                                    Layout.preferredWidth: hc.nightLightOn ? 54 : 42
                                     Layout.preferredHeight: 24
                                     radius: hc.innerRadius
-                                    color: nightMa.containsMouse ? hc.tonalHover : hc.tonalBg
-                                    border.width: 1
-                                    border.color: hc.nightLightOn ? "#e5b567" : "#1AFFFFFF"
+                                    color: hc.nightLightOn
+                                        ? Qt.rgba(0.90, 0.71, 0.40, nightMa.containsMouse ? 0.24 : 0.16)
+                                        : (nightMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
                                     Behavior on color { ColorAnimation { duration: 120 } }
-                                    Behavior on border.color { ColorAnimation { duration: 120 } }
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: hc.nightLightOn ? "ON" : "OFF"
+                                        text: hc.nightLightOn ? (hc.nightTemp + "K") : "Off"
                                         color: hc.nightLightOn ? "#e5b567" : hc.textMuted
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 10
-                                        font.bold: true
+                                        font.family: hc.nightLightOn ? "JetBrainsMono Nerd Font" : "Inter"
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
                                     }
 
                                     MouseArea {

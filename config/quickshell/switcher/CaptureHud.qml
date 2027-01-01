@@ -8,6 +8,7 @@ Item {
     id: cap
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#dc2626"
     property color fgOnAccent: "#ffffff"
     property color surfaceBg: "#050507"
@@ -16,9 +17,9 @@ Item {
     property color fgMuted: "#7d7973"
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int tileRadius: isSumi ? 4 : 8
-    readonly property color pitchBg: "#F208080B"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int tileRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property color pitchBg: tokens ? tokens.surfaceModal : "#E0050507"
 
     property bool open: false
     property bool annotate: true // true -> satty, false -> direct wl-copy

@@ -9,6 +9,7 @@ Item {
     id: mp
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
@@ -36,16 +37,16 @@ Item {
     readonly property int cardWidth: 364
     readonly property int bridgeSize: 12
     readonly property int pad: 8
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int artRadius: isSumi ? 4 : 8
-    readonly property int btnRadius: isSumi ? 4 : 8
-    readonly property bool sideMode: anchorX > 0 && anchorX < 90 && barBottomY > 60
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int artRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property int btnRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    property bool sideMode: false
 
-    readonly property color oledSurface: "#F408080B"
-    readonly property color hairline: "#16FFFFFF"
-    readonly property color textPrimary: "#f4f1ea"
-    readonly property color textSub: "#a8a49c"
-    readonly property color textMuted: "#6c6861"
+    readonly property color oledSurface: tokens ? tokens.surfaceGlass : "#F0050507"
+    readonly property color hairline: tokens ? tokens.hairline : "#16FFFFFF"
+    readonly property color textPrimary: tokens ? tokens.fgPrimary : "#f4f1ea"
+    readonly property color textSub: tokens ? tokens.fgSecondary : "#b4aea4"
+    readonly property color textMuted: tokens ? tokens.fgMuted : "#7c766d"
 
     readonly property var validPlayers: {
         var list = Mpris.players ? Mpris.players.values : [];
@@ -68,7 +69,7 @@ Item {
     }
 
     readonly property int clampedLeft: {
-        if (mp.sideMode) return Math.max(46, mp.anchorX);
+        if (mp.sideMode) return Math.max(4, mp.anchorX);
         var sw = (mp.targetScreen && mp.targetScreen.width > 0) ? mp.targetScreen.width : 1920;
         var totalW = mp.cardWidth + mp.pad * 2;
         var desired = mp.anchorX - Math.round(totalW / 2);
@@ -89,12 +90,13 @@ Item {
         mp.playerIndex = 0;
     }
 
-    function enterBar(scr, ax, bottomY) {
+    function enterBar(scr, ax, bottomY, isSide) {
         if (mp.validPlayers.length === 0) return;
         mp.barHovered = true;
         if (scr) mp.targetScreen = scr;
         if (ax > 0) mp.anchorX = ax;
         if (bottomY > 0) mp.barBottomY = bottomY;
+        mp.sideMode = (isSide !== undefined) ? !!isSide : (mp.anchorX > 0 && mp.anchorX < 90 && mp.barBottomY > 60);
         closeTimer.stop();
         unloadTimer.stop();
         if (mp.mounted) { mp.closing = false; return; }
@@ -528,6 +530,10 @@ Item {
                                 railHeight: 3
                                 notchHeight: 10
                                 enabled: popWin.canSeek
+                                onDraggingChanged: {
+                                    mp.seeking = dragging;
+                                    if (!dragging && !mp.barHovered && !mp.popupHovered) closeTimer.restart();
+                                }
                                 onMoved: function(v) {
                                     if (!popWin.pl || !popWin.canSeek) return;
                                     var targetSec = v * popWin.effectiveLength;
@@ -631,6 +637,10 @@ Item {
                                     accentColor: mp.accentColor
                                     railHeight: 3
                                     notchHeight: 10
+                                    onDraggingChanged: {
+                                        mp.seeking = dragging;
+                                        if (!dragging && !mp.barHovered && !mp.popupHovered) closeTimer.restart();
+                                    }
                                     onMoved: function(v) {
                                         if (popWin.pl && popWin.pl.volumeSupported) popWin.pl.volume = v;
                                     }

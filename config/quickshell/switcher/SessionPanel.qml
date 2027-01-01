@@ -8,6 +8,7 @@ Item {
     id: sp
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#dc2626"
     property color fgOnAccent: "#ffffff"
     property color borderColor: "#1FFFFFFF"
@@ -59,10 +60,10 @@ Item {
     readonly property string monoFont: "JetBrainsMono Nerd Font"
     readonly property string scriptPath: "$HOME/.config/personal_scripts/session-manager.py"
 
-    readonly property int cardRadius: themeId === "sumi-ink" ? 6 : 14
-    readonly property int innerRadius: themeId === "sumi-ink" ? 4 : 8
-    readonly property color surfaceBg: "#D809090D"
-    readonly property color railBg: "#FF0B0B0F"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (themeId === "sumi-ink" ? 4 : 10)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (themeId === "sumi-ink" ? 3 : 6)
+    readonly property color surfaceBg: tokens ? tokens.surfaceModal : "#E0050507"
+    readonly property color railBg: tokens ? tokens.surfaceElevated : "#F00A0A0E"
     property bool confirmSwitchRestore: false
 
     function appIconUrl(appClass) {
@@ -460,18 +461,11 @@ Item {
         PanelWindow {
             id: sessionWin
 
-            property bool _focusReleased: false
             WlrLayershell.namespace: "quickshell-session"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: sessionWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: sessionWin._focusReleased = true
-            }
 
             anchors { top: true; bottom: true; left: true; right: true }
 
@@ -586,11 +580,11 @@ Item {
                                     Layout.rightMargin: 2
 
                                     Text {
-                                        text: "SESSIONS"
-                                        color: "#63636c"
-                                        font.family: sp.monoFont
-                                        font.pixelSize: 10
-                                        font.bold: true
+                                        text: "Sessions"
+                                        color: "#7c766d"
+                                        font.family: sp.uiFont
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
                                         Layout.fillWidth: true
                                     }
 

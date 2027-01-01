@@ -379,6 +379,13 @@ Item {
                 if (!visible && np.open) np.close();
             }
 
+            Item {
+                id: notesStage
+                anchors.fill: parent
+                focus: true
+
+                Keys.onEscapePressed: np.close()
+
             RowLayout {
                 anchors.fill: parent
                 spacing: 0
@@ -769,6 +776,11 @@ Item {
                                     editorFlick.contentY = Math.max(0, cursorRectangle.y + cursorRectangle.height - editorFlick.height + 20);
                             }
 
+                            Keys.onEscapePressed: function(ev) {
+                                notesStage.forceActiveFocus();
+                                ev.accepted = true;
+                            }
+
                             Keys.onPressed: function(ev) {
                                 if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_N) {
                                     np.createNote(); titleInput.forceActiveFocus(); titleInput.selectAll(); ev.accepted = true;
@@ -797,6 +809,7 @@ Item {
                         }
                     }
                 }
+            }
             }
         }
     }

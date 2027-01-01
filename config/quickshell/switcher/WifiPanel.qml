@@ -10,6 +10,7 @@ Item {
     id: wf
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color panelBg: "#EC0B0B0E"
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
@@ -21,23 +22,23 @@ Item {
 
     readonly property bool isSumi: themeId === "sumi-ink"
     property bool isSideRail: themeId === "terracotta"
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int trayRadius: isSumi ? 4 : 10
-    readonly property int innerRadius: isSumi ? 4 : 8
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int trayRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
 
     readonly property string uiFont: "Inter"
     readonly property string iconFont: "JetBrainsMono Nerd Font"
 
     // Smoked obsidian glass + tonal elevation (zero harsh inner chalk borders)
-    readonly property color surfaceBase: "#F208080B"
+    readonly property color surfaceBase: tokens ? tokens.surfaceGlass : "#F0050507"
     readonly property color tonalBg: "#12FFFFFF"
     readonly property color tonalHover: "#1AFFFFFF"
     readonly property color accentSoft: "#14FFFFFF"
-    readonly property color cardBorder: "#16FFFFFF"
+    readonly property color cardBorder: tokens ? tokens.hairline : "#16FFFFFF"
     readonly property color hairline: "#10FFFFFF"
-    readonly property color textPrimary: "#f4f1ea"
-    readonly property color textSub: "#b8b4ac"
-    readonly property color textMuted: "#7a766f"
+    readonly property color textPrimary: tokens ? tokens.fgPrimary : "#f4f1ea"
+    readonly property color textSub: tokens ? tokens.fgSecondary : "#b4aea4"
+    readonly property color textMuted: tokens ? tokens.fgMuted : "#7c766d"
 
     property bool open: false
     property int selectedIdx: 0
@@ -234,18 +235,11 @@ Item {
         PanelWindow {
             id: wfWin
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-wifi"
-            WlrLayershell.keyboardFocus: wfWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: wfWin._focusReleased = true
-            }
 
             anchors {
                 top: true
@@ -565,16 +559,22 @@ Item {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Math.min(340, netList.contentHeight)
                             model: wfWin.sortedNetworks
+                            currentIndex: wf.selectedIdx
+                            onCurrentIndexChanged: {
+                                if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain);
+                            }
                             spacing: 2
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
+
+                            SlimScrollBar { target: netList }
 
                             delegate: Rectangle {
                                 id: netRow
                                 required property var modelData
                                 required property int index
 
-                                width: netList.width
+                                width: netList.width - (netList.contentHeight > netList.height + 1 ? 10 : 0)
                                 readonly property var net: modelData
                                 readonly property bool isConn: net ? net.connected : false
                                 readonly property bool isBusy: net ? (net.state === ConnectionState.Connecting || net.state === ConnectionState.Disconnecting) : false

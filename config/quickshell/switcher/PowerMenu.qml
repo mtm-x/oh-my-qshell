@@ -8,6 +8,7 @@ Item {
     id: pm
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property color accentColor: "#dc2626"
     property color accentAlt: "#991b1b"
     property color accentAura: "#38dc2626"
@@ -22,10 +23,10 @@ Item {
     property int panelRadius: 12
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int innerRadius: isSumi ? 4 : 8
-    readonly property color surfaceBase: "#C809090D"
-    readonly property color dangerColor: "#ef4444"
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
+    readonly property color surfaceBase: tokens ? tokens.surfaceModal : "#E0050507"
+    readonly property color dangerColor: tokens ? tokens.danger : "#dc2626"
 
     property bool open: false
     property int focusedIdx: 0

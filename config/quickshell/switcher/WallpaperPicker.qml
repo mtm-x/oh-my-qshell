@@ -9,6 +9,7 @@ Item {
     id: wp
 
     property string themeId: "sumi-ink"
+    property var tokens: null
     property var themeCatalog: []
     property color accentColor: "#d4b16a"
     property color accentAlt: "#8a6a32"
@@ -30,8 +31,8 @@ Item {
     property var _pinBuf: ({})
 
     readonly property bool isSumi: themeId === "sumi-ink"
-    readonly property int cardRadius: isSumi ? 6 : 14
-    readonly property int innerRadius: isSumi ? 4 : 8
+    readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
+    readonly property int innerRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
 
     readonly property var pinsByPath: {
         var map = {};
@@ -250,18 +251,11 @@ Item {
         PanelWindow {
             id: wpWin
 
-            property bool _focusReleased: false
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "quickshell-wallpicker"
-            WlrLayershell.keyboardFocus: wpWin._focusReleased ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
-
-            Timer {
-                interval: 60
-                running: true
-                onTriggered: wpWin._focusReleased = true
-            }
 
             anchors {
                 top: true
