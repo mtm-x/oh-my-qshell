@@ -996,7 +996,7 @@ Item {
                                 style: Text.Outline
                                 styleColor: "#D9040406"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 18
+                                font.pixelSize: 17
                             }
 
                             Text {
@@ -1007,7 +1007,7 @@ Item {
                                 style: Text.Outline
                                 styleColor: "#D9040406"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.bold: true
                             }
                         }
@@ -1207,7 +1207,7 @@ Item {
                                             text: toastCard.modelData.appName
                                             color: nc.fgMuted
                                             font.family: "Inter"
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.weight: Font.Medium
                                             elide: Text.ElideRight
                                         }
@@ -1216,7 +1216,7 @@ Item {
                                             text: "×"
                                             color: closeHover.containsMouse ? nc.fgPrimary : nc.fgMuted
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
 
                                             MouseArea {
                                                 id: closeHover
@@ -1248,7 +1248,7 @@ Item {
                                         text: toastCard.modelData.body
                                         color: Qt.rgba(nc.fgPrimary.r, nc.fgPrimary.g, nc.fgPrimary.b, 0.80)
                                         font.family: "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         wrapMode: Text.Wrap
                                         maximumLineCount: 3
                                         elide: Text.ElideRight
@@ -1277,7 +1277,7 @@ Item {
                                         text: "Copy " + (toastCard.modelData.otpCode || "")
                                         color: otpMa.containsMouse ? nc.fgOnAccent : nc.accentColor
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.bold: true
                                     }
 
@@ -1313,7 +1313,7 @@ Item {
                                             text: modelData.text || ""
                                             color: actArea.containsMouse ? nc.fgOnAccent : nc.fgPrimary
                                             font.family: "Inter"
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.weight: actArea.containsMouse ? Font.DemiBold : Font.Medium
                                             elide: Text.ElideRight
                                         }
@@ -1441,10 +1441,12 @@ Item {
                 Rectangle {
                     id: drawerPanel
                     anchors.top: parent.top
-                    anchors.bottom: parent.bottom
                     anchors.right: parent.right
                     anchors.topMargin: nc.topMargin
-                    anchors.bottomMargin: 12
+                    // Fits its content; scrolls once it reaches the screen edge
+                    height: Math.min(parent.height - nc.topMargin - 12,
+                                     36 + calSection.implicitHeight + 1 + feedHeader.implicitHeight + 42
+                                     + (nc.history.length === 0 ? 48 : Math.max(72, feedList.contentHeight + 2)))
                     anchors.rightMargin: 12
                     width: 392
                     radius: nc.cardRadius
@@ -1508,7 +1510,7 @@ Item {
                                 text: calSection.info.dayNum
                                 color: nc.fgPrimary
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 28
+                                font.pixelSize: 24
                                 font.bold: true
                             }
 
@@ -1520,7 +1522,7 @@ Item {
                                     text: calSection.info.weekday
                                     color: nc.fgPrimary
                                     font.family: "Inter"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     font.weight: Font.DemiBold
                                 }
 
@@ -1528,9 +1530,11 @@ Item {
                                     text: calSection.info.monthYear
                                     color: nc.fgMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
+
+                            Item { Layout.fillWidth: true }
 
                             // 3-way notification mode selector: All (pop-up + sound) · Silent (pop-up, no sound) · DND (neither)
                             Row {
@@ -1565,7 +1569,7 @@ Item {
                                                 text: modeBtn.modelData.icon
                                                 color: modeBtn.active ? nc.accentColor : (modeBtnMa.containsMouse ? nc.fgPrimary : nc.fgMuted)
                                                 font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                             }
 
                                             Text {
@@ -1573,7 +1577,7 @@ Item {
                                                 text: modeBtn.modelData.label
                                                 color: modeBtn.active ? nc.accentColor : (modeBtnMa.containsMouse ? nc.fgPrimary : nc.fgMuted)
                                                 font.family: "Inter"
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                                 font.weight: modeBtn.active ? Font.DemiBold : Font.Normal
                                             }
                                         }
@@ -1599,6 +1603,7 @@ Item {
 
                         // ── 2. FEED HEADER ──
                         RowLayout {
+                            id: feedHeader
                             Layout.fillWidth: true
                             spacing: 12
 
@@ -1617,7 +1622,7 @@ Item {
                                 text: nc.groupByApp ? "Grouped" : "Recent"
                                 color: grpMa.containsMouse ? nc.fgPrimary : (nc.groupByApp ? nc.accentColor : nc.fgMuted)
                                 font.family: "Inter"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.weight: nc.groupByApp ? Font.DemiBold : Font.Normal
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -1636,7 +1641,7 @@ Item {
                                 text: "Clear"
                                 color: clearMa.containsMouse ? nc.fgPrimary : nc.fgMuted
                                 font.family: "Inter"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
 
                                 MouseArea {
                                     id: clearMa
@@ -1658,10 +1663,10 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 visible: nc.history.length === 0
-                                text: nc.dnd ? "󰂛" : (nc.noPopups ? "󰂟" : "󰂚")
-                                color: "#28FFFFFF"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 32
+                                text: "Nothing new"
+                                color: nc.fgMuted
+                                font.family: "Inter"
+                                font.pixelSize: 12
                             }
 
                             ListView {
@@ -1695,7 +1700,7 @@ Item {
                                             text: feedRow.modelData.appName || ""
                                             color: nc.fgPrimary
                                             font.family: "Inter"
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.weight: Font.DemiBold
                                         }
 
@@ -1703,7 +1708,7 @@ Item {
                                             text: String(feedRow.modelData.count || 0)
                                             color: nc.accentColor
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                             font.bold: true
                                         }
 
@@ -1713,7 +1718,7 @@ Item {
                                             text: "Clear app"
                                             color: grpClearMa.containsMouse ? nc.fgPrimary : nc.fgMuted
                                             font.family: "Inter"
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
 
                                             MouseArea {
                                                 id: grpClearMa
@@ -1821,7 +1826,7 @@ Item {
                                                             text: feedRow.modelData.appName || ""
                                                             color: nc.fgMuted
                                                             font.family: "Inter"
-                                                            font.pixelSize: 10
+                                                            font.pixelSize: 12
                                                             font.bold: true
                                                             elide: Text.ElideRight
                                                         }
@@ -1830,7 +1835,7 @@ Item {
                                                             text: feedRow.modelData.timeMs ? nc.formatAge(feedRow.modelData.timeMs, nc.clockTick) : ""
                                                             color: Qt.rgba(nc.fgMuted.r, nc.fgMuted.g, nc.fgMuted.b, 0.75)
                                                             font.family: "Inter"
-                                                            font.pixelSize: 10
+                                                            font.pixelSize: 12
                                                         }
 
                                                         Item { Layout.fillWidth: true }
@@ -1840,7 +1845,7 @@ Item {
                                                             opacity: cardHover.containsMouse || itemClose.containsMouse ? 1.0 : 0.35
                                                             color: itemClose.containsMouse ? nc.fgPrimary : nc.fgMuted
                                                             font.family: "JetBrainsMono Nerd Font"
-                                                            font.pixelSize: 13
+                                                            font.pixelSize: 14
 
                                                             MouseArea {
                                                                 id: itemClose
@@ -1870,7 +1875,7 @@ Item {
                                                         text: feedRow.modelData.body || ""
                                                         color: Qt.rgba(nc.fgPrimary.r, nc.fgPrimary.g, nc.fgPrimary.b, 0.72)
                                                         font.family: "Inter"
-                                                        font.pixelSize: 11
+                                                        font.pixelSize: 12
                                                         wrapMode: Text.Wrap
                                                         maximumLineCount: 4
                                                         elide: Text.ElideRight
@@ -1898,7 +1903,7 @@ Item {
                                                         text: "Copy " + (feedRow.modelData.otpCode || "")
                                                         color: dOtpMa.containsMouse ? nc.fgOnAccent : nc.accentColor
                                                         font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: 11
+                                                        font.pixelSize: 12
                                                         font.bold: true
                                                     }
 
@@ -1931,7 +1936,7 @@ Item {
                                                             text: modelData.text || ""
                                                             color: dActMa.containsMouse ? nc.fgOnAccent : nc.fgPrimary
                                                             font.family: "Inter"
-                                                            font.pixelSize: 11
+                                                            font.pixelSize: 12
                                                             font.weight: dActMa.containsMouse ? Font.DemiBold : Font.Medium
                                                             elide: Text.ElideRight
                                                         }
