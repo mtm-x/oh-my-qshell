@@ -415,11 +415,10 @@ hl.bind(MOD .. " + ALT + S",            hl.dsp.window.move({ workspace = "specia
 ---- LAYER RULES ----
 ---------------------
 hl.layer_rule({
-    name         = "quickshell-switcher",
-    match        = { namespace = "^quickshell-switcher$" },
-    blur         = true,
-    ignore_alpha = 0.05,
-    no_anim      = true,
+    name    = "quickshell-switcher",
+    match   = { namespace = "^quickshell-switcher$" },
+    blur    = false,
+    no_anim = true,
 })
 
 hl.layer_rule({
@@ -711,7 +710,7 @@ hl.window_rule({
     match   = { title = "^(Calculator)$" },
     float   = true,
     pin     = true,
-    move    = "(monitor_w-400) 56",
+    move    = "(monitor_w-332) 56",
     no_anim = true,
 })
 

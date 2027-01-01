@@ -1650,19 +1650,19 @@ ShellRoot {
                 opacity: 0
 
                 Component.onCompleted: opacity = 1
-                Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
 
-                // Full-screen frosted dark glass scrim (no clunky outer box)
+                // Smoked cinema veil (no full-screen 7-pass blur stall on rapid Tab)
                 Rectangle {
                     anchors.fill: parent
-                    color: "#80040406"
+                    color: "#B4040406"
                     MouseArea {
                         anchors.fill: parent
                         onClicked: root.cancel()
                     }
                 }
 
-                // Floating unboxed live window filmstrip
+                // Floating unboxed window filmstrip
                 ColumnLayout {
                     anchors.centerIn: parent
                     width: Math.min(overlay.width - 72, Math.min(root.items.length, 4) * (overlay.cardW + overlay.cardGap) + 32)
@@ -1678,7 +1678,7 @@ ShellRoot {
                         interactive: false
                         model: root.items
                         currentIndex: root.currentIndex
-                        highlightMoveDuration: 170
+                        highlightMoveDuration: 95
                         highlightMoveVelocity: -1
                         highlightRangeMode: root.items.length > 3 ? ListView.ApplyRange : ListView.NoHighlightRange
                         preferredHighlightBegin: (width - overlay.cardW) / 2
@@ -1698,11 +1698,11 @@ ShellRoot {
                                 anchors.centerIn: parent
                                 width: overlay.cardW
                                 height: overlay.cardH
-                                scale: cardSlot.selected ? 1.06 : 0.90
+                                scale: cardSlot.selected ? 1.05 : 0.91
                                 opacity: cardSlot.selected ? 1.0 : 0.48
 
-                                Behavior on scale { NumberAnimation { duration: 175; easing.type: Easing.OutExpo } }
-                                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 95; easing.type: Easing.OutCubic } }
+                                Behavior on opacity { NumberAnimation { duration: 85; easing.type: Easing.OutCubic } }
 
                                 ClippingRectangle {
                                     anchors.fill: parent
@@ -1711,14 +1711,14 @@ ShellRoot {
                                     border.width: cardSlot.selected ? 2 : 1
                                     border.color: cardSlot.selected ? root.themeAccent : "#1CFFFFFF"
 
-                                    Behavior on border.color { ColorAnimation { duration: 140 } }
-
                                     ScreencopyView {
                                         id: preview
                                         anchors.centerIn: parent
-                                        live: true
+                                        live: false
                                         captureSource: cardSlot.modelData.wayland
-                                        constraintSize: Qt.size(parent.width, parent.height)
+                                        constraintSize: Qt.size(overlay.cardW, overlay.cardH)
+                                        Component.onCompleted: if (captureSource) captureFrame()
+                                        onCaptureSourceChanged: if (captureSource) captureFrame()
                                         width: {
                                             if (sourceSize.width <= 0 || sourceSize.height <= 0)
                                                 return parent.width;

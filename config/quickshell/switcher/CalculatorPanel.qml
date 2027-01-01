@@ -28,12 +28,30 @@ Item {
     readonly property string monoFont: "JetBrainsMono Nerd Font"
 
     property bool open: false
+    property bool hexMode: false
     property string expr: ""
     property string result: "0"
     property bool justEvaluated: false
     property bool copiedFlash: false
     property var history: []
     property int histIdx: -1
+
+    readonly property var sciRow: [
+        { lbl: "±",  act: "neg" },
+        { lbl: "√",  act: "sqrt(" },
+        { lbl: "x²", act: "^2" },
+        { lbl: "xʸ", act: "^" },
+        { lbl: "π",  act: "pi" }
+    ]
+
+    readonly property var hexRow: [
+        { lbl: "A", act: "A" },
+        { lbl: "B", act: "B" },
+        { lbl: "C", act: "C" },
+        { lbl: "D", act: "D" },
+        { lbl: "E", act: "E" },
+        { lbl: "F", act: "F" }
+    ]
 
     readonly property var keypad: [
         { lbl: "C",  act: "clear",  kind: "fn" },
@@ -174,6 +192,15 @@ Item {
                 throw new Error("id");
             }
 
+            // Bitwise / binary literal (0b...)
+            if (s.slice(pos, pos + 2).toLowerCase() === "0b") {
+                pos += 2;
+                var bs = pos;
+                while (pos < s.length && (s[pos] === "0" || s[pos] === "1")) pos++;
+                if (pos === bs) throw new Error("bin");
+                return parseInt(s.slice(bs, pos), 2);
+            }
+
             // Hex literal (0x...)
             if (s.slice(pos, pos + 2).toLowerCase() === "0x") {
                 pos += 2;
@@ -228,6 +255,37 @@ Item {
             calc.justEvaluated = false;
         } else {
             calc.expr = calc.expr + tok;
+        }
+        calc.histIdx = -1;
+        calc.livePreview();
+    }
+
+    function toggleSign() {
+        if (calc.justEvaluated && calc.result !== "Error" && calc.result !== "0") {
+            calc.expr = calc.result.startsWith("-") ? calc.result.slice(1) : ("-" + calc.result);
+            calc.justEvaluated = false;
+            calc.livePreview();
+            return;
+        }
+        if (calc.expr === "") {
+            calc.pushToken("-");
+            return;
+        }
+        if (calc.expr.startsWith("-")) calc.expr = calc.expr.slice(1);
+        else calc.expr = "-" + calc.expr;
+        calc.livePreview();
+    }
+
+    function pushHexDigit(d) {
+        if (calc.justEvaluated) {
+            calc.expr = "0x" + d;
+            calc.justEvaluated = false;
+        } else if (/(?:^|[+\-*/%(^])$/.test(calc.expr)) {
+            calc.expr = calc.expr + "0x" + d;
+        } else if (/0x[0-9a-fA-F]*$/i.test(calc.expr)) {
+            calc.expr = calc.expr + d;
+        } else {
+            calc.expr = calc.expr + "0x" + d;
         }
         calc.histIdx = -1;
         calc.livePreview();
@@ -322,7 +380,7 @@ Item {
             id: calcWin
             title: "Calculator"
             readonly property int targetW: 320
-            readonly property int targetH: 432
+            readonly property int targetH: calc.hexMode ? 504 : 468
             implicitWidth: targetW
             implicitHeight: targetH
             minimumSize: Qt.size(targetW, targetH)
@@ -370,10 +428,37 @@ Item {
                         Layout.fillWidth: true
                         spacing: 4
 
-                        // Quiet previous/expression line
+                        // Quiet header: Hex toggle + live expression line
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 6
+                            spacing: 8
+
+                            Rectangle {
+                                Layout.preferredWidth: hexTag.implicitWidth + 12
+                                Layout.preferredHeight: 20
+                                radius: calc.keyRadius
+                                color: calc.hexMode
+                                    ? Qt.rgba(calc.accentColor.r, calc.accentColor.g, calc.accentColor.b, 0.18)
+                                    : (hexMa.containsMouse ? "#14FFFFFF" : "transparent")
+
+                                Text {
+                                    id: hexTag
+                                    anchors.centerIn: parent
+                                    text: "0x"
+                                    color: calc.hexMode ? calc.accentColor : calc.fgMuted
+                                    font.family: calc.monoFont
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+
+                                MouseArea {
+                                    id: hexMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: calc.hexMode = !calc.hexMode
+                                }
+                            }
 
                             Text {
                                 Layout.fillWidth: true
@@ -428,6 +513,79 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 1
                         color: "#14FFFFFF"
+                    }
+
+                    // ── COMPACT SCIENTIFIC STRIP (± · √ · x² · xʸ · π) ──
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Repeater {
+                            model: calc.sciRow
+                            delegate: Rectangle {
+                                id: sciBtn
+                                required property var modelData
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 28
+                                radius: calc.keyRadius
+                                color: sciMa.pressed ? "#22FFFFFF" : (sciMa.containsMouse ? calc.keyHover : "#08FFFFFF")
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: sciBtn.modelData.lbl
+                                    color: sciMa.containsMouse ? calc.fgPrimary : calc.fgMuted
+                                    font.family: calc.monoFont
+                                    font.pixelSize: 12
+                                }
+
+                                MouseArea {
+                                    id: sciMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (sciBtn.modelData.act === "neg") calc.toggleSign();
+                                        else calc.pushToken(sciBtn.modelData.act);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── OPTIONAL HEX DIGITS STRIP (A–F, toggled via 0x) ──
+                    RowLayout {
+                        visible: calc.hexMode
+                        Layout.fillWidth: true
+                        spacing: 5
+
+                        Repeater {
+                            model: calc.hexRow
+                            delegate: Rectangle {
+                                id: hexBtn
+                                required property var modelData
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 28
+                                radius: calc.keyRadius
+                                color: hMa.pressed ? "#24FFFFFF" : (hMa.containsMouse ? calc.keyHover : "#0BFFFFFF")
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: hexBtn.modelData.lbl
+                                    color: calc.accentColor
+                                    font.family: calc.monoFont
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                }
+
+                                MouseArea {
+                                    id: hMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: calc.pushHexDigit(hexBtn.modelData.act)
+                                }
+                            }
+                        }
                     }
 
                     // ── TACTILE 4×5 KEYPAD ──
