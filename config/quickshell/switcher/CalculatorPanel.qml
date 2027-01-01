@@ -371,7 +371,41 @@ Item {
         onTriggered: calc.copiedFlash = false
     }
 
+    property string _pasteBuf: ""
+
+    function pasteFromClipboard() {
+        calc._pasteBuf = "";
+        pasteProc.running = false;
+        pasteProc.running = true;
+    }
+
+    function applyPastedText(raw) {
+        var cleaned = String(raw || "")
+            .replace(/×/g, "*")
+            .replace(/÷/g, "/")
+            .replace(/[−–—]/g, "-")
+            .replace(/[,\s_$₹€£¥]/g, "")
+            .replace(/[^0-9a-zA-Z.+\-*/%^()]/g, "");
+        if (cleaned === "") return;
+        calc.pushToken(cleaned);
+    }
+
     Process { id: copyProc; running: false }
+
+    Process {
+        id: pasteProc
+        running: false
+        command: ["sh", "-c", "wl-paste --no-newline 2>/dev/null || true"]
+        stdout: SplitParser {
+            splitMarker: ""
+            onRead: function(chunk) { calc._pasteBuf += chunk; }
+        }
+        onExited: {
+            var txt = calc._pasteBuf;
+            calc._pasteBuf = "";
+            calc.applyPastedText(txt);
+        }
+    }
 
     LazyLoader {
         active: calc.open
@@ -406,7 +440,9 @@ Item {
                 Keys.onDownPressed: calc.recallHistory(-1)
                 Keys.onPressed: function(ev) {
                     var ctrl = !!(ev.modifiers & Qt.ControlModifier);
+                    var shift = !!(ev.modifiers & Qt.ShiftModifier);
                     if (ctrl && ev.key === Qt.Key_C) { calc.copyResult(); ev.accepted = true; return; }
+                    if ((ctrl && ev.key === Qt.Key_V) || (shift && ev.key === Qt.Key_Insert)) { calc.pasteFromClipboard(); ev.accepted = true; return; }
                     if (ev.key === Qt.Key_Backspace) { calc.backspace(); ev.accepted = true; return; }
                     if (ev.key === Qt.Key_Delete || (ctrl && ev.key === Qt.Key_L)) { calc.clearAll(); ev.accepted = true; return; }
                     if (ev.key === Qt.Key_Q) { calc.close(); ev.accepted = true; return; }
