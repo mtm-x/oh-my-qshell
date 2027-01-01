@@ -411,7 +411,7 @@ Item {
                                         text: ap.cleanLabel(audioWin.activeSink)
                                         color: ap.fgPrimary
                                         font.family: "Inter"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                         font.weight: Font.DemiBold
                                         elide: Text.ElideRight
                                     }
@@ -421,7 +421,7 @@ Item {
                                         text: ap.deviceKind(audioWin.activeSink) + " · " + (Pipewire.preferredDefaultAudioSink ? "Pinned" : "Auto")
                                         color: audioWin.sinkMuted ? ap.dangerColor : ap.fgMuted
                                         font.family: "Inter"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -494,7 +494,7 @@ Item {
                                                 text: String(modelData.count)
                                                 color: selected ? ap.accentColor : ap.fgMuted
                                                 font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 10
+                                                font.pixelSize: 12
                                                 font.bold: true
                                             }
                                         }
@@ -527,7 +527,7 @@ Item {
                                     text: "Auto"
                                     color: autoResetMa.containsMouse ? ap.fgPrimary : ap.fgMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
 
                                     MouseArea {
                                         id: autoResetMa
@@ -576,18 +576,6 @@ Item {
                                         color: isActive ? "#10FFFFFF" : (sinkRowMa.containsMouse ? "#08FFFFFF" : "transparent")
                                         Behavior on color { ColorAnimation { duration: 100 } }
 
-                                        Rectangle {
-                                            visible: isActive
-                                            anchors.left: parent.left
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
-                                            anchors.topMargin: 7
-                                            anchors.bottomMargin: 7
-                                            width: 2
-                                            radius: 1
-                                            color: ap.accentColor
-                                        }
-
                                         RowLayout {
                                             anchors.fill: parent
                                             anchors.leftMargin: 12
@@ -617,7 +605,7 @@ Item {
                                                 text: rowMuted ? "Muted" : (ap.safePct(modelData) + "%")
                                                 color: rowMuted ? ap.dangerColor : (isActive ? ap.accentColor : ap.fgMuted)
                                                 font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                             }
                                         }
 
@@ -653,7 +641,7 @@ Item {
                                     text: "󰎈"
                                     color: "#26FFFFFF"
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 22
+                                    font.pixelSize: 24
                                 }
 
                                 Text {
@@ -661,7 +649,7 @@ Item {
                                     text: "No active audio streams"
                                     color: ap.fgMuted
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
 
@@ -742,7 +730,7 @@ Item {
                                                             text: appCard.sub
                                                             color: ap.fgMuted
                                                             font.family: "Inter"
-                                                            font.pixelSize: 10
+                                                            font.pixelSize: 12
                                                             elide: Text.ElideRight
                                                         }
                                                     }
@@ -751,7 +739,7 @@ Item {
                                                         text: appCard.isMuted ? "Muted" : (ap.safePct(appCard.modelData) + "%")
                                                         color: appCard.isMuted ? ap.dangerColor : (appMuteMa.containsMouse ? ap.fgPrimary : ap.fgMuted)
                                                         font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: 11
+                                                        font.pixelSize: 12
 
                                                         MouseArea {
                                                             id: appMuteMa
@@ -804,7 +792,7 @@ Item {
                                             text: audioWin.srcMuted ? "󰍭" : "󰍬"
                                             color: audioWin.srcMuted ? ap.dangerColor : (micMuteMa.containsMouse ? ap.fgPrimary : ap.accentColor)
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 15
+                                            font.pixelSize: 14
                                         }
 
                                         MouseArea {
@@ -831,7 +819,7 @@ Item {
                                         text: audioWin.srcMuted ? "Muted" : (ap.safePct(audioWin.activeSource) + "%")
                                         color: audioWin.srcMuted ? ap.dangerColor : ap.fgMuted
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.bold: audioWin.srcMuted
                                     }
                                 }
@@ -876,18 +864,6 @@ Item {
                                             color: isActive ? "#10FFFFFF" : (srcRowMa.containsMouse ? "#08FFFFFF" : "transparent")
                                             Behavior on color { ColorAnimation { duration: 100 } }
 
-                                            Rectangle {
-                                                visible: isActive
-                                                anchors.left: parent.left
-                                                anchors.top: parent.top
-                                                anchors.bottom: parent.bottom
-                                                anchors.topMargin: 7
-                                                anchors.bottomMargin: 7
-                                                width: 2
-                                                radius: 1
-                                                color: ap.accentColor
-                                            }
-
                                             RowLayout {
                                                 anchors.fill: parent
                                                 anchors.leftMargin: 12
@@ -900,7 +876,7 @@ Item {
                                                     text: rowMuted ? "󰍭" : "󰍬"
                                                     color: isActive ? ap.accentColor : ap.fgMuted
                                                     font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 13
+                                                    font.pixelSize: 14
                                                 }
 
                                                 Text {
@@ -917,7 +893,7 @@ Item {
                                                     text: rowMuted ? "OFF" : (ap.safePct(modelData) + "%")
                                                     color: rowMuted ? ap.dangerColor : (isActive ? ap.accentColor : ap.fgMuted)
                                                     font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 11
+                                                    font.pixelSize: 12
                                                 }
                                             }
 

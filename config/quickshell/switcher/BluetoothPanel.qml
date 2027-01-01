@@ -326,7 +326,7 @@ Item {
                                     text: !bt.adapter ? "No adapter" : (!btWin.powered ? "Off" : (btWin.scanning ? "Scanning…" : (btWin.sortedDevices.length + " devices")))
                                     color: bt.fgMuted
                                     font.family: bt.uiFont
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
 
@@ -346,7 +346,7 @@ Item {
                                     text: "󰑓"
                                     color: btWin.scanning ? bt.accentColor : (scanMa.containsMouse ? bt.fgPrimary : bt.fgMuted)
                                     font.family: bt.iconFont
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
 
                                     RotationAnimator on rotation {
                                         from: 0
@@ -381,7 +381,7 @@ Item {
                                     text: btWin.powered ? "On" : "Off"
                                     color: btWin.powered ? bt.accentColor : bt.fgMuted
                                     font.family: bt.uiFont
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                 }
 
@@ -438,7 +438,7 @@ Item {
                                 text: !bt.adapter ? "󰂲" : (!btWin.powered ? "󰂲" : "󰂯")
                                 color: "#2EFFFFFF"
                                 font.family: bt.iconFont
-                                font.pixelSize: 28
+                                font.pixelSize: 24
                             }
 
                             Text {
@@ -485,18 +485,6 @@ Item {
                                 Behavior on color { ColorAnimation { duration: 100 } }
 
                                 // 2px surgical theme accent mark when connected or keyboard-selected
-                                Rectangle {
-                                    visible: devRow.isConn || devRow.isKbSel
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    anchors.topMargin: 8
-                                    anchors.bottomMargin: 8
-                                    width: 2
-                                    radius: 1
-                                    color: bt.accentColor
-                                }
-
                                 MouseArea {
                                     id: rowMa
                                     anchors.fill: parent
@@ -518,7 +506,7 @@ Item {
                                         text: bt.deviceIcon(devRow.dev)
                                         color: devRow.isConn ? bt.accentColor : (devRow.isSel ? bt.fgPrimary : bt.fgMuted)
                                         font.family: bt.iconFont
-                                        font.pixelSize: 15
+                                        font.pixelSize: 14
                                     }
 
                                     // Name & status
@@ -531,7 +519,7 @@ Item {
                                             text: bt.deviceLabel(devRow.dev)
                                             color: bt.fgPrimary
                                             font.family: bt.uiFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                             font.weight: devRow.isConn ? Font.DemiBold : Font.Normal
                                             elide: Text.ElideRight
                                         }
@@ -541,7 +529,7 @@ Item {
                                             text: bt.statusText(devRow.dev)
                                             color: devRow.isConn ? bt.accentColor : bt.fgMuted
                                             font.family: bt.uiFont
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -552,7 +540,7 @@ Item {
                                         text: devRow.batVal + "%"
                                         color: devRow.batVal <= 20 ? bt.dangerColor : bt.fgPrimary
                                         font.family: bt.iconFont
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.bold: true
                                     }
 
@@ -571,7 +559,7 @@ Item {
                                             text: "󰆴"
                                             color: forgetMa.containsMouse ? bt.dangerColor : bt.fgMuted
                                             font.family: bt.iconFont
-                                            font.pixelSize: 13
+                                            font.pixelSize: 14
                                         }
 
                                         MouseArea {

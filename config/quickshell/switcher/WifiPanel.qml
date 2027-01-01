@@ -430,7 +430,7 @@ Item {
                                     }
                                     color: wf.liveNet.connected ? wf.textSub : wf.textMuted
                                     font.family: wf.uiFont
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
                             }
@@ -448,7 +448,7 @@ Item {
                                     text: "󰑓"
                                     color: wfWin.scanning ? wf.accentColor : (scanMa.containsMouse ? wf.textPrimary : wf.textMuted)
                                     font.family: wf.iconFont
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
 
                                     RotationAnimator on rotation {
                                         from: 0
@@ -482,7 +482,7 @@ Item {
                                     text: wfWin.powered ? "On" : "Off"
                                     color: wfWin.powered ? wf.accentColor : wf.textMuted
                                     font.family: wf.uiFont
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                 }
 
@@ -506,7 +506,7 @@ Item {
                                 text: wf.netIp
                                 color: wf.textSub
                                 font.family: wf.iconFont
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
 
                             Item { Layout.fillWidth: true }
@@ -515,7 +515,7 @@ Item {
                                 text: wf.liveNet.kind === "wired" ? "1000 Mb/s" : wf.netRate
                                 color: wf.textMuted
                                 font.family: wf.iconFont
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
 
@@ -540,7 +540,7 @@ Item {
                                 color: wf.textMuted
                                 opacity: 0.45
                                 font.family: wf.iconFont
-                                font.pixelSize: 22
+                                font.pixelSize: 24
                             }
 
                             Text {
@@ -590,18 +590,6 @@ Item {
                                 clip: true
 
                                 // 2px surgical left accent mark on connected or keyboard-selected row
-                                Rectangle {
-                                    visible: netRow.isConn || netRow.isKbSel
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    anchors.topMargin: 6
-                                    anchors.bottomMargin: 6
-                                    width: 2
-                                    radius: 1
-                                    color: wf.accentColor
-                                }
-
                                 ColumnLayout {
                                     anchors.fill: parent
                                     spacing: 0
@@ -672,7 +660,7 @@ Item {
                                                 color: wf.textMuted
                                                 opacity: 0.7
                                                 font.family: wf.iconFont
-                                                font.pixelSize: 10
+                                                font.pixelSize: 12
                                             }
 
                                             Text {
@@ -684,7 +672,7 @@ Item {
                                                 }
                                                 color: netRow.isConn ? wf.accentColor : wf.textMuted
                                                 font.family: netRow.isConn ? wf.iconFont : wf.uiFont
-                                                font.pixelSize: netRow.isConn ? 13 : 11
+                                                font.pixelSize: netRow.isConn ? 14 : 12
                                             }
                                         }
                                     }
@@ -753,7 +741,7 @@ Item {
                                                     text: wf.showPsk ? "󰈉" : "󰈈"
                                                     color: eyeMa.containsMouse ? wf.textPrimary : wf.textMuted
                                                     font.family: wf.iconFont
-                                                    font.pixelSize: 13
+                                                    font.pixelSize: 14
 
                                                     MouseArea {
                                                         id: eyeMa
@@ -780,7 +768,7 @@ Item {
                                                 text: "󰁔"
                                                 color: pskInput.text.length > 0 ? wf.accentColor : wf.textMuted
                                                 font.family: wf.iconFont
-                                                font.pixelSize: 15
+                                                font.pixelSize: 14
                                             }
 
                                             MouseArea {

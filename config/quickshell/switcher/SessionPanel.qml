@@ -346,7 +346,7 @@ Item {
                                 text: "Sessions"
                                 color: sp.fgPrimary
                                 font.family: sp.uiFont
-                                font.pixelSize: 15
+                                font.pixelSize: 14
                                 font.weight: Font.DemiBold
                             }
 
@@ -367,7 +367,7 @@ Item {
                                     selectionColor: sp.accentColor
                                     selectedTextColor: sp.fgOnAccent
                                     font.family: sp.uiFont
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     text: sp.saveName
                                     onTextChanged: sp.saveName = text
                                     Keys.onReturnPressed: sp.saveNow()
@@ -439,7 +439,7 @@ Item {
                             text: "No saved sessions yet"
                             color: sp.fgMuted
                             font.family: sp.uiFont
-                            font.pixelSize: 13
+                            font.pixelSize: 14
                         }
 
                         // Flat borderless session list
@@ -476,18 +476,6 @@ Item {
                                 Behavior on color { ColorAnimation { duration: 100 } }
 
                                 // 2px surgical left accent mark
-                                Rectangle {
-                                    visible: sRow.isSel
-                                    anchors.left: parent.left
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    anchors.topMargin: 9
-                                    anchors.bottomMargin: 9
-                                    width: 2
-                                    radius: 1
-                                    color: sp.accentColor
-                                }
-
                                 MouseArea {
                                     id: rowMa
                                     anchors.fill: parent
@@ -523,7 +511,7 @@ Item {
                                                 text: "󰐃"
                                                 color: sp.accentColor
                                                 font.family: sp.monoFont
-                                                font.pixelSize: 10
+                                                font.pixelSize: 12
                                             }
 
                                             Text {
@@ -532,7 +520,7 @@ Item {
                                                 text: sRow.modelData.name || sRow.modelData.id
                                                 color: sRow.isSel ? sp.fgPrimary : sp.fgSecondary
                                                 font.family: sp.uiFont
-                                                font.pixelSize: 13
+                                                font.pixelSize: 14
                                                 font.weight: sRow.isSel ? Font.DemiBold : Font.Normal
                                                 elide: Text.ElideRight
                                             }
@@ -545,7 +533,7 @@ Item {
                                                 selectionColor: sp.accentColor
                                                 selectedTextColor: sp.fgOnAccent
                                                 font.family: sp.uiFont
-                                                font.pixelSize: 13
+                                                font.pixelSize: 14
                                                 text: sp.renameText
                                                 onTextChanged: if (sRow.isRenaming) sp.renameText = text
                                                 onVisibleChanged: {
@@ -566,7 +554,7 @@ Item {
                                             text: sp.snapSubtitle(sRow.modelData)
                                             color: sp.fgMuted
                                             font.family: sp.uiFont
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -647,7 +635,7 @@ Item {
                                                 text: sRow.delArmed ? "Delete" : "󰆴"
                                                 color: (sRow.delArmed || delMa.containsMouse) ? sp.dangerColor : sp.fgMuted
                                                 font.family: sRow.delArmed ? sp.uiFont : sp.monoFont
-                                                font.pixelSize: sRow.delArmed ? 11 : 12
+                                                font.pixelSize: sRow.delArmed ? 12 : 12
                                                 font.weight: sRow.delArmed ? Font.DemiBold : Font.Normal
                                             }
                                             MouseArea {
@@ -700,7 +688,7 @@ Item {
                                         text: "Replace open windows"
                                         color: sp.replaceCurrent ? sp.fgPrimary : sp.fgMuted
                                         font.family: sp.uiFont
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                     }
                                 }
 
@@ -724,14 +712,14 @@ Item {
                                 radius: sp.innerRadius
                                 color: sp.confirmReplace
                                     ? sp.dangerColor
-                                    : (ctaMa.containsMouse ? sp.accentColor : Qt.rgba(sp.accentColor.r, sp.accentColor.g, sp.accentColor.b, 0.20))
+                                    : (ctaMa.containsMouse ? Qt.lighter(sp.accentColor, 1.12) : sp.accentColor)
                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
                                     id: ctaTxt
                                     anchors.centerIn: parent
                                     text: sp.confirmReplace ? "Confirm replace" : "Restore"
-                                    color: (sp.confirmReplace || ctaMa.containsMouse) ? sp.fgOnAccent : sp.accentColor
+                                    color: sp.confirmReplace ? "#ffffff" : sp.fgOnAccent
                                     font.family: sp.uiFont
                                     font.pixelSize: 12
                                     font.weight: Font.DemiBold
