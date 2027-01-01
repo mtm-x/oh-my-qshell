@@ -380,7 +380,7 @@ Item {
             id: calcWin
             title: "Calculator"
             readonly property int targetW: 320
-            readonly property int targetH: calc.hexMode ? 504 : 468
+            readonly property int targetH: 484
             implicitWidth: targetW
             implicitHeight: targetH
             minimumSize: Qt.size(targetW, targetH)
