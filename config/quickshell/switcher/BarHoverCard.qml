@@ -27,8 +27,6 @@ Item {
     signal toggleTask(string taskId)
     signal focusTask(string taskId, int focusMins)
 
-    Component.onCompleted: hc.refreshAgenda()
-
     // Hover + click-pin state machine (0 KB idle RAM)
     property bool mounted: false
     property bool closing: false
@@ -48,17 +46,6 @@ Item {
     property int monthOffset: 0
     property date now: new Date()
     property string selectedDate: ""
-    property string agendaTab: "day"      // "day" | "week"
-    property bool agendaUserToggle: false
-    property bool agendaForceOpen: false
-    property bool agendaHasSources: false
-    property var agendaMonthDates: ({})
-    property var agendaEvents: []
-    property var agendaNextUp: null
-    property int agendaNextGapMins: 0
-    property int agendaNowEpoch: 0
-    property var agendaTimezones: []
-    property string agendaBuf: ""
 
     // Live telemetry (polled only while mounted)
     property string batWatts: "—"
@@ -83,13 +70,9 @@ Item {
     readonly property int innerRadius: isSumi ? 2 : 6
 
     readonly property bool isCluster: mode === "audio" || mode === "bluetooth" || mode === "wifi" || mode === "battery"
-    readonly property bool agendaHasAnyData: agendaHasSources || agendaEvents.length > 0 || agendaTimezones.length > 0
-    readonly property bool showAgendaPane: mode === "clock" && (agendaUserToggle ? agendaForceOpen : agendaHasAnyData)
     readonly property int calLeftWidth: 260
-    readonly property int calRightWidth: 255
-    readonly property int maxClockWidth: 576
-    readonly property int surfaceCardWidth: mode === "clock" ? maxClockWidth : 316
-    readonly property int cardWidth: mode === "clock" ? (showAgendaPane ? maxClockWidth : 292) : 316
+    readonly property int surfaceCardWidth: mode === "clock" ? 292 : 316
+    readonly property int cardWidth: surfaceCardWidth
 
     // Fixed Wayland surface ceiling so audio <-> wifi <-> battery NEVER reallocates the surface
     readonly property int maxClusterHeight: 376
@@ -343,7 +326,6 @@ Item {
                 hc.now = new Date();
                 if (kind === "clock") {
                     hc.selectedDate = hc.isoDate(hc.now);
-                    hc.agendaTab = "day";
                 }
                 hc.refreshTelemetry(kind);
             }
@@ -353,8 +335,6 @@ Item {
             hc.monthOffset = 0;
             hc.now = new Date();
             hc.selectedDate = hc.isoDate(hc.now);
-            hc.agendaTab = "day";
-            hc.refreshAgenda();
         }
         openTimer.restart();
     }
@@ -380,7 +360,6 @@ Item {
         hc.now = new Date();
         if (kind === "clock") {
             hc.selectedDate = hc.isoDate(hc.now);
-            hc.agendaTab = "day";
         }
         hc.mounted = true;
         hc.hoveredOpened();
@@ -420,7 +399,6 @@ Item {
                 hc.now = new Date();
                 if (hc.mode === "clock") {
                     hc.selectedDate = hc.isoDate(hc.now);
-                    hc.agendaTab = "day";
                 }
                 hc.closing = false;
                 hc.mounted = true;
@@ -450,7 +428,6 @@ Item {
             if (hc.closing) {
                 hc.mounted = false;
                 hc.closing = false;
-                hc.agendaUserToggle = false;
             }
         }
     }
@@ -463,9 +440,7 @@ Item {
     }
 
     function refreshTelemetry(kind) {
-        if (kind === "clock") {
-            hc.refreshAgenda();
-        } else if (kind === "battery") {
+        if (kind === "battery") {
             batProc.running = false;
             batProc.running = true;
             nightReadProc.running = false;
@@ -476,93 +451,23 @@ Item {
         }
     }
 
+    function refreshAgenda() {}
+
     function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
     function isoDate(d) {
         return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
     }
 
-    function visibleMonthIso() {
-        var base = new Date(hc.now.getFullYear(), hc.now.getMonth() + hc.monthOffset, 1);
-        return base.getFullYear() + "-" + pad2(base.getMonth() + 1);
-    }
-
-    function refreshAgenda() {
-        hc.agendaBuf = "";
-        agendaProc.running = false;
-        agendaProc.command = [
-            "sh", "-c",
-            "python3 \"$HOME/.config/personal_scripts/agenda-fetch.py\" --query --month \"$1\"",
-            "sh", hc.visibleMonthIso()
-        ];
-        agendaProc.running = true;
-    }
-
-    function openExternalUrl(url) {
-        if (!url) return;
-        hc.closeNow();
-        urlOpenProc.running = false;
-        urlOpenProc.command = ["xdg-open", url];
-        urlOpenProc.running = true;
-    }
-
     function selectCalendarCell(cell) {
         if (!cell || !cell.iso) return;
         hc.selectedDate = cell.iso;
-        hc.agendaTab = "day";
         if (!cell.cur && cell.monthDelta) {
             hc.monthOffset += cell.monthDelta;
         }
     }
 
-    function formatDayHeading(iso) {
-        var todayIso = hc.isoDate(hc.now);
-        var tmrw = new Date(hc.now.getFullYear(), hc.now.getMonth(), hc.now.getDate() + 1);
-        var tmrwIso = hc.isoDate(tmrw);
-        if (!iso || iso === todayIso) return "Today";
-        if (iso === tmrwIso) return "Tomorrow";
-        var p = iso.split("-");
-        if (p.length !== 3) return iso;
-        var dt = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
-        var dows = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-        var mos = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        return dows[dt.getDay()] + ", " + dt.getDate() + " " + mos[dt.getMonth()];
-    }
-
     readonly property string activeSelectedDate: hc.selectedDate !== "" ? hc.selectedDate : hc.isoDate(hc.now)
-
-    readonly property var selectedDayItems: {
-        var target = hc.activeSelectedDate;
-        var out = [];
-        for (var i = 0; i < hc.agendaEvents.length; i++) {
-            var ev = hc.agendaEvents[i];
-            if (ev && ev.date === target) out.push(ev);
-        }
-        return out;
-    }
-
-    readonly property var horizonDisplayRows: {
-        var today = new Date(hc.now.getFullYear(), hc.now.getMonth(), hc.now.getDate());
-        var startIso = hc.isoDate(today);
-        var endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 6);
-        var endIso = hc.isoDate(endDate);
-        var out = [];
-        var lastDate = "";
-        for (var i = 0; i < hc.agendaEvents.length; i++) {
-            var ev = hc.agendaEvents[i];
-            if (!ev || ev.date < startIso || ev.date > endIso) continue;
-            if (ev.date !== lastDate) {
-                lastDate = ev.date;
-                out.push({ isHeader: true, iso: ev.date, label: hc.formatDayHeading(ev.date) });
-            }
-            out.push({ isHeader: false, item: ev });
-        }
-        return out;
-    }
-
-    onMonthOffsetChanged: {
-        if (hc.mounted && hc.mode === "clock") hc.refreshAgenda();
-    }
 
     function applyNightLight(enable, kelvin) {
         var k = Math.max(2800, Math.min(6000, Math.round(kelvin / 100) * 100));
@@ -775,30 +680,6 @@ Item {
     }
 
     Process { id: profileSetProc; running: false }
-    Process { id: urlOpenProc; running: false }
-
-    Process {
-        id: agendaProc
-        running: false
-        stdout: SplitParser {
-            splitMarker: ""
-            onRead: function(chunk) { hc.agendaBuf += chunk; }
-        }
-        onExited: {
-            var raw = hc.agendaBuf.trim();
-            if (!raw) return;
-            try {
-                var parsed = JSON.parse(raw);
-                hc.agendaHasSources = !!parsed.hasSources;
-                hc.agendaMonthDates = parsed.monthDates || {};
-                hc.agendaEvents = Array.isArray(parsed.events) ? parsed.events : [];
-                hc.agendaNextUp = parsed.nextUp || null;
-                hc.agendaNextGapMins = parsed.nextGapMins || 0;
-                hc.agendaNowEpoch = parsed.nowEpoch || 0;
-                hc.agendaTimezones = Array.isArray(parsed.timezones) ? parsed.timezones : [];
-            } catch (e) {}
-        }
-    }
 
     Process {
         id: netProc
@@ -940,7 +821,7 @@ Item {
                 }
 
                 // =====================================================
-                // 1. CALENDAR + AGENDA (Editorial Month Sheet + Live Agenda — No Clock)
+                // 1. CALENDAR (Clean Monthly Sheet — No Clock Duplication)
                 // =====================================================
                 Item {
                     id: calView
@@ -948,7 +829,7 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    height: calCol.implicitHeight + 32
+                    height: calLeftCol.implicitHeight + 32
                     opacity: active ? 1.0 : 0.0
                     visible: opacity > 0.01
                     enabled: active
@@ -961,752 +842,211 @@ Item {
                     readonly property var cal: hc.calendarData()
                     readonly property string todayIso: hc.isoDate(hc.now)
 
-                    RowLayout {
-                        id: calCol
+                    ColumnLayout {
+                        id: calLeftCol
                         anchors.left: parent.left
+                        anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.leftMargin: 16
-                        anchors.topMargin: 16
-                        spacing: 14
+                        anchors.margins: 16
+                        spacing: 10
 
-                        // ── LEFT PANE: MONTH SHEET (260px) ──
-                        ColumnLayout {
-                            id: calLeftCol
-                            Layout.preferredWidth: hc.calLeftWidth
-                            Layout.alignment: Qt.AlignTop
-                            spacing: 10
+                        // Month Header + Step Controls
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 5
 
-                            // Month Header + Subtle Step Controls + Agenda Toggle
-                            RowLayout {
+                            Text {
                                 Layout.fillWidth: true
-                                Layout.fillHeight: false
-                                spacing: 5
+                                text: calView.cal.monthYear
+                                color: hc.textPrimary
+                                font.family: "Inter"
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            Rectangle {
+                                visible: hc.monthOffset !== 0 || hc.activeSelectedDate !== calView.todayIso
+                                Layout.preferredWidth: todayTxt.implicitWidth + 12
+                                Layout.preferredHeight: 24
+                                radius: hc.innerRadius
+                                color: Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, todayMa.containsMouse ? 0.22 : 0.14)
+                                Behavior on color { ColorAnimation { duration: 120 } }
 
                                 Text {
-                                    Layout.fillWidth: true
-                                    text: calView.cal.monthYear
-                                    color: hc.textPrimary
+                                    id: todayTxt
+                                    anchors.centerIn: parent
+                                    text: "Today"
+                                    color: hc.accentColor
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    id: todayMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        hc.monthOffset = 0;
+                                        hc.selectedDate = calView.todayIso;
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.preferredWidth: 26
+                                Layout.preferredHeight: 26
+                                radius: hc.innerRadius
+                                color: prevM.containsMouse ? "#14FFFFFF" : "transparent"
+                                Behavior on color { ColorAnimation { duration: 110 } }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "‹"
+                                    color: prevM.containsMouse ? hc.textPrimary : hc.textSub
                                     font.family: "Inter"
                                     font.pixelSize: 15
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
                                 }
-
-                                Rectangle {
-                                    visible: hc.monthOffset !== 0 || hc.activeSelectedDate !== calView.todayIso
-                                    Layout.preferredWidth: todayTxt.implicitWidth + 12
-                                    Layout.preferredHeight: 24
-                                    radius: hc.innerRadius
-                                    color: todayMa.containsMouse ? hc.tonalHover : "#070709"
-                                    border.width: 1
-                                    border.color: hc.accentColor
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-
-                                    Text {
-                                        id: todayTxt
-                                        anchors.centerIn: parent
-                                        text: "Today"
-                                        color: hc.accentColor
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 10
-                                        font.weight: Font.DemiBold
-                                    }
-
-                                    MouseArea {
-                                        id: todayMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            hc.monthOffset = 0;
-                                            hc.selectedDate = calView.todayIso;
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: 26
-                                    Layout.preferredHeight: 26
-                                    radius: hc.innerRadius
-                                    color: prevM.containsMouse ? hc.tonalHover : hc.tonalBg
-                                    border.width: 1
-                                    border.color: hc.hairline
-                                    scale: prevM.pressed ? 0.92 : 1.0
-                                    Behavior on color { ColorAnimation { duration: 110 } }
-                                    Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "‹"
-                                        color: prevM.containsMouse ? hc.textPrimary : hc.textSub
-                                        font.family: "Inter"
-                                        font.pixelSize: 15
-                                    }
-                                    MouseArea {
-                                        id: prevM
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: hc.monthOffset -= 1
-                                    }
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: 26
-                                    Layout.preferredHeight: 26
-                                    radius: hc.innerRadius
-                                    color: nextM.containsMouse ? hc.tonalHover : hc.tonalBg
-                                    border.width: 1
-                                    border.color: hc.hairline
-                                    scale: nextM.pressed ? 0.92 : 1.0
-                                    Behavior on color { ColorAnimation { duration: 110 } }
-                                    Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "›"
-                                        color: nextM.containsMouse ? hc.textPrimary : hc.textSub
-                                        font.family: "Inter"
-                                        font.pixelSize: 15
-                                    }
-                                    MouseArea {
-                                        id: nextM
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: hc.monthOffset += 1
-                                    }
-                                }
-
-                                Rectangle {
-                                    Layout.preferredWidth: 26
-                                    Layout.preferredHeight: 26
-                                    radius: hc.innerRadius
-                                    color: agTogMa.containsMouse ? hc.tonalHover : "#070709"
-                                    border.width: 1
-                                    border.color: hc.showAgendaPane ? hc.accentColor : hc.hairline
-                                    Behavior on color { ColorAnimation { duration: 110 } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "󰃭"
-                                        color: hc.showAgendaPane ? hc.accentColor : (agTogMa.containsMouse ? hc.textPrimary : hc.textMuted)
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 12
-                                    }
-                                    MouseArea {
-                                        id: agTogMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            hc.agendaUserToggle = true;
-                                            hc.agendaForceOpen = !hc.showAgendaPane;
-                                        }
-                                    }
+                                MouseArea {
+                                    id: prevM
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: hc.monthOffset -= 1
                                 }
                             }
 
-                            // Weekday Strip
-                            Grid {
-                                Layout.fillWidth: true
-                                columns: 7
-                                Repeater {
-                                    model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
-                                    delegate: Item {
-                                        required property string modelData
-                                        required property int index
-                                        width: Math.floor(hc.calLeftWidth / 7)
-                                        height: 20
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: parent.modelData
-                                            color: parent.index >= 5 ? hc.textMuted : hc.textSub
-                                            opacity: parent.index >= 5 ? 0.72 : 0.82
-                                            font.family: "Inter"
-                                            font.pixelSize: 11
-                                            font.weight: Font.Medium
-                                        }
-                                    }
-                                }
-                            }
-
-                            // 6×7 Day Matrix (clickable days + razor 2px event ticks)
-                            Grid {
-                                Layout.fillWidth: true
-                                columns: 7
-                                Repeater {
-                                    model: calView.cal.cells
-                                    delegate: Item {
-                                        id: dayCell
-                                        required property var modelData
-                                        readonly property bool isSel: modelData.iso === hc.activeSelectedDate
-                                        readonly property var dayMeta: hc.agendaMonthDates[modelData.iso] || null
-                                        readonly property bool hasAny: dayMeta !== null && ((dayMeta.events || 0) > 0 || (dayMeta.tasks || 0) > 0)
-                                        width: Math.floor(hc.calLeftWidth / 7)
-                                        height: 30
-
-                                        Rectangle {
-                                            anchors.centerIn: parent
-                                            width: 28
-                                            height: 28
-                                            radius: hc.innerRadius
-                                            color: {
-                                                if (dayCell.modelData.today) return "#10FFFFFF";
-                                                if (dayCell.isSel) return "#0DFFFFFF";
-                                                if (dayMa.containsMouse && dayCell.modelData.cur) return "#08FFFFFF";
-                                                return "transparent";
-                                            }
-                                            border.width: (dayCell.isSel || dayCell.modelData.today) ? 1 : 0
-                                            border.color: dayCell.isSel
-                                                ? hc.accentColor
-                                                : Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, 0.45)
-                                            Behavior on color { ColorAnimation { duration: 110 } }
-                                        }
-
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            anchors.verticalCenterOffset: dayCell.hasAny ? -2 : 0
-                                            text: dayCell.modelData.day
-                                            color: {
-                                                if (dayCell.modelData.today || dayCell.isSel) return hc.textPrimary;
-                                                if (!dayCell.modelData.cur) return hc.textMuted;
-                                                return dayCell.modelData.wknd ? hc.textSub : hc.textPrimary;
-                                            }
-                                            opacity: dayCell.modelData.cur ? 1.0 : 0.30
-                                            font.family: "Inter"
-                                            font.pixelSize: 12
-                                            font.weight: (dayCell.modelData.today || dayCell.isSel) ? Font.Bold : Font.Medium
-                                        }
-
-                                        // Razor 2px architectural underline tick (no circular status dots)
-                                        Rectangle {
-                                            visible: dayCell.hasAny
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.bottom: parent.bottom
-                                            anchors.bottomMargin: 3
-                                            width: 10
-                                            height: 2
-                                            radius: 1
-                                            opacity: dayCell.modelData.cur ? 1.0 : 0.35
-                                            color: {
-                                                if (!dayCell.dayMeta) return hc.accentColor;
-                                                if (dayCell.dayMeta.urgent) return "#ef4444";
-                                                if (dayCell.dayMeta.mutedOnly) return hc.textMuted;
-                                                return hc.accentColor;
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: dayMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: hc.selectCalendarCell(dayCell.modelData)
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Quiet Footer Line (Next-Up countdown when imminent, else calm Today + ISO Week)
                             Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 1
-                                color: hc.hairline
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: false
-                                spacing: 8
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: hc.agendaNextUp ? hc.agendaNextUp.label : calView.cal.todayLine
-                                    color: hc.agendaNextUp ? hc.accentColor : hc.textSub
-                                    font.family: "Inter"
-                                    font.pixelSize: 12
-                                    font.weight: Font.Medium
-                                    elide: Text.ElideRight
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        enabled: Boolean(hc.agendaNextUp && hc.agendaNextUp.url)
-                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        onClicked: {
-                                            if (hc.agendaNextUp && hc.agendaNextUp.url)
-                                                hc.openExternalUrl(hc.agendaNextUp.url);
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    text: calView.cal.weekLabel
-                                    color: hc.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
-                                }
-                            }
-                        }
-
-                        // ── VERTICAL HAIRLINE DIVIDER ──
-                        Rectangle {
-                            Layout.preferredWidth: 1
-                            Layout.preferredHeight: calLeftCol.implicitHeight
-                            color: hc.hairline
-                            opacity: hc.showAgendaPane ? 1.0 : 0.0
-                            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                        }
-
-                        // ── RIGHT PANE: SELECTED DAY / 7-DAY AGENDA (255px) ──
-                        ColumnLayout {
-                            id: agendaPane
-                            Layout.preferredWidth: hc.calRightWidth
-                            Layout.preferredHeight: calLeftCol.implicitHeight
-                            Layout.maximumHeight: calLeftCol.implicitHeight
-                            Layout.fillHeight: false
-                            Layout.alignment: Qt.AlignTop
-                            spacing: 8
-                            opacity: hc.showAgendaPane ? 1.0 : 0.0
-                            enabled: hc.showAgendaPane
-                            Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
-
-                            // Minimal underline tab bar: Selected Day | 7 Days
-                            Item {
-                                Layout.fillWidth: true
+                                Layout.preferredWidth: 26
                                 Layout.preferredHeight: 26
-                                Layout.fillHeight: false
+                                radius: hc.innerRadius
+                                color: nextM.containsMouse ? "#14FFFFFF" : "transparent"
+                                Behavior on color { ColorAnimation { duration: 110 } }
 
-                                RowLayout {
-                                    anchors.fill: parent
-                                    spacing: 14
-
-                                    Item {
-                                        readonly property bool sel: hc.agendaTab === "day"
-                                        Layout.preferredWidth: dayTabTxt.implicitWidth
-                                        Layout.fillHeight: true
-
-                                        Text {
-                                            id: dayTabTxt
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: hc.formatDayHeading(hc.activeSelectedDate)
-                                            color: parent.sel ? hc.textPrimary : (dayTabMa.containsMouse ? hc.textSub : hc.textMuted)
-                                            font.family: "Inter"
-                                            font.pixelSize: 12
-                                            font.weight: parent.sel ? Font.DemiBold : Font.Normal
-                                        }
-
-                                        Rectangle {
-                                            visible: parent.sel
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.bottom: parent.bottom
-                                            height: 2
-                                            radius: 1
-                                            color: hc.accentColor
-                                        }
-
-                                        MouseArea {
-                                            id: dayTabMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: hc.agendaTab = "day"
-                                        }
-                                    }
-
-                                    Item {
-                                        readonly property bool sel: hc.agendaTab === "week"
-                                        Layout.preferredWidth: weekTabTxt.implicitWidth
-                                        Layout.fillHeight: true
-
-                                        Text {
-                                            id: weekTabTxt
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: "7 Days"
-                                            color: parent.sel ? hc.textPrimary : (weekTabMa.containsMouse ? hc.textSub : hc.textMuted)
-                                            font.family: "Inter"
-                                            font.pixelSize: 12
-                                            font.weight: parent.sel ? Font.DemiBold : Font.Normal
-                                        }
-
-                                        Rectangle {
-                                            visible: parent.sel
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.bottom: parent.bottom
-                                            height: 2
-                                            radius: 1
-                                            color: hc.accentColor
-                                        }
-
-                                        MouseArea {
-                                            id: weekTabMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: hc.agendaTab = "week"
-                                        }
-                                    }
-
-                                    Item { Layout.fillWidth: true }
-
-                                    Text {
-                                        readonly property int cnt: hc.agendaTab === "day"
-                                            ? hc.selectedDayItems.length
-                                            : hc.horizonDisplayRows.filter(function(r) { return !r.isHeader; }).length
-                                        visible: cnt > 0
-                                        text: String(cnt)
-                                        color: hc.textMuted
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
-                                    }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "›"
+                                    color: nextM.containsMouse ? hc.textPrimary : hc.textSub
+                                    font.family: "Inter"
+                                    font.pixelSize: 15
                                 }
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 1
-                                color: hc.hairline
-                            }
-
-                            // Scrollable flat agenda rows
-                            Flickable {
-                                id: agendaFlick
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                contentWidth: width
-                                contentHeight: agendaListCol.implicitHeight
-                                clip: true
-                                boundsBehavior: Flickable.StopAtBounds
-
-                                SlimScrollBar { target: agendaFlick }
-
-                                Column {
-                                    id: agendaListCol
-                                    width: agendaFlick.width - (agendaFlick.contentHeight > agendaFlick.height + 1 ? 8 : 0)
-                                    spacing: 2
-
-                                    // Empty state (clean typography, zero filler boxes)
-                                    Column {
-                                        visible: (hc.agendaTab === "day" && hc.selectedDayItems.length === 0)
-                                                 || (hc.agendaTab === "week" && hc.horizonDisplayRows.length === 0)
-                                        width: parent.width
-                                        topPadding: 72
-                                        spacing: 4
-
-                                        Text {
-                                            width: parent.width
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: hc.agendaTab === "day" ? "Clear day" : "Nothing scheduled"
-                                            color: hc.textMuted
-                                            font.family: "Inter"
-                                            font.pixelSize: 12
-                                            font.weight: Font.Medium
-                                        }
-
-                                        Text {
-                                            visible: !hc.agendaHasSources && hc.agendaEvents.length === 0
-                                            width: parent.width
-                                            horizontalAlignment: Text.AlignHCenter
-                                            text: "Tag tasks with @today in Focus"
-                                            color: hc.textMuted
-                                            opacity: 0.65
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
-                                        }
-                                    }
-
-                                    // DAY MODE ROWS
-                                    Repeater {
-                                        model: hc.agendaTab === "day" ? hc.selectedDayItems : []
-                                        delegate: Item {
-                                            required property var modelData
-                                            width: agendaListCol.width
-                                            height: dayRowLoader.item ? dayRowLoader.item.implicitHeight : 0
-                                            Loader {
-                                                id: dayRowLoader
-                                                anchors.left: parent.left
-                                                anchors.right: parent.right
-                                                property var evData: parent.modelData
-                                                sourceComponent: agendaItemRow
-                                            }
-                                        }
-                                    }
-
-                                    // 7-DAY HORIZON MODE ROWS
-                                    Repeater {
-                                        model: hc.agendaTab === "week" ? hc.horizonDisplayRows : []
-                                        delegate: Item {
-                                            required property var modelData
-                                            required property int index
-                                            width: agendaListCol.width
-                                            height: modelData.isHeader ? 22 : (wkRowLoader.item ? wkRowLoader.item.implicitHeight : 0)
-
-                                            Text {
-                                                visible: parent.modelData.isHeader
-                                                anchors.left: parent.left
-                                                anchors.leftMargin: 4
-                                                anchors.bottom: parent.bottom
-                                                anchors.bottomMargin: 2
-                                                text: parent.modelData.isHeader ? parent.modelData.label : ""
-                                                color: parent.modelData.iso === calView.todayIso ? hc.accentColor : hc.textMuted
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 10
-                                                font.bold: true
-                                            }
-
-                                            Loader {
-                                                id: wkRowLoader
-                                                visible: !parent.modelData.isHeader
-                                                active: !parent.modelData.isHeader
-                                                anchors.left: parent.left
-                                                anchors.right: parent.right
-                                                property var evData: parent.modelData.isHeader ? null : parent.modelData.item
-                                                sourceComponent: agendaItemRow
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Optional remote time-zone strip (hidden when unconfigured)
-                            Rectangle {
-                                visible: hc.agendaTimezones.length > 0
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 1
-                                color: hc.hairline
-                            }
-
-                            Item {
-                                visible: hc.agendaTimezones.length > 0
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 18
-                                Layout.fillHeight: false
-
-                                RowLayout {
+                                MouseArea {
+                                    id: nextM
                                     anchors.fill: parent
-                                    spacing: 10
-
-                                    Repeater {
-                                        model: hc.agendaTimezones
-                                        delegate: Row {
-                                            required property var modelData
-                                            spacing: 4
-                                            Text {
-                                                text: parent.modelData.label
-                                                color: hc.textMuted
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 10
-                                            }
-                                            Text {
-                                                text: parent.modelData.time
-                                                color: hc.textSub
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 10
-                                                font.weight: Font.Medium
-                                            }
-                                        }
-                                    }
-                                    Item { Layout.fillWidth: true }
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: hc.monthOffset += 1
                                 }
                             }
                         }
-                    }
 
-                    // Flat borderless agenda row delegate (reused by Day & 7-Day views)
-                    Component {
-                        id: agendaItemRow
-
-                        Rectangle {
-                            id: agRow
-                            readonly property var ev: parent ? parent.evData : null
-                            readonly property bool isTask: ev && ev.kind === "task"
-                            readonly property bool isLive: ev && !ev.allDay && !ev.done && !ev.muted
-                                && hc.agendaNowEpoch >= ev.startEpoch && hc.agendaNowEpoch < ev.endEpoch
-                            readonly property bool isNext: ev && hc.agendaNextUp && !ev.done && !ev.muted
-                                && ev.title === hc.agendaNextUp.title && ev.startEpoch === hc.agendaNextUp.startEpoch
-                            readonly property bool highlighted: isLive || isNext
-                            readonly property bool hasSub: ev && (
-                                (isTask && (ev.start !== "" || ev.source !== ""))
-                                || (!isTask && ((ev.end !== "" && !ev.allDay) || ev.source !== ""))
-                            )
-                            readonly property bool rowHovered: agRowMa.containsMouse || chkMa.containsMouse || pinEvMa.containsMouse
-
-                            implicitHeight: hasSub ? 38 : 28
-                            height: implicitHeight
-                            radius: hc.innerRadius
-                            color: highlighted ? "#10FFFFFF" : (rowHovered ? "#08FFFFFF" : "transparent")
-                            Behavior on color { ColorAnimation { duration: 100 } }
-
-                            // 2px vertical left accent mark for active/next-up item
-                            Rectangle {
-                                visible: agRow.highlighted
-                                anchors.left: parent.left
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                anchors.topMargin: 5
-                                anchors.bottomMargin: 5
-                                width: 2
-                                radius: 1
-                                color: hc.accentColor
-                            }
-
-                            MouseArea {
-                                id: agRowMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: (agRow.isTask || (agRow.ev && agRow.ev.url)) ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: {
-                                    if (!agRow.ev) return;
-                                    if (agRow.isTask && agRow.ev.taskId) {
-                                        hc.toggleTask(agRow.ev.taskId);
-                                    } else if (agRow.ev.url) {
-                                        hc.openExternalUrl(agRow.ev.url);
+                        // Weekday Strip
+                        Grid {
+                            Layout.fillWidth: true
+                            columns: 7
+                            Repeater {
+                                model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                                delegate: Item {
+                                    required property string modelData
+                                    required property int index
+                                    width: Math.floor(hc.calLeftWidth / 7)
+                                    height: 20
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: parent.modelData
+                                        color: parent.index >= 5 ? hc.textMuted : hc.textSub
+                                        opacity: parent.index >= 5 ? 0.72 : 0.82
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                        font.weight: Font.Medium
                                     }
                                 }
                             }
+                        }
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 6
-                                spacing: 8
-
-                                // Left gutter: hairline checkbox for tasks, tabular time for events
-                                Item {
-                                    Layout.preferredWidth: agRow.isTask ? 16 : 38
-                                    Layout.fillHeight: true
+                        // 6×7 Day Matrix
+                        Grid {
+                            Layout.fillWidth: true
+                            columns: 7
+                            Repeater {
+                                model: calView.cal.cells
+                                delegate: Item {
+                                    id: dayCell
+                                    required property var modelData
+                                    readonly property bool isSel: modelData.iso === hc.activeSelectedDate
+                                    width: Math.floor(hc.calLeftWidth / 7)
+                                    height: 30
 
                                     Rectangle {
-                                        visible: agRow.isTask
                                         anchors.centerIn: parent
-                                        width: 14
-                                        height: 14
-                                        radius: 3
-                                        color: (agRow.ev && agRow.ev.done) ? hc.accentColor : "transparent"
-                                        border.width: 1
-                                        border.color: {
-                                            if (!agRow.ev) return "#38FFFFFF";
-                                            if (agRow.ev.done) return hc.accentColor;
-                                            if (agRow.ev.urgent) return "#ef4444";
-                                            return "#38FFFFFF";
+                                        width: 28
+                                        height: 28
+                                        radius: hc.innerRadius
+                                        color: {
+                                            if (dayCell.modelData.today) return Qt.rgba(hc.accentColor.r, hc.accentColor.g, hc.accentColor.b, 0.18);
+                                            if (dayCell.isSel) return "#12FFFFFF";
+                                            if (dayMa.containsMouse && dayCell.modelData.cur) return "#0AFFFFFF";
+                                            return "transparent";
                                         }
-
-                                        Text {
-                                            visible: Boolean(agRow.ev && agRow.ev.done)
-                                            anchors.centerIn: parent
-                                            text: "✓"
-                                            color: hc.fgOnAccent
-                                            font.family: "Inter"
-                                            font.pixelSize: 10
-                                            font.bold: true
-                                        }
-
-                                        MouseArea {
-                                            id: chkMa
-                                            anchors.fill: parent
-                                            anchors.margins: -4
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                if (agRow.ev && agRow.ev.taskId)
-                                                    hc.toggleTask(agRow.ev.taskId);
-                                            }
-                                        }
+                                        border.width: dayCell.modelData.today ? 1 : 0
+                                        border.color: hc.accentColor
+                                        Behavior on color { ColorAnimation { duration: 110 } }
                                     }
 
                                     Text {
-                                        visible: !agRow.isTask
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.left: parent.left
-                                        text: !agRow.ev ? "" : (agRow.ev.allDay ? "ALL" : agRow.ev.start)
+                                        anchors.centerIn: parent
+                                        text: dayCell.modelData.day
                                         color: {
-                                            if (!agRow.ev) return hc.textMuted;
-                                            if (agRow.highlighted) return hc.accentColor;
-                                            if (agRow.ev.allDay || agRow.ev.muted) return hc.textMuted;
-                                            return hc.textSub;
+                                            if (dayCell.modelData.today) return hc.accentColor;
+                                            if (dayCell.isSel) return hc.textPrimary;
+                                            if (!dayCell.modelData.cur) return hc.textMuted;
+                                            return dayCell.modelData.wknd ? hc.textSub : hc.textPrimary;
                                         }
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
-                                        font.weight: agRow.highlighted ? Font.DemiBold : Font.Normal
-                                    }
-                                }
-
-                                // Title + quiet metadata line
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    spacing: 1
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: agRow.ev ? agRow.ev.title : ""
-                                        color: {
-                                            if (!agRow.ev) return hc.textPrimary;
-                                            if (agRow.ev.done) return hc.textMuted;
-                                            if (agRow.ev.muted) return hc.textMuted;
-                                            return hc.textPrimary;
-                                        }
+                                        opacity: dayCell.modelData.cur ? 1.0 : 0.28
                                         font.family: "Inter"
                                         font.pixelSize: 12
-                                        font.weight: agRow.highlighted ? Font.DemiBold : Font.Normal
-                                        font.strikeout: Boolean(agRow.ev && agRow.ev.done)
-                                        elide: Text.ElideRight
+                                        font.weight: (dayCell.modelData.today || dayCell.isSel) ? Font.Bold : Font.Medium
                                     }
-
-                                    Text {
-                                        visible: agRow.hasSub
-                                        Layout.fillWidth: true
-                                        text: {
-                                            if (!agRow.ev) return "";
-                                            var parts = [];
-                                            if (agRow.isTask) {
-                                                if (agRow.ev.start) parts.push(agRow.ev.start);
-                                                if (agRow.ev.source) parts.push(agRow.ev.source);
-                                            } else {
-                                                if (!agRow.ev.allDay && agRow.ev.start && agRow.ev.end)
-                                                    parts.push(agRow.ev.start + "–" + agRow.ev.end);
-                                                if (agRow.ev.source) parts.push(agRow.ev.source);
-                                            }
-                                            return parts.join(" · ");
-                                        }
-                                        color: hc.textMuted
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 10
-                                        elide: Text.ElideRight
-                                    }
-                                }
-
-                                // Bare right action glyph: meeting link join OR pin task to Focus timer
-                                Text {
-                                    visible: Boolean(agRow.ev && !agRow.isTask && agRow.ev.url)
-                                    text: "󰌹"
-                                    color: agRow.rowHovered ? hc.accentColor : hc.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
-                                }
-
-                                Text {
-                                    visible: Boolean(agRow.isTask && agRow.ev && !agRow.ev.done && agRow.rowHovered)
-                                    text: "󰐃"
-                                    color: pinEvMa.containsMouse ? hc.accentColor : hc.textMuted
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 12
 
                                     MouseArea {
-                                        id: pinEvMa
+                                        id: dayMa
                                         anchors.fill: parent
-                                        anchors.margins: -4
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (agRow.ev && agRow.ev.taskId)
-                                                hc.focusTask(agRow.ev.taskId, hc.agendaNextGapMins);
-                                        }
+                                        onClicked: hc.selectCalendarCell(dayCell.modelData)
                                     }
                                 }
+                            }
+                        }
+
+                        // Quiet Today + ISO Week Footer
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: hc.hairline
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: calView.cal.todayLine
+                                color: hc.textSub
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                text: calView.cal.weekLabel
+                                color: hc.textMuted
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
                             }
                         }
                     }
