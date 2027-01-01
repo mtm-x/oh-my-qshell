@@ -23,25 +23,29 @@ Item {
 
     property bool open: false
     property string query: ""
-    property string activeCategory: "All"
     property var allBinds: []
 
-    readonly property var categories: ["All", "Shell", "Apps", "Windows", "Workspaces", "Media"]
+    readonly property var categories: ["Desktop", "Apps", "Windows", "Workspaces", "Media & capture"]
 
-    readonly property var filteredBinds: {
+    readonly property int rowH: 28
+
+    // Groups packed into 3 columns; each goes to the shortest column so far
+    readonly property var columns: {
         var q = kb.query.trim().toLowerCase();
-        var cat = kb.activeCategory;
-        var out = [];
-        for (var i = 0; i < kb.allBinds.length; i++) {
-            var b = kb.allBinds[i];
-            if (cat !== "All" && b.category !== cat) continue;
-            if (q !== "") {
-                var hay = (b.combo + " " + b.desc + " " + b.category).toLowerCase();
-                if (hay.indexOf(q) === -1) continue;
-            }
-            out.push(b);
+        var cols = [[], [], []];
+        var used = [0, 0, 0];
+        var groups = kb.categories.map(function(c) {
+            return { title: c, rows: kb.allBinds.filter(function(b) {
+                return b.category === c && (q === "" || (b.combos.join(" ").replace(/\|/g, " ") + " " + b.desc + " " + c).toLowerCase().indexOf(q) !== -1);
+            }) };
+        }).filter(function(g) { return g.rows.length > 0; });
+        groups.sort(function(a, b) { return b.rows.length - a.rows.length; });
+        for (var i = 0; i < groups.length; i++) {
+            var c = used.indexOf(Math.min(used[0], used[1], used[2]));
+            cols[c].push(groups[i]);
+            used[c] += groups[i].rows.length + 2;
         }
-        return out;
+        return cols;
     }
 
     function toggle() {
@@ -50,7 +54,6 @@ Item {
             return;
         }
         kb.query = "";
-        kb.activeCategory = "All";
         kb.loadBinds();
         kb.open = true;
     }
@@ -72,7 +75,7 @@ Item {
             "period": ".",
             "bracketleft": "[",
             "bracketright": "]",
-            "Return": "↵",
+            "Return": "Enter",
             "Escape": "Esc",
             "Delete": "Del",
             "BackSpace": "Bksp",
@@ -81,53 +84,54 @@ Item {
             "Up": "↑",
             "Down": "↓",
             "Print": "PrtSc",
-            "mouse:272": "LMB",
-            "mouse:273": "RMB",
-            "mouse_down": "Scroll ↓",
-            "mouse_up": "Scroll ↑",
-            "XF86AudioRaiseVolume": "Vol+",
-            "XF86AudioLowerVolume": "Vol-",
+            "TAB": "Tab",
+            "grave": "`",
+            "equal": "=",
+            "XF86Calculator": "Calc key",
+            "mouse:272": "left drag",
+            "mouse:273": "right drag",
+            "mouse_down": "scroll ↓",
+            "mouse_up": "scroll ↑",
+            "XF86AudioRaiseVolume": "Vol +",
+            "XF86AudioLowerVolume": "Vol −",
             "XF86AudioMute": "Mute",
-            "XF86AudioMicMute": "MicMute",
-            "XF86MonBrightnessUp": "Bright+",
-            "XF86MonBrightnessDown": "Bright-",
+            "XF86AudioMicMute": "Mic mute",
+            "XF86MonBrightnessUp": "Bright +",
+            "XF86MonBrightnessDown": "Bright −",
             "XF86AudioPlay": "Play",
             "XF86AudioPause": "Pause",
             "XF86AudioNext": "Next",
             "XF86AudioPrev": "Prev"
         };
-        if (map[k]) return map[k];
-        return k;
+        return map[k] || k;
     }
 
     function modChips(mask) {
         var chips = [];
-        if ((mask & 64) !== 0) chips.push("SUPER");
-        if ((mask & 4) !== 0) chips.push("CTRL");
-        if ((mask & 8) !== 0) chips.push("ALT");
-        if ((mask & 1) !== 0) chips.push("SHIFT");
+        if ((mask & 64) !== 0) chips.push("Super");
+        if ((mask & 4) !== 0) chips.push("Ctrl");
+        if ((mask & 8) !== 0) chips.push("Alt");
+        if ((mask & 1) !== 0) chips.push("Shift");
         return chips;
     }
 
-    function categorize(desc) {
-        var d = desc.toLowerCase();
-        if (d.indexOf("theme") !== -1 || d.indexOf("bar") !== -1 || d.indexOf("notification") !== -1 ||
-            d.indexOf("launcher") !== -1 || d.indexOf("lock") !== -1 || d.indexOf("logout") !== -1 ||
-            d.indexOf("power") !== -1 || d.indexOf("wallpaper") !== -1 || d.indexOf("keybind") !== -1 ||
-            d.indexOf("switcher") !== -1 || d.indexOf("profile") !== -1 || d.indexOf("exit hyprland") !== -1)
-            return "Shell";
-        if (d.indexOf("workspace") !== -1 || d.indexOf("scratchpad") !== -1)
-            return "Workspaces";
-        if (d.indexOf("volume") !== -1 || d.indexOf("mute") !== -1 || d.indexOf("brightness") !== -1 ||
-            d.indexOf("media") !== -1 || d.indexOf("snip") !== -1 || d.indexOf("capture") !== -1 ||
-            d.indexOf("color picker") !== -1)
-            return "Media";
-        if (d.indexOf("window") !== -1 || d.indexOf("focus") !== -1 || d.indexOf("resize") !== -1 ||
-            d.indexOf("floating") !== -1 || d.indexOf("fullscreen") !== -1 || d.indexOf("group") !== -1 ||
-            d.indexOf("split") !== -1 || d.indexOf("pin") !== -1 || d.indexOf("move") !== -1 ||
-            d.indexOf("cycle") !== -1 || d.indexOf("hide/restore") !== -1)
-            return "Windows";
+    function categorize(d) {
+        d = d.toLowerCase();
+        if (/workspace|scratchpad/.test(d)) return "Workspaces";
+        if (/volume|mute|brightness|media|track|snip|capture|color picker/.test(d)) return "Media & capture";
+        if (/switcher|theme|bar |notification|launcher|lock screen|power|wallpaper|keybind|profile|exit hyprland|session|caffeine|wi-fi|bluetooth|clipboard/.test(d)) return "Desktop";
+        if (/focus hub|focus or launch|focus \/|pomodoro/.test(d)) return "Apps";
+        if (/window|focus|resize|floating$|fullscreen|group|split/.test(d)) return "Windows";
         return "Apps";
+    }
+
+    // "Super Shift" quiet, the key itself bright
+    function comboText(combos) {
+        return combos.map(function(c) {
+            var p = c.split("|");
+            var key = p.pop().replace(/&/g, "&amp;").replace(/</g, "&lt;");
+            return (p.length ? "<font color='#7c766d'>" + p.join(" ") + "</font> " : "") + "<b>" + key + "</b>";
+        }).join("<font color='#7c766d'>  ·  </font>");
     }
 
     function parseBinds(raw) {
@@ -135,65 +139,35 @@ Item {
         try {
             var arr = JSON.parse(raw);
             var list = [];
-            var seen = {};
-            var hasWsFocus = false;
-            var hasWsMove = false;
-            var hasWsSilent = false;
-
+            var byDesc = {};
             for (var i = 0; i < arr.length; i++) {
                 var b = arr[i];
                 if (!b || (b.submap && b.submap !== "")) continue;
                 var desc = (b.description || "").trim();
                 if (desc === "") continue;
+                // Same action under two names
+                desc = ({ "Media next": "Next track", "Media previous": "Previous track", "Media play/pause": "Play/pause media" })[desc] || desc;
+                var key = kb.formatKeyName(String(b.key || ""));
 
-                // Collapse workspace 1..10 into 3 clean summary rows
-                if (/^Workspace \d+$/.test(desc)) {
-                    if (!hasWsFocus) {
-                        hasWsFocus = true;
-                        list.push({ chips: ["SUPER", "1..0"], combo: "SUPER + 1..0", desc: "Switch to workspace 1–10", category: "Workspaces" });
-                    }
-                    continue;
-                }
-                if (/^Move to workspace \d+$/.test(desc)) {
-                    if (!hasWsMove) {
-                        hasWsMove = true;
-                        list.push({ chips: ["SUPER", "SHIFT", "1..0"], combo: "SUPER + SHIFT + 1..0", desc: "Move window to workspace 1–10", category: "Workspaces" });
-                    }
-                    continue;
-                }
-                if (/^Move silently to workspace \d+$/.test(desc)) {
-                    if (!hasWsSilent) {
-                        hasWsSilent = true;
-                        list.push({ chips: ["SUPER", "ALT", "1..0"], combo: "SUPER + ALT + 1..0", desc: "Move silently to workspace 1–10", category: "Workspaces" });
-                    }
-                    continue;
+                // Workspaces 1–10 and the four arrow directions become one row each
+                if (/orkspace \d+$/.test(desc)) {
+                    desc = desc.replace(/^Workspace \d+$/, "Go to workspace 1–10").replace(/workspace \d+$/, "workspace 1–10");
+                    key = "1…0";
+                } else if (/ (left|right|up|down)$/.test(desc) && /^[←→↑↓]$/.test(key)) {
+                    desc = desc.replace(/ (left|right|up|down)$/, "");
+                    if (desc === "Focus") desc = "Move focus";
+                    key = "arrows";
                 }
 
-                // Skip duplicate XF86/F-key hardware mirrors if same description already listed
-                var keyStr = kb.formatKeyName(String(b.key || ""));
-                var chips = kb.modChips(b.modmask || 0);
-                chips.push(keyStr);
-                var combo = chips.join(" + ");
-                var dedupKey = combo + "|" + desc;
-                if (seen[dedupKey]) continue;
-                seen[dedupKey] = true;
-
-                list.push({
-                    chips: chips,
-                    combo: combo,
-                    desc: desc,
-                    category: kb.categorize(desc)
-                });
+                var combo = kb.modChips(b.modmask || 0).concat([key]).join("|");
+                var row = byDesc[desc];
+                if (!row) {
+                    row = byDesc[desc] = { desc: desc, combos: [], category: kb.categorize(desc) };
+                    list.push(row);
+                }
+                // Same action on several keys: one row, at most two shown
+                if (row.combos.length < 2 && row.combos.indexOf(combo) === -1 && !(row.combos.length === 1 && b.modmask === 0 && key === "Pause")) row.combos.push(combo);
             }
-
-            // Order by category cleanly
-            var order = { "Shell": 0, "Apps": 1, "Windows": 2, "Workspaces": 3, "Media": 4 };
-            list.sort(function(a, b) {
-                var oa = (order[a.category] !== undefined) ? order[a.category] : 9;
-                var ob = (order[b.category] !== undefined) ? order[b.category] : 9;
-                if (oa !== ob) return oa - ob;
-                return 0;
-            });
 
             kb.allBinds = list;
         } catch (e) {}
@@ -240,7 +214,7 @@ Item {
                     kbSearch.forceActiveFocus();
                 }
 
-                Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                 Keys.onEscapePressed: kb.close()
                 Keys.onPressed: function(ev) {
@@ -251,10 +225,10 @@ Item {
                         kb.close();
                         ev.accepted = true;
                     } else if ((ev.key === Qt.Key_J || ev.key === Qt.Key_Down) && !kbSearch.activeFocus) {
-                        kbGrid.contentY = Math.min(Math.max(0, kbGrid.contentHeight - kbGrid.height), kbGrid.contentY + 64);
+                        kbGrid.contentY = Math.min(Math.max(0, kbGrid.contentHeight - kbGrid.height), kbGrid.contentY + kb.rowH * 3);
                         ev.accepted = true;
                     } else if ((ev.key === Qt.Key_K || ev.key === Qt.Key_Up) && !kbSearch.activeFocus) {
-                        kbGrid.contentY = Math.max(0, kbGrid.contentY - 64);
+                        kbGrid.contentY = Math.max(0, kbGrid.contentY - kb.rowH * 3);
                         ev.accepted = true;
                     }
                 }
@@ -272,8 +246,11 @@ Item {
                 Rectangle {
                     id: kbCard
                     anchors.centerIn: parent
-                    width: Math.min(920, kbWin.width - 48)
-                    height: Math.min(580, kbWin.height - 64)
+                    width: Math.min(1320, kbWin.width - 48)
+                    // Sized to whole rows, so nothing is cut in half
+                    readonly property int fullRows: Math.ceil(sheet.fullHeight / kb.rowH)
+                    readonly property int fitRows: Math.floor((kbWin.height - 180) / kb.rowH)
+                    height: Math.min(fullRows, fitRows) * kb.rowH + 36 + 24 + 56
                     radius: kb.cardRadius
                     color: kb.oledSurface
                     border.width: 1
@@ -281,7 +258,7 @@ Item {
                     clip: true
                     scale: 0.96
 
-                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutExpo } }
+                    Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
 
                     MouseArea {
                         anchors.fill: parent
@@ -290,8 +267,8 @@ Item {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.margins: 22
-                        spacing: 14
+                        anchors.margins: 28
+                        spacing: 24
 
                         // Header: Title + Live Search + Close
                         RowLayout {
@@ -340,8 +317,8 @@ Item {
                                             if (text !== "") text = "";
                                             else kb.close();
                                         }
-                                        Keys.onDownPressed: kbGrid.contentY = Math.min(Math.max(0, kbGrid.contentHeight - kbGrid.height), kbGrid.contentY + 92)
-                                        Keys.onUpPressed: kbGrid.contentY = Math.max(0, kbGrid.contentY - 92)
+                                        Keys.onDownPressed: kbGrid.contentY = Math.min(Math.max(0, kbGrid.contentHeight - kbGrid.height), kbGrid.contentY + kb.rowH * 3)
+                                        Keys.onUpPressed: kbGrid.contentY = Math.max(0, kbGrid.contentY - kb.rowH * 3)
                                         Keys.onPressed: function(ev) {
                                             if ((ev.modifiers & Qt.ControlModifier) && ev.key === Qt.Key_R) {
                                                 kb.loadBinds();
@@ -352,18 +329,11 @@ Item {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: kbSearch.text === ""
-                                            text: "Filter shortcuts or descriptions…"
+                                            text: "Search"
                                             color: "#8a8378"
                                             font.family: kb.uiFont
                                             font.pixelSize: 14
                                         }
-                                    }
-
-                                    Text {
-                                        text: String(kb.filteredBinds.length)
-                                        color: "#8a8378"
-                                        font.family: kb.monoFont
-                                        font.pixelSize: 12
                                     }
                                 }
                             }
@@ -392,141 +362,76 @@ Item {
                             }
                         }
 
-                        // Minimal Underline Category Tabs
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 28
-
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                height: 1
-                                color: "#14FFFFFF"
-                            }
-
-                            Row {
-                                anchors.fill: parent
-                                spacing: 16
-
-                                Repeater {
-                                    model: kb.categories
-
-                                    delegate: Item {
-                                        id: catItem
-                                        required property string modelData
-                                        readonly property bool active: kb.activeCategory === modelData
-                                        width: catTxt.implicitWidth + 4
-                                        height: 28
-
-                                        Text {
-                                            id: catTxt
-                                            anchors.centerIn: parent
-                                            text: catItem.modelData
-                                            color: catItem.active ? "#f2efe9" : (catMa.containsMouse ? "#c6c1b8" : "#78746d")
-                                            font.family: kb.uiFont
-                                            font.pixelSize: 12
-                                            font.weight: catItem.active ? Font.DemiBold : Font.Normal
-                                        }
-
-                                        Rectangle {
-                                            visible: catItem.active
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.bottom: parent.bottom
-                                            height: 2
-                                            color: kb.accentColor
-                                        }
-
-                                        MouseArea {
-                                            id: catMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                kb.activeCategory = catItem.modelData;
-                                                kbGrid.contentY = 0;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // 2-Column Flat Editorial Keybinding Grid
-                        GridView {
+                        // One sheet: groups under headings, in three columns
+                        Flickable {
                             id: kbGrid
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             clip: true
-                            cellWidth: Math.floor(width / 2)
-                            cellHeight: 42
-                            model: kb.filteredBinds
+                            contentHeight: sheet.height
+                            boundsBehavior: Flickable.StopAtBounds
 
                             SlimScrollBar { target: kbGrid }
 
-                            delegate: Item {
-                                required property var modelData
-                                width: kbGrid.cellWidth
-                                height: kbGrid.cellHeight
+                            Row {
+                                id: sheet
+                                width: kbGrid.width - (height > kbGrid.height + 1 ? 16 : 0)
+                                spacing: 48
+                                // Keeps the card still while searching shrinks the list
+                                property real fullHeight: 0
+                                onHeightChanged: if (kb.query === "") fullHeight = height
 
-                                Rectangle {
-                                    anchors.fill: parent
-                                    anchors.rightMargin: 12
-                                    radius: kb.innerRadius
-                                    color: rowMa.containsMouse ? "#08FFFFFF" : "transparent"
+                                Repeater {
+                                    model: kb.columns
 
-                                    Rectangle {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        height: 1
-                                        color: "#0EFFFFFF"
-                                    }
+                                    delegate: Column {
+                                        id: kbCol
+                                        required property var modelData
+                                        width: (sheet.width - sheet.spacing * 2) / 3
+                                        spacing: kb.rowH
 
-                                    MouseArea {
-                                        id: rowMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                    }
+                                        Repeater {
+                                            model: kbCol.modelData
 
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        spacing: 10
+                                            delegate: Column {
+                                                id: kbGroup
+                                                required property var modelData
+                                                width: kbCol.width
 
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: modelData.desc
-                                            color: "#e6e2da"
-                                            font.family: kb.uiFont
-                                            font.pixelSize: 12
-                                            elide: Text.ElideRight
-                                        }
+                                                Text {
+                                                    height: kb.rowH
+                                                    verticalAlignment: Text.AlignVCenter
+                                                    text: kbGroup.modelData.title
+                                                    color: kb.accentColor
+                                                    font.family: kb.uiFont
+                                                    font.pixelSize: 14
+                                                    font.weight: Font.DemiBold
+                                                }
 
-                                        Row {
-                                            spacing: 4
+                                                Repeater {
+                                                    model: kbGroup.modelData.rows
 
-                                            Repeater {
-                                                model: modelData.chips
+                                                    delegate: RowLayout {
+                                                        required property var modelData
+                                                        width: kbGroup.width
+                                                        height: kb.rowH
+                                                        spacing: 12
 
-                                                delegate: Rectangle {
-                                                    required property string modelData
-                                                    readonly property bool isMod: modelData === "SUPER" || modelData === "SHIFT" || modelData === "CTRL" || modelData === "ALT"
-                                                    width: chipTxt.implicitWidth + 10
-                                                    height: 22
-                                                    radius: kb.innerRadius
-                                                    color: isMod ? "#10FFFFFF" : Qt.rgba(kb.accentColor.r, kb.accentColor.g, kb.accentColor.b, 0.16)
-
-                                                    Text {
-                                                        id: chipTxt
-                                                        anchors.centerIn: parent
-                                                        text: modelData
-                                                        color: parent.isMod ? "#9c9890" : kb.accentColor
-                                                        font.family: kb.monoFont
-                                                        font.pixelSize: 12
-                                                        font.bold: true
+                                                        Text {
+                                                            Layout.fillWidth: true
+                                                            text: modelData.desc
+                                                            color: "#c6c1b8"
+                                                            font.family: kb.uiFont
+                                                            font.pixelSize: 14
+                                                            elide: Text.ElideRight
+                                                        }
+                                                        Text {
+                                                            textFormat: Text.StyledText
+                                                            text: kb.comboText(modelData.combos)
+                                                            color: "#f4f1ea"
+                                                            font.family: kb.uiFont
+                                                            font.pixelSize: 14
+                                                        }
                                                     }
                                                 }
                                             }
