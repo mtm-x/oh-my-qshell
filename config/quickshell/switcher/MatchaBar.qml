@@ -56,7 +56,7 @@ Item {
     function aTint(alpha) { return Qt.rgba(mb.accentColor.r, mb.accentColor.g, mb.accentColor.b, alpha); }
     function hiTint(alpha) { return Qt.rgba(mb.accentHi.r, mb.accentHi.g, mb.accentHi.b, alpha); }
     function fgTint(alpha) { return Qt.rgba(mb.fgPrimary.r, mb.fgPrimary.g, mb.fgPrimary.b, alpha); }
-    function bgTint(alpha) { return Qt.rgba(mb.surfaceBg.r, mb.surfaceBg.g, mb.surfaceBg.b, alpha); }
+    function bgTint(alpha) { return "#000000"; }
 
     property bool barVisible: true
 
@@ -298,7 +298,6 @@ Item {
                 // ── LEFT POD: Ceremonial 茶 Seal · Live Open App Icons (Sumi/Monolith style) ──
                 Rectangle {
                     id: mLeftPod
-                    readonly property var winList: mb.validWindows()
                     readonly property real maxLeftW: Math.max(48, mCenterPod.x - 14)
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
@@ -333,7 +332,7 @@ Item {
                                 text: "✦"
                                 color: mLaunchMa.containsMouse ? mb.fgOnAccent : mb.accentColor
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                             }
 
                             MouseArea {
@@ -351,112 +350,17 @@ Item {
                         }
 
                         Rectangle {
-                            visible: mLeftPod.winList.length > 0
-                            anchors.verticalCenter: parent.verticalCenter
+                                                        anchors.verticalCenter: parent.verticalCenter
                             width: 1
                             height: 14
                             color: mb.fgTint(0.102)
                         }
 
-                        // Live App Taskbar (Left: focus · Mid: close · Right: fullscreen)
-                        Row {
-                            visible: mLeftPod.winList.length > 0
+                        // Workspaces, each with its apps
+                        WorkspaceStrip {
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 3
-
-                            Repeater {
-                                model: mLeftPod.winList
-
-                                delegate: Item {
-                                    id: mWin
-                                    required property var modelData
-                                    readonly property var ipcObj: modelData ? (modelData.lastIpcObject || {}) : {}
-                                    readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
-                                    readonly property string ico: mb.resolveIcon(cls)
-                                    readonly property bool focused: modelData ? modelData.activated : false
-                                    readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
-                                    readonly property string fallbackChar: cls.length > 0 ? cls.charAt(0).toUpperCase() : "•"
-
-                                    width: 30
-                                    height: 26
-
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 7
-                                        color: mWin.focused ? mb.aTint(0.11) : (mWinMa.containsMouse ? mb.fgTint(0.071) : "transparent")
-                                        Behavior on color { ColorAnimation { duration: 120 } }
-
-                                        IconImage {
-                                            id: mWinImg
-                                            anchors.centerIn: parent
-                                            anchors.verticalCenterOffset: mWin.focused ? -1 : 0
-                                            visible: mWin.ico !== "" && status === Image.Ready
-                                            source: mWin.ico
-                                            implicitSize: 18
-                                            opacity: mWin.focused ? 1.0 : (mWinMa.containsMouse ? 0.96 : 0.62)
-                                            mipmap: true
-                                            Behavior on opacity { NumberAnimation { duration: 120 } }
-                                        }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            anchors.verticalCenterOffset: mWin.focused ? -1 : 0
-                                            visible: !mWinImg.visible
-                                            text: mWin.fallbackChar
-                                            color: mWin.focused ? mb.accentColor : mb.fgMuted
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 11
-                                            font.bold: true
-                                        }
-
-                                        Rectangle {
-                                            anchors.bottom: parent.bottom
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            anchors.bottomMargin: 1
-                                            width: mWin.focused ? 14 : 0
-                                            height: 2
-                                            radius: 1
-                                            color: mb.accentColor
-                                            Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutExpo } }
-                                        }
-
-                                        Rectangle {
-                                            visible: mWin.wsId > 0
-                                            anchors.top: parent.top
-                                            anchors.right: parent.right
-                                            width: mWin.wsId >= 10 ? 15 : 12
-                                            height: 12
-                                            radius: 3
-                                            color: "#EB040406"
-                                            border.width: 1
-                                            border.color: mWin.focused ? mb.accentColor : "#26FFFFFF"
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: String(mWin.wsId)
-                                                color: mWin.focused ? mb.accentColor : mb.fgPrimary
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 9
-                                                font.bold: true
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: mWinMa
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: function(ev) {
-                                                if (!mWin.modelData) return;
-                                                if (ev.button === Qt.MiddleButton) mb.closeWindow(mWin.modelData.address);
-                                                else if (ev.button === Qt.RightButton) mb.fullscreenWindow(mWin.modelData.address);
-                                                else mb.focusWindow(mWin.modelData.address);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            bar: mb
+                            radius: 7
                         }
                     }
                 }
@@ -507,7 +411,7 @@ Item {
                                     text: mb.formatShortDate()
                                     color: mb.fgDim
                                     font.family: "Inter"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
 
@@ -553,7 +457,7 @@ Item {
                                 width: Math.min(188, mMediaContent.implicitWidth + 16)
                                 height: 24
                                 radius: 7
-                                color: mMediaMa.containsMouse ? mb.aTint(0.133) : mb.tonalBg
+                                color: mMediaMa.containsMouse ? mb.aTint(0.133) : "#0c0c0c"
                                 border.width: 1
                                 border.color: (mCenterPod.pl && mCenterPod.pl.isPlaying) ? mb.aTint(0.188) : mb.fgTint(0.086)
                                 Behavior on color { ColorAnimation { duration: 130 } }
@@ -641,7 +545,7 @@ Item {
                                     text: mb.volIcon()
                                     color: mb.volMuted ? "#e06c65" : (mVolMa.containsMouse ? mb.accentColor : mb.fgMuted)
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 Text {
@@ -650,7 +554,7 @@ Item {
                                     text: mb.volPct + "%"
                                     color: mb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
 
@@ -688,7 +592,7 @@ Item {
                                 text: mb.btIcon
                                 color: mb.btConnectedCount > 0 ? mb.accentColor : (mb.btPowered ? (mBtMa.containsMouse ? mb.accentColor : mb.fgMuted) : mb.fgDim)
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                             }
 
                             MouseArea {
@@ -718,7 +622,7 @@ Item {
                                 text: mb.netInfo.icon
                                 color: mb.netInfo.connected ? (mNetMa.containsMouse ? mb.accentColor : mb.fgMuted) : mb.fgDim
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                             }
 
                             MouseArea {
@@ -760,7 +664,7 @@ Item {
                                     text: mb.batIcon()
                                     color: mBatPill.crit ? mb.fgOnAccent : (mb.batCharging ? mb.accentColor : (mBatPill.warn ? "#e5b567" : mb.fgMuted))
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 Text {
@@ -768,7 +672,7 @@ Item {
                                     text: mb.batPct + "%"
                                     color: mBatPill.crit ? mb.fgOnAccent : (mb.batCharging ? mb.accentHi : (mBatPill.warn ? "#e5b567" : mb.fgPrimary))
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                 }
                             }
 
@@ -813,7 +717,7 @@ Item {
                                     text: mb.focusLabel
                                     color: mb.focusRunning ? mb.fgOnAccent : mb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.bold: true
                                 }
                             }
@@ -842,7 +746,7 @@ Item {
                                 text: mb.caffeineActive ? "󰅶" : "󰛊"
                                 color: mb.caffeineActive ? mb.accentColor : (mCafMa.containsMouse ? mb.fgPrimary : mb.fgDim)
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                             }
 
                             MouseArea {
@@ -910,7 +814,7 @@ Item {
                             Layout.preferredWidth: mBellRow.implicitWidth + 14
                             Layout.preferredHeight: 24
                             radius: 7
-                            color: hasUnread ? mb.accentColor : (mBellMa.containsMouse ? mb.aTint(0.11) : mb.tonalBg)
+                            color: hasUnread ? mb.accentColor : (mBellMa.containsMouse ? mb.aTint(0.11) : "#0c0c0c")
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             Row {
@@ -923,7 +827,7 @@ Item {
                                     text: mb.dndActive ? "󰂛" : (mb.noPopupsActive ? "󰂟" : (mb.unreadCount > 0 ? "󱅫" : "󰂚"))
                                     color: mBell.hasUnread ? mb.fgOnAccent : (mb.dndActive ? mb.fgDim : mb.fgPrimary)
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 Text {
@@ -932,7 +836,7 @@ Item {
                                     text: String(mb.unreadCount)
                                     color: mb.fgOnAccent
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     font.bold: true
                                 }
                             }

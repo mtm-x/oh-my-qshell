@@ -55,7 +55,7 @@ Item {
     property string themeMark: "零"
 
     function aTint(alpha) { return Qt.rgba(tb.accentColor.r, tb.accentColor.g, tb.accentColor.b, alpha); }
-    function bgTint(alpha) { return Qt.rgba(tb.surfaceBg.r, tb.surfaceBg.g, tb.surfaceBg.b, alpha); }
+    function bgTint(alpha) { return "#000000"; }
 
     property bool barVisible: true
 
@@ -363,87 +363,9 @@ Item {
                                 Layout.rightMargin: 8
                                 spacing: 4
 
-                                Repeater {
-                                    model: tb.isSumi ? Hyprland.toplevels.values : []
-
-                                    delegate: Item {
-                                        id: sumiWin
-                                        required property var modelData
-                                        readonly property var ipcObj: modelData ? (modelData.lastIpcObject || {}) : {}
-                                        readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
-                                        readonly property string ico: tb.resolveIcon(cls)
-                                        readonly property bool focused: modelData ? modelData.activated : false
-                                        readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
-                                        readonly property bool valid: modelData && modelData.workspace && modelData.workspace.id > 0
-
-                                        visible: valid
-                                        Layout.preferredWidth: valid ? 34 : 0
-                                        Layout.preferredHeight: 27
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: 5
-                                            color: sumiWin.focused ? "#1AFFFFFF" : (sumiWinMa.containsMouse ? "#14FFFFFF" : "transparent")
-                                            Behavior on color { ColorAnimation { duration: 130 } }
-
-                                            IconImage {
-                                                anchors.centerIn: parent
-                                                visible: sumiWin.ico !== ""
-                                                source: sumiWin.ico
-                                                implicitSize: 19
-                                                opacity: sumiWin.focused ? 1.0 : (sumiWinMa.containsMouse ? 1.0 : 0.65)
-                                                mipmap: true
-                                                Behavior on opacity { NumberAnimation { duration: 140 } }
-                                            }
-
-                                            Rectangle {
-                                                anchors.bottom: parent.bottom
-                                                anchors.left: parent.left
-                                                anchors.right: parent.right
-                                                height: 2
-                                                color: sumiWin.focused ? tb.accentColor : "transparent"
-                                                Behavior on color { ColorAnimation { duration: 140 } }
-                                            }
-
-                                            Rectangle {
-                                                visible: sumiWin.wsId > 0
-                                                anchors.top: parent.top
-                                                anchors.right: parent.right
-                                                width: sumiWin.wsId >= 10 ? 15 : 12
-                                                height: 12
-                                                radius: 2
-                                                color: "#EB040406"
-                                                border.width: 1
-                                                border.color: sumiWin.focused ? tb.accentColor : "#26FFFFFF"
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: String(sumiWin.wsId)
-                                                    color: sumiWin.focused ? tb.accentColor : "#F0FFFFFF"
-                                                    font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 9
-                                                    font.bold: true
-                                                }
-                                            }
-
-                                            MouseArea {
-                                                id: sumiWinMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: function(ev) {
-                                                    if (!modelData) return;
-                                                    if (ev.button === Qt.MiddleButton)
-                                                        tb.closeWindow(modelData.address);
-                                                    else if (ev.button === Qt.RightButton)
-                                                        tb.fullscreenWindow(modelData.address);
-                                                    else
-                                                        tb.focusWindow(modelData.address);
-                                                }
-                                            }
-                                        }
-                                    }
+                                WorkspaceStrip {
+                                    bar: tb
+                                    radius: 4
                                 }
                             }
 
@@ -474,7 +396,7 @@ Item {
                                     }
                                     color: sumiMediaMa.containsMouse ? tb.accentColor : ((sumiMediaBox.pl && sumiMediaBox.pl.isPlaying) ? tb.fgPrimary : "#7a7572")
                                     font.family: "Inter"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     font.italic: sumiMediaBox.pl ? !sumiMediaBox.pl.isPlaying : false
                                     Behavior on color { ColorAnimation { duration: 150 } }
                                 }
@@ -517,7 +439,7 @@ Item {
                                     text: tb.formatTime()
                                     color: tb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     font.bold: true
                                 }
 
@@ -525,7 +447,7 @@ Item {
                                     text: "|"
                                     color: tb.accentColor
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     font.bold: true
                                 }
 
@@ -533,7 +455,7 @@ Item {
                                     text: tb.formatNumDate()
                                     color: tb.fgPrimary
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     font.bold: true
                                 }
                             }
@@ -583,14 +505,14 @@ Item {
                                         text: tb.volIcon()
                                         color: tb.volMuted ? "#7a7572" : tb.fgPrimary
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                     }
 
                                     Text {
                                         text: tb.volMuted ? "MUTE" : (tb.volPct + "%")
                                         color: tb.volMuted ? "#7a7572" : tb.fgPrimary
                                         font.family: "Inter"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                     }
                                 }
 
@@ -628,7 +550,7 @@ Item {
                                     text: tb.btIcon
                                     color: tb.btConnectedCount > 0 ? tb.accentColor : (tb.btPowered ? tb.fgPrimary : "#7a7572")
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 MouseArea {
@@ -697,14 +619,14 @@ Item {
                                         text: tb.batIcon()
                                         color: sumiBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (sumiBatPill.warn ? "#f59e0b" : tb.fgPrimary))
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                     }
 
                                     Text {
                                         text: tb.batPct + "%"
                                         color: sumiBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (sumiBatPill.warn ? "#f59e0b" : tb.fgPrimary))
                                         font.family: "Inter"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                     }
                                 }
 
@@ -746,7 +668,7 @@ Item {
                                         text: "󰔟"
                                         color: tb.focusRunning ? tb.accentColor : "#9e9a93"
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
@@ -936,88 +858,9 @@ Item {
                             RowLayout {
                                 spacing: 4
 
-                                Repeater {
-                                    model: tb.isMonolith ? Hyprland.toplevels.values : []
-
-                                    delegate: Item {
-                                        id: monoWin
-                                        required property var modelData
-                                        readonly property var ipcObj: modelData ? (modelData.lastIpcObject || {}) : {}
-                                        readonly property string cls: ipcObj.class || ipcObj.initialClass || ((modelData && modelData.wayland) ? (modelData.wayland.appId || "") : "")
-                                        readonly property string ico: tb.resolveIcon(cls)
-                                        readonly property bool focused: modelData ? modelData.activated : false
-                                        readonly property int wsId: (modelData && modelData.workspace) ? modelData.workspace.id : 0
-                                        readonly property bool valid: modelData && modelData.workspace && modelData.workspace.id > 0
-
-                                        visible: valid
-                                        Layout.preferredWidth: valid ? 32 : 0
-                                        Layout.preferredHeight: 26
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: 9
-                                            color: monoWin.focused ? tb.aTint(0.12) : (monoWinMa.containsMouse ? "#14FFFFFF" : "transparent")
-                                            Behavior on color { ColorAnimation { duration: 140 } }
-
-                                            IconImage {
-                                                anchors.centerIn: parent
-                                                visible: monoWin.ico !== ""
-                                                source: monoWin.ico
-                                                implicitSize: 18
-                                                opacity: monoWin.focused ? 1.0 : (monoWinMa.containsMouse ? 1.0 : 0.62)
-                                                mipmap: true
-                                                Behavior on opacity { NumberAnimation { duration: 140 } }
-                                            }
-
-                                            Rectangle {
-                                                anchors.bottom: parent.bottom
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                width: monoWin.focused ? 16 : 0
-                                                height: 2
-                                                radius: 1
-                                                color: tb.accentColor
-                                                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutExpo } }
-                                            }
-
-                                            Rectangle {
-                                                visible: monoWin.wsId > 0
-                                                anchors.top: parent.top
-                                                anchors.right: parent.right
-                                                width: monoWin.wsId >= 10 ? 15 : 12
-                                                height: 12
-                                                radius: 3
-                                                color: "#EB040406"
-                                                border.width: 1
-                                                border.color: monoWin.focused ? tb.accentColor : "#26FFFFFF"
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: String(monoWin.wsId)
-                                                    color: monoWin.focused ? tb.accentColor : "#F0FFFFFF"
-                                                    font.family: "JetBrainsMono Nerd Font"
-                                                    font.pixelSize: 9
-                                                    font.bold: true
-                                                }
-                                            }
-
-                                            MouseArea {
-                                                id: monoWinMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: function(ev) {
-                                                    if (!modelData) return;
-                                                    if (ev.button === Qt.MiddleButton)
-                                                        tb.closeWindow(modelData.address);
-                                                    else if (ev.button === Qt.RightButton)
-                                                        tb.fullscreenWindow(modelData.address);
-                                                    else
-                                                        tb.focusWindow(modelData.address);
-                                                }
-                                            }
-                                        }
-                                    }
+                                WorkspaceStrip {
+                                    bar: tb
+                                    radius: 7
                                 }
                             }
                         }
@@ -1042,7 +885,7 @@ Item {
                                         text: tb.formatTime()
                                         color: tb.fgPrimary
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                         font.bold: true
                                     }
 
@@ -1051,7 +894,7 @@ Item {
                                         text: tb.formatNumDate()
                                         color: "#74706a"
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                         font.bold: true
                                     }
                                 }
@@ -1160,7 +1003,7 @@ Item {
                                         text: tb.volIcon()
                                         color: tb.volMuted ? "#dc2626" : (monoVolMa.containsMouse ? tb.accentColor : "#b6b2aa")
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                     }
 
                                     Text {
@@ -1209,7 +1052,7 @@ Item {
                                     text: tb.btIcon
                                     color: tb.btConnectedCount > 0 ? tb.accentColor : (tb.btPowered ? (monoBtMa.containsMouse ? tb.accentColor : "#b6b2aa") : "#68655f")
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 MouseArea {
@@ -1240,7 +1083,7 @@ Item {
                                     text: tb.netInfo.icon
                                     color: tb.netInfo.connected ? (monoNetMa.containsMouse ? tb.accentColor : "#b6b2aa") : "#68655f"
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 MouseArea {
@@ -1283,7 +1126,7 @@ Item {
                                         text: tb.batIcon()
                                         color: monoBatPill.crit ? "#ffffff" : (tb.batCharging ? "#4ade80" : (monoBatPill.warn ? "#f59e0b" : (monoBatMa.containsMouse ? tb.fgPrimary : "#b6b2aa")))
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                     }
 
                                     Text {
@@ -1367,7 +1210,7 @@ Item {
                                     text: tb.caffeineActive ? "󰅶" : "󰛊"
                                     color: tb.caffeineActive ? tb.fgOnAccent : (monoCafMa.containsMouse ? tb.accentColor : "#7a766e")
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                 }
 
                                 MouseArea {
@@ -1450,7 +1293,7 @@ Item {
                                         text: tb.dndActive ? "󰂛" : (tb.noPopupsActive ? "󰂟" : (tb.unreadCount > 0 ? "󱅫" : "󰂚"))
                                         color: monoBellPill.hasUnread ? tb.fgOnAccent : (tb.dndActive ? "#68655f" : (monoBellMa.containsMouse ? tb.accentColor : "#b6b2aa"))
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 14
                                     }
 
                                     Text {
@@ -1459,7 +1302,7 @@ Item {
                                         text: String(tb.unreadCount)
                                         color: tb.fgOnAccent
                                         font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.bold: true
                                     }
                                 }
