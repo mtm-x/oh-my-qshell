@@ -981,7 +981,7 @@ ShellRoot {
         fgOnAccent: root.themeFgOnAccent
         borderColor: root.themeBorder
         panelRadius: root.themeRadius
-        blocked: wifiPanel.open || audioPanel.open || bluetoothPanel.open || notifyCenter.drawerOpen || mediaStudio.open || clockOverlay.open || focusPanel.open || sessionPanel.open || appLauncher.open || powerMenu.open || root.pickerOpen || wallpaperPicker.open || clipboardPanel.open || keybindsPanel.open || trayMenu.open || captureHud.open || fileChooserPanel.open || notesPanel.open || calcPanel.open || root.open
+        blocked: wifiPanel.open || audioPanel.open || bluetoothPanel.open || notifyCenter.drawerOpen || mediaStudio.open || clockOverlay.open || focusPanel.open || sessionPanel.open || appLauncher.open || powerMenu.open || root.pickerOpen || wallpaperPicker.open || clipboardPanel.open || keybindsPanel.open || trayMenu.open || captureHud.open || notesPanel.open || calcPanel.open || root.open
         onHoveredOpened: mediaPopup.closeNow()
         onOpenWifiWithSsid: function(ssid) { root.closeAllOverlays("wifi"); wifiPanel.openForSsid(ssid); }
         onToggleTask: function(taskId) { focusPanel.toggleTaskById(taskId); }
@@ -1345,37 +1345,6 @@ ShellRoot {
         panelRadius: root.themeRadius
     }
 
-    // Native QML File Chooser (xdg-desktop-portal FileChooser backend — LazyLoaded = 0 KB idle RAM)
-    IpcHandler {
-        target: "filechooser"
-
-        function open(reqFile: string): void {
-            fileChooserPanel.openFromRequest(reqFile);
-        }
-
-        function standalone(startDir: string): void {
-            fileChooserPanel.openStandalone(startDir);
-        }
-
-        function cancel(reqId: string): void {
-            fileChooserPanel.cancelRequest(reqId);
-        }
-
-        function ping(): string {
-            return "ok";
-        }
-    }
-
-    FileChooserPanel {
-        id: fileChooserPanel
-        themeId: root.activeThemeId
-        accentColor: root.themeAccent
-        accentAlt: root.themeAccentAlt
-        fgOnAccent: root.themeFgOnAccent
-        borderColor: root.themeBorder
-        panelRadius: root.themeRadius
-    }
-
     // Productivity: Focus Hub (Pomodoro Timer + Persistent Task Manager — LazyLoaded = 0 KB idle)
     IpcHandler {
         target: "focus"
@@ -1552,6 +1521,7 @@ ShellRoot {
     CalculatorPanel {
         id: calcPanel
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         surfaceBg: root.themeSurfaceBg
@@ -1564,6 +1534,7 @@ ShellRoot {
     OsdOverlay {
         id: osdOverlay
         themeId: root.activeThemeId
+        tokens: themeTokens
         accentColor: root.themeAccent
         fgOnAccent: root.themeFgOnAccent
         surfaceBg: root.themeSurfaceBg
@@ -1658,255 +1629,210 @@ ShellRoot {
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
-            readonly property int cardW: 340
-            readonly property int cardH: 236
-            readonly property int cardGap: 18
-            readonly property int padX: 28
-            readonly property int padY: 24
-            readonly property int maxVisible: Math.min(root.items.length, 4)
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
 
-            implicitWidth: Math.min(screen.width - 72, maxVisible * cardW + Math.max(0, maxVisible - 1) * cardGap + padX * 2)
-            implicitHeight: cardH + padY * 2 + 26
+            readonly property bool isSumi: root.activeThemeId === "sumi-ink"
+            readonly property int cardR: themeTokens.radiusCard
+            readonly property int innerR: themeTokens.radiusControl
+            readonly property int cardW: 416
+            readonly property int cardH: 268
+            readonly property int cardGap: 24
+            readonly property var activeItem: (root.currentIndex >= 0 && root.currentIndex < root.items.length) ? root.items[root.currentIndex] : null
 
             Item {
                 id: rootAnim
                 anchors.fill: parent
-                opacity: 0.85
-                scale: 0.96
+                opacity: 0
 
-                Component.onCompleted: {
-                    opacity = 1;
-                    scale = 1.0;
-                }
+                Component.onCompleted: opacity = 1
+                Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
-                Behavior on opacity {
-                    NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
-                }
-                Behavior on scale {
-                    NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                }
-
-                // Pitch-black live window switcher deck with surgical theme accent
+                // Full-screen frosted dark glass scrim (no clunky outer box)
                 Rectangle {
-                    id: deck
-                    readonly property bool isSumi: root.activeThemeId === "sumi-ink"
-                    readonly property int deckR: isSumi ? 4 : 10
-                    readonly property int cardR: isSumi ? 3 : 8
-                    readonly property int innerR: isSumi ? 2 : 6
-
                     anchors.fill: parent
-                    radius: deckR
-                    color: "#F0040406"
-                    border.width: 1
-                    border.color: "#1AFFFFFF"
-
-                    // 1px top catchlight
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.leftMargin: deck.deckR
-                        anchors.rightMargin: deck.deckR
-                        height: 1
-                        color: "#18FFFFFF"
-                        z: 2
-                    }
-
-                    ColumnLayout {
+                    color: "#80040406"
+                    MouseArea {
                         anchors.fill: parent
-                        anchors.leftMargin: overlay.padX
-                        anchors.rightMargin: overlay.padX
-                        anchors.topMargin: overlay.padY
-                        anchors.bottomMargin: 16
-                        spacing: 14
+                        onClicked: root.cancel()
+                    }
+                }
 
-                        ListView {
-                            id: carousel
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            orientation: ListView.Horizontal
-                            spacing: overlay.cardGap
-                            clip: true
-                            interactive: false
-                            model: root.items
-                            currentIndex: root.currentIndex
-                            highlightMoveDuration: 180
-                            highlightMoveVelocity: -1
-                            highlightRangeMode: root.items.length > 4 ? ListView.ApplyRange : ListView.NoHighlightRange
-                            preferredHighlightBegin: (width - overlay.cardW) / 2
-                            preferredHighlightEnd: (width + overlay.cardW) / 2
+                // Floating unboxed live window filmstrip
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: Math.min(overlay.width - 72, Math.min(root.items.length, 4) * (overlay.cardW + overlay.cardGap) + 32)
+                    spacing: 20
 
-                            delegate: Item {
-                                id: cardSlot
+                    ListView {
+                        id: carousel
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: overlay.cardH + 36
+                        orientation: ListView.Horizontal
+                        spacing: overlay.cardGap
+                        clip: false
+                        interactive: false
+                        model: root.items
+                        currentIndex: root.currentIndex
+                        highlightMoveDuration: 170
+                        highlightMoveVelocity: -1
+                        highlightRangeMode: root.items.length > 3 ? ListView.ApplyRange : ListView.NoHighlightRange
+                        preferredHighlightBegin: (width - overlay.cardW) / 2
+                        preferredHighlightEnd: (width + overlay.cardW) / 2
+
+                        delegate: Item {
+                            id: cardSlot
+                            required property var modelData
+                            required property int index
+                            width: overlay.cardW
+                            height: carousel.height
+
+                            readonly property bool selected: index === root.currentIndex
+                            z: selected ? 20 : 1
+
+                            Item {
+                                anchors.centerIn: parent
                                 width: overlay.cardW
                                 height: overlay.cardH
+                                scale: cardSlot.selected ? 1.06 : 0.90
+                                opacity: cardSlot.selected ? 1.0 : 0.48
 
-                                readonly property bool selected: index === root.currentIndex
-                                z: selected ? 10 : 1
+                                Behavior on scale { NumberAnimation { duration: 175; easing.type: Easing.OutExpo } }
+                                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-                                Item {
-                                    id: cardScale
+                                ClippingRectangle {
                                     anchors.fill: parent
-                                    anchors.margins: 8
-                                    scale: cardSlot.selected ? 1.03 : 0.94
-                                    opacity: cardSlot.selected ? 1.0 : 0.56
+                                    radius: overlay.cardR
+                                    color: "#FF070709"
+                                    border.width: cardSlot.selected ? 2 : 1
+                                    border.color: cardSlot.selected ? root.themeAccent : "#1CFFFFFF"
 
-                                    Behavior on scale {
-                                        NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
-                                    }
-                                    Behavior on opacity {
-                                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                                    ScreencopyView {
+                                        id: preview
+                                        anchors.centerIn: parent
+                                        live: true
+                                        captureSource: cardSlot.modelData.wayland
+                                        constraintSize: Qt.size(parent.width, parent.height)
+                                        width: {
+                                            if (sourceSize.width <= 0 || sourceSize.height <= 0)
+                                                return parent.width;
+                                            var r = Math.min(parent.width / sourceSize.width, parent.height / sourceSize.height);
+                                            return Math.round(sourceSize.width * r);
+                                        }
+                                        height: {
+                                            if (sourceSize.width <= 0 || sourceSize.height <= 0)
+                                                return parent.height;
+                                            var r = Math.min(parent.width / sourceSize.width, parent.height / sourceSize.height);
+                                            return Math.round(sourceSize.height * r);
+                                        }
                                     }
 
+                                    // Quiet bottom vignette for caption legibility
                                     Rectangle {
-                                        anchors.fill: parent
-                                        radius: deck.cardR
-                                        color: cardSlot.selected ? "#FF0A0A0E" : "#CC060608"
-                                        border.width: cardSlot.selected ? 2 : 1
-                                        border.color: cardSlot.selected ? root.themeAccent : "#16FFFFFF"
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        height: 54
+                                        gradient: Gradient {
+                                            GradientStop { position: 0.0; color: "transparent" }
+                                            GradientStop { position: 1.0; color: "#D6040406" }
+                                        }
+                                    }
 
-                                        Behavior on border.color {
-                                            ColorAnimation { duration: 140 }
+                                    // Crisp workspace index tag (top-left)
+                                    Rectangle {
+                                        anchors.top: parent.top
+                                        anchors.left: parent.left
+                                        anchors.margins: 10
+                                        radius: overlay.innerR
+                                        color: "#CC040406"
+                                        implicitWidth: wsText.implicitWidth + 12
+                                        implicitHeight: 20
+
+                                        Text {
+                                            id: wsText
+                                            anchors.centerIn: parent
+                                            text: (cardSlot.modelData.wsId < 10 ? "0" : "") + cardSlot.modelData.wsName
+                                            color: cardSlot.selected ? root.themeAccent : "#b4aea4"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    // App icon + window title tucked cleanly into bottom edge
+                                    RowLayout {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        anchors.margins: 12
+                                        spacing: 9
+
+                                        IconImage {
+                                            visible: cardSlot.modelData.iconUrl !== ""
+                                            source: cardSlot.modelData.iconUrl
+                                            implicitSize: 18
+                                            mipmap: true
                                         }
 
-                                        ColumnLayout {
-                                            anchors.fill: parent
-                                            anchors.margins: 8
-                                            spacing: 8
-
-                                            // Rounded live window preview
-                                            ClippingRectangle {
-                                                Layout.fillWidth: true
-                                                Layout.fillHeight: true
-                                                radius: deck.innerR
-                                                color: "#FF050507"
-
-                                                ScreencopyView {
-                                                    id: preview
-                                                    anchors.centerIn: parent
-                                                    live: true
-                                                    captureSource: modelData.wayland
-                                                    constraintSize: Qt.size(parent.width, parent.height)
-                                                    width: {
-                                                        if (sourceSize.width <= 0 || sourceSize.height <= 0)
-                                                            return parent.width;
-                                                        var r = Math.min(parent.width / sourceSize.width, parent.height / sourceSize.height);
-                                                        return Math.round(sourceSize.width * r);
-                                                    }
-                                                    height: {
-                                                        if (sourceSize.width <= 0 || sourceSize.height <= 0)
-                                                            return parent.height;
-                                                        var r = Math.min(parent.width / sourceSize.width, parent.height / sourceSize.height);
-                                                        return Math.round(sourceSize.height * r);
-                                                    }
-                                                }
-
-                                                // Subtle dark bottom vignette for readability
-                                                Rectangle {
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.bottom: parent.bottom
-                                                    height: 44
-                                                    gradient: Gradient {
-                                                        GradientStop { position: 0.0; color: "transparent" }
-                                                        GradientStop { position: 1.0; color: "#CC050507" }
-                                                    }
-                                                }
-
-                                                // Crisp workspace index tag (top-left)
-                                                Rectangle {
-                                                    anchors.top: parent.top
-                                                    anchors.left: parent.left
-                                                    anchors.margins: 8
-                                                    radius: deck.innerR
-                                                    color: "#D9070709"
-                                                    border.width: 1
-                                                    border.color: cardSlot.selected ? root.themeAccent : "#20FFFFFF"
-                                                    implicitWidth: wsText.implicitWidth + 12
-                                                    implicitHeight: 20
-
-                                                    Text {
-                                                        id: wsText
-                                                        anchors.centerIn: parent
-                                                        text: (modelData.wsId < 10 ? "0" : "") + modelData.wsName
-                                                        color: cardSlot.selected ? root.themeAccent : "#b8b3ac"
-                                                        font.family: "JetBrainsMono Nerd Font"
-                                                        font.pixelSize: 10
-                                                        font.bold: true
-                                                    }
-                                                }
-
-                                                // Fallback center icon if frame not ready yet
-                                                IconImage {
-                                                    anchors.centerIn: parent
-                                                    visible: !preview.hasContent && modelData.iconUrl !== ""
-                                                    source: modelData.iconUrl
-                                                    implicitSize: 42
-                                                    mipmap: true
-                                                }
-                                            }
-
-                                            // Bottom metadata bar: app icon + title + class
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                Layout.leftMargin: 4
-                                                Layout.rightMargin: 4
-                                                spacing: 9
-
-                                                IconImage {
-                                                    visible: modelData.iconUrl !== ""
-                                                    source: modelData.iconUrl
-                                                    implicitSize: 20
-                                                    mipmap: true
-                                                }
-
-                                                ColumnLayout {
-                                                    Layout.fillWidth: true
-                                                    spacing: 1
-
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        text: modelData.title
-                                                        color: cardSlot.selected ? "#f2ede6" : "#9c9690"
-                                                        font.family: "Inter"
-                                                        font.pixelSize: 12
-                                                        font.bold: cardSlot.selected
-                                                        elide: Text.ElideRight
-                                                    }
-
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        visible: modelData.appClass !== ""
-                                                        text: modelData.appClass
-                                                        color: cardSlot.selected ? "#8a8580" : "#5a5652"
-                                                        font.family: "Inter"
-                                                        font.pixelSize: 10
-                                                        elide: Text.ElideRight
-                                                    }
-                                                }
-                                            }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: cardSlot.modelData.title
+                                            color: "#f4f1ea"
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                            font.weight: cardSlot.selected ? Font.DemiBold : Font.Normal
+                                            elide: Text.ElideRight
                                         }
+                                    }
 
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.currentIndex = index;
-                                                root.commit();
-                                            }
-                                        }
+                                    // Fallback center icon while live frame initializes
+                                    IconImage {
+                                        anchors.centerIn: parent
+                                        visible: !preview.hasContent && cardSlot.modelData.iconUrl !== ""
+                                        source: cardSlot.modelData.iconUrl
+                                        implicitSize: 48
+                                        mipmap: true
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.currentIndex = cardSlot.index;
+                                        root.commit();
                                     }
                                 }
                             }
                         }
+                    }
 
-                        // Clean tabular window counter
+                    // Floating quiet caption below the active card
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 10
+
                         Text {
-                            Layout.alignment: Qt.AlignHCenter
+                            visible: overlay.activeItem !== null && overlay.activeItem.appClass !== ""
+                            text: overlay.activeItem ? overlay.activeItem.appClass : ""
+                            color: "#b4aea4"
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                        }
+
+                        Text {
                             text: (root.currentIndex + 1) + " / " + root.items.length
-                            color: "#7a7670"
+                            color: "#7c766d"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                         }
                     }
                 }

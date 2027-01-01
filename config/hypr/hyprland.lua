@@ -418,7 +418,7 @@ hl.layer_rule({
     name         = "quickshell-switcher",
     match        = { namespace = "^quickshell-switcher$" },
     blur         = true,
-    ignore_alpha = 0.6,
+    ignore_alpha = 0.05,
     no_anim      = true,
 })
 
@@ -519,14 +519,6 @@ hl.layer_rule({
 hl.layer_rule({
     name         = "quickshell-launcher",
     match        = { namespace = "^quickshell-launcher$" },
-    blur         = true,
-    ignore_alpha = 0.05,
-    no_anim      = true,
-})
-
-hl.layer_rule({
-    name         = "quickshell-filechooser",
-    match        = { namespace = "^quickshell-filechooser$" },
     blur         = true,
     ignore_alpha = 0.05,
     no_anim      = true,
