@@ -23,7 +23,10 @@ Item {
     property bool applying: false
     property int currentIndex: 0
     property string activePath: ""
-    property var items: []
+    property var allItems: []
+    property var items: []          // what the carousel shows (allItems, or the filtered part)
+    property string filter: ""
+    property bool filtering: false
     property var themePins: ({})
 
     property var _buf: []
@@ -59,7 +62,8 @@ Item {
     }
 
     readonly property var activeThemeInfo: wp.themeInfo(wp.themeId)
-    readonly property string currentItemPath: (wp.items.length > 0 && wp.currentIndex >= 0 && wp.currentIndex < wp.items.length) ? wp.items[wp.currentIndex].path : ""
+    readonly property var currentItem: (wp.currentIndex >= 0 && wp.currentIndex < wp.items.length) ? wp.items[wp.currentIndex] : null
+    readonly property string currentItemPath: wp.currentItem ? wp.currentItem.path : ""
     readonly property string activeThemePinPath: (wp.themePins && wp.themePins[wp.themeId]) ? wp.themePins[wp.themeId] : ""
     readonly property bool currentItemPinnedHere: wp.currentItemPath !== "" && wp.activeThemePinPath === wp.currentItemPath
 
@@ -78,8 +82,33 @@ Item {
         var base = path.split("/").pop() || "";
         var dot = base.lastIndexOf(".");
         if (dot > 0) base = base.substring(0, dot);
-        return base.replace(/[_-]+/g, " ");
+        // Drop the resolution and download ids that wallpaper sites put in file names
+        var clean = base.replace(/[_-]+/g, " ").replace(/\b\d{3,5}\s?[x×]\s?\d{3,5}\b/gi, " ").replace(/\b\d{4,}\b/g, " ").replace(/\s+/g, " ").trim();
+        if (clean === "") clean = base;
+        return clean.charAt(0).toUpperCase() + clean.slice(1);
     }
+
+    function applyFilter() {
+        var q = wp.filter.trim().toLowerCase();
+        var keep = wp.currentItemPath;
+        var out = (q === "") ? wp.allItems : wp.allItems.filter(function(it) {
+            return it.name.toLowerCase().indexOf(q) !== -1;
+        });
+        var idx = 0;
+        for (var i = 0; i < out.length; i++) {
+            if (out[i].path === keep) { idx = i; break; }
+        }
+        wp.currentIndex = 0;
+        wp.items = out;
+        wp.currentIndex = idx;
+    }
+
+    function endFilter() {
+        wp.filtering = false;
+        wp.filter = "";
+    }
+
+    onFilterChanged: wp.applyFilter()
 
     function close() {
         wp.open = false;
@@ -92,6 +121,7 @@ Item {
             return;
         }
         wp.applying = false;
+        wp.endFilter();
         if (wp.items.length > 0) {
             wp.open = true;
         }
@@ -223,9 +253,10 @@ Item {
             wp.themePins = Object.assign({}, wp._pinBuf);
             if (wp._buf.length === 0) return;
             var wasOpen = wp.open;
-            var changed = (wp._buf.length !== wp.items.length) || (wp._curBuf !== wp.activePath);
+            var changed = (wp._buf.length !== wp.allItems.length) || (wp._curBuf !== wp.activePath);
             if (!wasOpen || changed) {
-                wp.items = wp._buf;
+                wp.allItems = wp._buf;
+                wp.applyFilter();
                 wp.activePath = wp._curBuf;
                 if (!wasOpen) {
                     var startIdx = 0;
@@ -276,7 +307,7 @@ Item {
                 }
 
                 Behavior on opacity {
-                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic }
                 }
 
                 Keys.onLeftPressed: wp.step(-1)
@@ -287,7 +318,11 @@ Item {
                 Keys.onEnterPressed: wp.applyCurrent()
                 Keys.onEscapePressed: wp.open = false
                 Keys.onPressed: function(ev) {
-                    if (ev.key === Qt.Key_Q) {
+                    if (ev.key === Qt.Key_Slash) {
+                        wp.filtering = true;
+                        filterInput.forceActiveFocus();
+                        ev.accepted = true;
+                    } else if (ev.key === Qt.Key_Q) {
                         wp.close();
                         ev.accepted = true;
                     } else if (ev.key === Qt.Key_H) {
@@ -320,14 +355,13 @@ Item {
                 // Full-bleed ambient backdrop tinted by the currently focused wallpaper
                 Image {
                     anchors.fill: parent
-                    source: (wp.items.length > 0 && wp.currentIndex >= 0 && wp.currentIndex < wp.items.length)
-                        ? wp.items[wp.currentIndex].thumbUrl : ""
+                    source: wp.currentItem ? wp.currentItem.thumbUrl : ""
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: true
                     smooth: true
                     opacity: 0.22
-                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid } }
                 }
 
                 // Frosted dark cinema scrim (unboxed full-screen gallery)
@@ -349,11 +383,11 @@ Item {
                     id: deckShell
                     anchors.centerIn: parent
                     width: Math.min(wpWin.screen.width - 48, 1320)
-                    height: 396
+                    height: 500
                     scale: wp.applying ? 1.04 : 0.96
 
                     Behavior on scale {
-                        NumberAnimation { duration: 160; easing.type: Easing.OutExpo }
+                        NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo }
                     }
 
                     // Support mouse wheel scrubbing anywhere across the filmstrip
@@ -366,7 +400,7 @@ Item {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        spacing: 22
+                        spacing: 16
 
                         // ── FULL-BLEED UNBOXED COVERFLOW FILMSTRIP ──
                         ListView {
@@ -378,8 +412,7 @@ Item {
                             clip: false
                             interactive: false
                             model: wp.items
-                            currentIndex: wp.currentIndex
-                            highlightMoveDuration: positioned ? 170 : 0
+                            highlightMoveDuration: positioned ? Motion.mid : 0
                             highlightMoveVelocity: -1
                             highlightRangeMode: ListView.StrictlyEnforceRange
                             preferredHighlightBegin: (width - 486) / 2
@@ -388,13 +421,24 @@ Item {
 
                             property bool positioned: false
 
+                            // Jump without animation when the list itself changes
+                            function resync() {
+                                positioned = false;
+                                carousel.currentIndex = wp.currentIndex;
+                                carousel.positionViewAtIndex(wp.currentIndex, ListView.Center);
+                                positioned = true;
+                                strip.currentIndex = wp.currentIndex;
+                                strip.positionViewAtIndex(wp.currentIndex, ListView.Center);
+                            }
+
+                            Connections {
+                                target: wp
+                                function onCurrentIndexChanged() { carousel.currentIndex = wp.currentIndex; strip.currentIndex = wp.currentIndex; }
+                                function onItemsChanged() { Qt.callLater(carousel.resync); }
+                            }
+
                             function syncInitialPosition() {
-                                if (!positioned && width > 0 && count > 0) {
-                                    positioned = true;
-                                    Qt.callLater(function() {
-                                        carousel.positionViewAtIndex(wp.currentIndex, ListView.Center);
-                                    });
-                                }
+                                if (!positioned && width > 0 && count > 0) Qt.callLater(carousel.resync);
                             }
 
                             onWidthChanged: syncInitialPosition()
@@ -410,8 +454,6 @@ Item {
 
                                 readonly property int dist: Math.abs(index - wp.currentIndex)
                                 readonly property bool selected: dist === 0
-                                readonly property bool isCurrent: modelData.path === wp.activePath
-                                readonly property var cardPins: wp.pinsForPath(modelData.path)
 
                                 z: selected ? 30 : Math.max(1, 20 - dist)
 
@@ -423,10 +465,10 @@ Item {
                                     opacity: slot.selected ? 1.0 : (slot.dist === 1 ? 0.56 : 0.22)
 
                                     Behavior on scale {
-                                        NumberAnimation { duration: 175; easing.type: Easing.OutExpo }
+                                        NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo }
                                     }
                                     Behavior on opacity {
-                                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                        NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic }
                                     }
 
                                     // Card frame + clipped wallpaper thumbnail
@@ -447,77 +489,6 @@ Item {
                                             sourceSize.width: 560
                                             sourceSize.height: 350
                                         }
-
-                                        // Subtle bottom dark gradient vignette
-                                        Rectangle {
-                                            anchors.left: parent.left
-                                            anchors.right: parent.right
-                                            anchors.bottom: parent.bottom
-                                            height: 48
-                                            gradient: Gradient {
-                                                GradientStop { position: 0.0; color: "transparent" }
-                                                GradientStop { position: 1.0; color: "#B8040406" }
-                                            }
-                                        }
-
-                                        // Per-theme pin tags in top-left corner
-                                        Row {
-                                            visible: slot.cardPins.length > 0
-                                            anchors.top: parent.top
-                                            anchors.left: parent.left
-                                            anchors.margins: 10
-                                            spacing: 5
-
-                                            Repeater {
-                                                model: slot.cardPins
-
-                                                delegate: Rectangle {
-                                                    id: pinTag
-                                                    required property var modelData
-                                                    readonly property bool isActiveTheme: modelData.id === wp.themeId
-                                                    height: 20
-                                                    width: pinTagTxt.implicitWidth + 12
-                                                    radius: wp.innerRadius
-                                                    color: "#D8040406"
-                                                    border.width: 1
-                                                    border.color: isActiveTheme ? wp.accentColor : modelData.accent
-
-                                                    Text {
-                                                        id: pinTagTxt
-                                                        anchors.centerIn: parent
-                                                        text: pinTag.modelData.name || pinTag.modelData.id
-                                                        color: "#f4f1ea"
-                                                        font.family: "Inter"
-                                                        font.pixelSize: 12
-                                                        font.weight: Font.Medium
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // Crisp active tag in top-right if currently applied
-                                        Rectangle {
-                                            visible: slot.isCurrent
-                                            anchors.top: parent.top
-                                            anchors.right: parent.right
-                                            anchors.margins: 10
-                                            height: 20
-                                            width: curTagTxt.implicitWidth + 10
-                                            radius: wp.innerRadius
-                                            color: "#D8040406"
-                                            border.width: 1
-                                            border.color: wp.accentColor
-
-                                            Text {
-                                                id: curTagTxt
-                                                anchors.centerIn: parent
-                                                text: "Active"
-                                                color: wp.accentColor
-                                                font.family: "JetBrainsMono Nerd Font"
-                                                font.pixelSize: 12
-                                                font.bold: true
-                                            }
-                                        }
                                     }
 
                                     MouseArea {
@@ -537,83 +508,58 @@ Item {
                             }
                         }
 
-                        // ── FLOATING CAPTION BAR (CENTERED BELOW HERO CARD) ──
-                        RowLayout {
+                        // ── CAPTION: same place and style as the theme picker ──
+                        Row {
                             Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: Math.min(520, deckShell.width - 32)
+                            Layout.preferredHeight: 28
                             spacing: 10
 
                             Text {
-                                Layout.fillWidth: true
-                                text: wp.items.length > 0 ? wp.items[wp.currentIndex].name : ""
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, 480)
+                                text: wp.currentItem ? wp.currentItem.name : "No match"
                                 color: "#f4f1ea"
                                 font.family: "Inter"
-                                font.pixelSize: 14
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
 
                             Text {
-                                text: wp.items.length > 0 ? ((wp.currentIndex + 1) + " / " + wp.items.length) : ""
-                                color: "#8c867e"
-                                font.family: "JetBrainsMono Nerd Font"
+                                visible: wp.currentItemPath !== "" && wp.currentItemPath === wp.activePath
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Active"
+                                color: wp.accentColor
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                            }
+
+                            // Other themes that use this wallpaper
+                            Text {
+                                visible: text !== ""
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: wp.pinsForPath(wp.currentItemPath).filter(function(t) { return t.id !== wp.themeId; }).map(function(t) { return t.name || t.id; }).join(", ")
+                                color: "#989186"
+                                font.family: "Inter"
                                 font.pixelSize: 12
                             }
 
                             Rectangle {
-                                visible: wp.activeThemePinPath !== "" && !wp.currentItemPinnedHere
-                                Layout.preferredWidth: unpinRow.implicitWidth + 16
-                                Layout.preferredHeight: 28
+                                visible: wp.currentItemPath !== ""
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: pinTxt.implicitWidth + 20
+                                height: 26
                                 radius: wp.innerRadius
-                                color: unpinMa.containsMouse ? "#20FFFFFF" : "#12FFFFFF"
+                                color: wp.currentItemPinnedHere ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, 0.20) : (pinMa.containsMouse ? "#24FFFFFF" : "#14FFFFFF")
 
-                                Row {
-                                    id: unpinRow
+                                Text {
+                                    id: pinTxt
                                     anchors.centerIn: parent
-                                    spacing: 5
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "Unpin"
-                                        color: "#d4d0c8"
-                                        font.family: "Inter"
-                                        font.pixelSize: 12
-                                        font.weight: Font.Medium
-                                    }
+                                    text: (wp.currentItemPinnedHere ? "Pinned to " : "Pin to ") + (wp.activeThemeInfo.name || wp.themeId)
+                                    color: wp.currentItemPinnedHere ? wp.accentColor : "#f4f1ea"
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
                                 }
-
-                                MouseArea {
-                                    id: unpinMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: wp.unpinActiveTheme()
-                                }
-                            }
-
-                            Rectangle {
-                                Layout.preferredWidth: pinBtnRow.implicitWidth + 18
-                                Layout.preferredHeight: 28
-                                radius: wp.innerRadius
-                                color: wp.currentItemPinnedHere
-                                    ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, pinMa.containsMouse ? 0.28 : 0.18)
-                                    : (pinMa.containsMouse ? "#20FFFFFF" : "#12FFFFFF")
-
-                                Row {
-                                    id: pinBtnRow
-                                    anchors.centerIn: parent
-                                    spacing: 5
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: wp.currentItemPinnedHere
-                                            ? ("Pinned · " + (wp.activeThemeInfo.name || wp.themeId))
-                                            : ("Pin · " + (wp.activeThemeInfo.name || wp.themeId))
-                                        color: wp.currentItemPinnedHere ? wp.accentColor : "#f4f1ea"
-                                        font.family: "Inter"
-                                        font.pixelSize: 12
-                                        font.weight: Font.Medium
-                                    }
-                                }
-
                                 MouseArea {
                                     id: pinMa
                                     anchors.fill: parent
@@ -624,19 +570,150 @@ Item {
                             }
 
                             Rectangle {
-                                Layout.preferredWidth: 28
-                                Layout.preferredHeight: 28
+                                visible: wp.activeThemePinPath !== "" && !wp.currentItemPinnedHere
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: unpinTxt.implicitWidth + 20
+                                height: 26
                                 radius: wp.innerRadius
-                                color: shufMa.containsMouse ? "#20FFFFFF" : "#12FFFFFF"
+                                color: unpinMa.containsMouse ? "#24FFFFFF" : "#14FFFFFF"
 
                                 Text {
+                                    id: unpinTxt
                                     anchors.centerIn: parent
-                                    text: "󰒟"
-                                    color: shufMa.containsMouse ? wp.accentColor : "#b4aea4"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 14
+                                    text: "Unpin"
+                                    color: "#f4f1ea"
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
                                 }
+                                MouseArea {
+                                    id: unpinMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: wp.unpinActiveTheme()
+                                }
+                            }
+                        }
 
+                        // ── STRIP: every wallpaper, small; click to jump ──
+                        ListView {
+                            id: strip
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 56
+                            orientation: ListView.Horizontal
+                            spacing: 6
+                            clip: true
+                            interactive: false
+                            model: wp.items
+                            highlightMoveDuration: carousel.positioned ? Motion.mid : 0
+                            highlightMoveVelocity: -1
+                            highlightRangeMode: ListView.ApplyRange
+                            preferredHighlightBegin: (width - 84) / 2
+                            preferredHighlightEnd: (width + 84) / 2
+
+                            delegate: Rectangle {
+                                id: mini
+                                required property var modelData
+                                required property int index
+                                readonly property bool sel: index === wp.currentIndex
+                                width: 84
+                                height: 54
+                                radius: 2
+                                color: sel ? wp.accentColor : "transparent"
+
+                                Image {
+                                    anchors.fill: parent
+                                    anchors.margins: 2
+                                    source: mini.modelData.thumbUrl
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    sourceSize: Qt.size(160, 100)
+                                    opacity: mini.sel || miniMa.containsMouse ? 1.0 : 0.5
+                                }
+                                MouseArea {
+                                    id: miniMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: wp.currentIndex = mini.index
+                                    onWheel: function(w) { wp.step(w.angleDelta.y > 0 ? -1 : 1); }
+                                }
+                            }
+                        }
+
+                        // ── FOOTER: position, filter, shuffle ──
+                        Row {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredHeight: 28
+                            spacing: 10
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: (wp.items.length > 0 ? wp.currentIndex + 1 : 0) + " / " + wp.items.length
+                                color: "#989186"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 12
+                            }
+
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 220
+                                height: 28
+                                radius: wp.innerRadius
+                                color: wp.filtering ? "#1CFFFFFF" : "#10FFFFFF"
+
+                                TextInput {
+                                    id: filterInput
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: "#f4f1ea"
+                                    selectionColor: wp.accentColor
+                                    selectedTextColor: wp.fgOnAccent
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    clip: true
+                                    onTextEdited: wp.filter = text
+                                    onActiveFocusChanged: if (activeFocus) wp.filtering = true
+                                    Keys.onReturnPressed: wp.applyCurrent()
+                                    Keys.onEnterPressed: wp.applyCurrent()
+                                    Keys.onLeftPressed: wp.step(-1)
+                                    Keys.onRightPressed: wp.step(1)
+                                    Keys.onTabPressed: wp.step(1)
+                                    Keys.onBacktabPressed: wp.step(-1)
+                                    Keys.onEscapePressed: {
+                                        text = "";
+                                        wp.endFilter();
+                                        wpStage.forceActiveFocus();
+                                    }
+
+                                    Text {
+                                        visible: filterInput.text === ""
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: wp.filtering ? "Name" : "/  Filter by name"
+                                        color: "#989186"
+                                        font: filterInput.font
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                visible: true
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: shufTxt.implicitWidth + 20
+                                height: 26
+                                radius: wp.innerRadius
+                                color: shufMa.containsMouse ? "#24FFFFFF" : "#14FFFFFF"
+
+                                Text {
+                                    id: shufTxt
+                                    anchors.centerIn: parent
+                                    text: "Shuffle"
+                                    color: "#f4f1ea"
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                }
                                 MouseArea {
                                     id: shufMa
                                     anchors.fill: parent
