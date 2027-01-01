@@ -303,7 +303,12 @@ Item {
         for (var i = 0; i < nc.history.length; i++) {
             var item = nc.history[i];
             if (item.appName === appName) {
-                try { if (item.ref) item.ref.dismiss(); } catch (e) {}
+                try {
+                    if (item.ref) {
+                        item.ref.tracked = false;
+                        item.ref.dismiss();
+                    }
+                } catch (e) {}
                 nc.dismissToast(item.id);
                 nc.markSeenId(item.id);
             } else {
@@ -706,7 +711,12 @@ Item {
         for (var i = 0; i < nc.history.length; i++) {
             var item = nc.history[i];
             if (item.id === nid) {
-                try { if (item.ref) item.ref.dismiss(); } catch (e) {}
+                try {
+                    if (item.ref) {
+                        item.ref.tracked = false;
+                        item.ref.dismiss();
+                    }
+                } catch (e) {}
             } else {
                 next.push(item);
             }
@@ -716,7 +726,23 @@ Item {
 
     function clearAll() {
         for (var i = 0; i < nc.history.length; i++) {
-            try { if (nc.history[i].ref) nc.history[i].ref.dismiss(); } catch (e) {}
+            try {
+                if (nc.history[i].ref) {
+                    nc.history[i].ref.tracked = false;
+                    nc.history[i].ref.dismiss();
+                }
+            } catch (e) {}
+        }
+        // Sweep any server-tracked notifications (e.g. overflowed beyond 50) so nothing ever ghosts back
+        var tracked = (server.trackedNotifications && server.trackedNotifications.values)
+            ? server.trackedNotifications.values.slice() : [];
+        for (var j = 0; j < tracked.length; j++) {
+            try {
+                if (tracked[j]) {
+                    tracked[j].tracked = false;
+                    tracked[j].dismiss();
+                }
+            } catch (e) {}
         }
         nc.history = [];
         nc.toasts = [];
@@ -772,7 +798,7 @@ Item {
 
     NotificationServer {
         id: server
-        keepOnReload: true
+        keepOnReload: false
         persistenceSupported: true
         bodySupported: true
         bodyMarkupSupported: false
@@ -781,7 +807,8 @@ Item {
         inlineReplySupported: false
 
         onNotification: function(n) {
-            n.tracked = true;
+            var isTransient = !!n.transient;
+            n.tracked = !isTransient;
             var nid = n.id;
             var img = nc.resolveImage(n.image);
             var iconUrl = nc.resolveIcon(n.appIcon, n.desktopEntry, n.appName);
@@ -822,20 +849,34 @@ Item {
                 expiryMs: timeoutMs > 0 ? (nowMs + timeoutMs) : 0
             };
 
-            // Replace same ID or same synchronous tag (and dismiss superseded notification from server)
-            var nextHist = [entry];
-            for (var i = 0; i < nc.history.length && nextHist.length < 50; i++) {
-                var old = nc.history[i];
-                var replaced = (old.id === nid) || (syncTag !== "" && old.syncTag === syncTag);
-                if (replaced) {
-                    if (old.id !== nid) {
-                        try { if (old.ref) old.ref.dismiss(); } catch (e) {}
+            // Replace same ID or same synchronous tag; untrack & dismiss superseded or overflowed items
+            if (!isTransient) {
+                var nextHist = [entry];
+                for (var i = 0; i < nc.history.length; i++) {
+                    var old = nc.history[i];
+                    var replaced = (old.id === nid) || (syncTag !== "" && old.syncTag === syncTag);
+                    if (replaced) {
+                        if (old.id !== nid) {
+                            try {
+                                if (old.ref) {
+                                    old.ref.tracked = false;
+                                    old.ref.dismiss();
+                                }
+                            } catch (e) {}
+                        }
+                    } else if (nextHist.length < 50) {
+                        nextHist.push(old);
+                    } else {
+                        try {
+                            if (old.ref) {
+                                old.ref.tracked = false;
+                                old.ref.dismiss();
+                            }
+                        } catch (e) {}
                     }
-                } else {
-                    nextHist.push(old);
                 }
+                nc.history = nextHist;
             }
-            nc.history = nextHist;
 
             if (!n.lastGeneration && !nc._bootSuppress) {
                 nc.trackUnseenPriority(entry, n.hints);

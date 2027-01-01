@@ -630,10 +630,15 @@ Item {
                                             }
 
                                             Text {
-                                                text: (clipRow.modelData.isImage
-                                                    ? "Image"
-                                                    : (clipRow.modelData.colorHex !== "" ? "Color" : (clipRow.modelData.value.length + " chars")))
-                                                    + (clipRow.modelData.age !== "" ? (" · " + clipRow.modelData.age) : "")
+                                                readonly property string subMeta: {
+                                                    if (clipRow.modelData.isImage)
+                                                        return "Image" + (clipRow.modelData.age !== "" ? (" · " + clipRow.modelData.age) : "");
+                                                    if (clipRow.modelData.colorHex !== "")
+                                                        return "Color" + (clipRow.modelData.age !== "" ? (" · " + clipRow.modelData.age) : "");
+                                                    return clipRow.modelData.age;
+                                                }
+                                                visible: subMeta !== ""
+                                                text: subMeta
                                                 color: cb.fgMuted
                                                 font.family: cb.uiFont
                                                 font.pixelSize: 11
@@ -806,9 +811,7 @@ Item {
                                             text: {
                                                 if (!cb.currentItem) return "";
                                                 if (cb.currentItem.isImage) return cb.currentItem.preview;
-                                                return cb.currentItem.lineCount + (cb.currentItem.lineCount === 1 ? " line · " : " lines · ")
-                                                    + cb.currentItem.value.length + " chars"
-                                                    + (cb.currentItem.age !== "" ? (" · " + cb.currentItem.age) : "");
+                                                return cb.currentItem.age;
                                             }
                                             color: cb.fgMuted
                                             font.family: cb.uiFont
