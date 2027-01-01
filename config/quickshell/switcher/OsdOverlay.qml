@@ -78,8 +78,8 @@ Item {
             anchors { bottom: true }
             margins { bottom: 56 }
 
-            implicitWidth: 268
-            implicitHeight: 56
+            implicitWidth: 352
+            implicitHeight: 72
 
             Item {
                 anchors.fill: parent
@@ -93,8 +93,8 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: osd.closing ? 10 : 0
-                    width: isMic ? 156 : 244
-                    height: 40
+                    width: isMic ? 180 : 328
+                    height: 52
                     radius: osd.hudRadius
                     color: osd.glassBg
                     border.width: 1
@@ -113,9 +113,9 @@ Item {
                         PropertyChanges { target: osdHud; opacity: 0; scale: 0.96 }
                     }
 
-                    Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
-                    Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 170; easing.type: Easing.OutExpo } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
+                    Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
 
                     Connections {
                         target: osd
@@ -124,9 +124,9 @@ Item {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        spacing: 12
+                        anchors.leftMargin: 18
+                        anchors.rightMargin: 18
+                        spacing: 16
 
                         Text {
                             id: osdIcon
@@ -144,8 +144,8 @@ Item {
                             }
                             color: osdHud.sigColor
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 17
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            font.pixelSize: 24
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             SequentialAnimation {
                                 id: iconPulse
@@ -161,7 +161,7 @@ Item {
                             text: osd.muted ? "Mic muted" : "Mic active"
                             color: osd.muted ? osd.dangerColor : osd.textPrimary
                             font.family: "Inter"
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                             font.weight: Font.Medium
                         }
 
@@ -176,8 +176,8 @@ Item {
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width
-                                height: 3
-                                radius: 1
+                                height: 6
+                                radius: 3
                                 color: "#1EFFFFFF"
                             }
 
@@ -185,34 +185,23 @@ Item {
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.round(railBox.width * railBox.frac)
-                                height: 3
-                                radius: 1
+                                height: 6
+                                radius: 3
                                 color: osd.muted ? "#55FFFFFF" : osd.accentColor
                                 opacity: osd.muted ? 0.35 : 1.0
-                                Behavior on width { NumberAnimation { duration: 130; easing.type: Easing.OutExpo } }
-                            }
-
-                            Rectangle {
-                                visible: !osd.muted
-                                anchors.verticalCenter: parent.verticalCenter
-                                x: Math.max(0, Math.min(railBox.width - width, Math.round(railBox.width * railBox.frac) - 1))
-                                width: 2
-                                height: 10
-                                radius: 1
-                                color: osd.textPrimary
-                                Behavior on x { NumberAnimation { duration: 130; easing.type: Easing.OutExpo } }
+                                Behavior on width { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
                             }
                         }
 
                         Text {
                             visible: !osdHud.isMic
-                            Layout.preferredWidth: 36
+                            Layout.preferredWidth: 48
                             horizontalAlignment: Text.AlignRight
-                            text: osd.muted ? "Mute" : (osd.value + "%")
+                            text: osd.muted ? "Mute" : osd.value
                             color: osd.muted ? osd.dangerColor : osd.textPrimary
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
-                            font.bold: true
+                            font.pixelSize: osd.muted ? 14 : 24
+                            font.weight: Font.DemiBold
                         }
                     }
                 }
