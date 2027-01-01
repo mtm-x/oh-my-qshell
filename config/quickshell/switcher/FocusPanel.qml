@@ -338,7 +338,7 @@ Item {
                     focusStage.forceActiveFocus();
                 }
 
-                Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutCubic } }
 
                 Keys.onEscapePressed: fp.close()
                 Keys.onPressed: function(ev) {
@@ -368,7 +368,7 @@ Item {
                     clip: true
                     scale: 0.97
 
-                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutExpo } }
+                    Behavior on scale { NumberAnimation { duration: Motion.mid; easing.type: Easing.OutExpo } }
                     MouseArea { anchors.fill: parent; z: -1 }
 
                     ColumnLayout {
@@ -467,21 +467,54 @@ Item {
                                 font.letterSpacing: 2
                             }
 
-                            // 2px razor progress rail
-                            Rectangle {
+                            // The session as a line: one tick per minute, marker at now
+                            Item {
+                                id: track
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 2
-                                radius: 1
-                                color: "#1AFFFFFF"
+                                Layout.preferredHeight: 48
+                                readonly property int mins: Math.round(fp.totalSeconds / 60)
+                                readonly property int nowX: Math.round(width * fp.progress)
+                                readonly property int lineY: 20
 
+                                Repeater {
+                                    model: track.mins + 1
+                                    delegate: Rectangle {
+                                        required property int index
+                                        readonly property bool major: index % 5 === 0
+                                        visible: major || track.mins <= 45
+                                        x: Math.min(track.width - 1, Math.round(track.width * index / track.mins))
+                                        y: track.lineY - height
+                                        width: 1
+                                        height: major ? 10 : 5
+                                        color: fp.progress > 0 && x <= track.nowX ? fp.accentColor : "#44FFFFFF"
+                                    }
+                                }
+
+                                Rectangle { y: track.lineY; width: track.width; height: 2; color: "#26FFFFFF" }
+                                Rectangle { y: track.lineY; width: track.nowX; height: 2; color: fp.accentColor }
                                 Rectangle {
+                                    visible: fp.progress > 0
+                                    x: Math.max(0, track.nowX - 1); y: 0
+                                    width: 2; height: track.lineY + 2
+                                    color: fp.fgPrimary
+                                }
+
+                                Text {
                                     anchors.left: parent.left
-                                    anchors.top: parent.top
                                     anchors.bottom: parent.bottom
-                                    width: Math.round(parent.width * fp.progress)
-                                    radius: 1
-                                    color: fp.accentColor
-                                    Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                                    text: fp.progress > 0 ? Math.floor((fp.totalSeconds - fp.remainingSeconds) / 60) + " of " + track.mins + " min" : track.mins + " min"
+                                    color: fp.fgMuted
+                                    font.family: fp.uiFont
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    visible: fp.running
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    text: "Ends " + Qt.formatTime(new Date(Date.now() + fp.remainingSeconds * 1000), "HH:mm")
+                                    color: fp.fgMuted
+                                    font.family: fp.uiFont
+                                    font.pixelSize: 12
                                 }
                             }
 
@@ -514,7 +547,7 @@ Item {
                                     color: fp.running
                                         ? Qt.rgba(fp.accentColor.r, fp.accentColor.g, fp.accentColor.b, playMa.containsMouse ? 0.28 : 0.20)
                                         : fp.accentColor
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                     Text {
                                         anchors.centerIn: parent
