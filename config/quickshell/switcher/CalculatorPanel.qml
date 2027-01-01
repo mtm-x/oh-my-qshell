@@ -20,7 +20,6 @@ Item {
     readonly property int cardRadius: tokens ? tokens.radiusCard : (isSumi ? 4 : 10)
     readonly property int keyRadius: tokens ? tokens.radiusControl : (isSumi ? 3 : 6)
     readonly property color windowBg: tokens ? tokens.surfaceWindow : "#FF07070A"
-    readonly property color keyBg: "#0DFFFFFF"
     readonly property color keyHover: "#18FFFFFF"
     readonly property color dangerColor: tokens ? tokens.danger : "#dc2626"
 
@@ -510,7 +509,7 @@ Item {
                         // Large tabular result (click to copy)
                         Item {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 46
+                            Layout.preferredHeight: 52
 
                             Text {
                                 anchors.right: parent.right
@@ -519,8 +518,10 @@ Item {
                                 text: calc.copiedFlash ? "Copied" : calc.result
                                 color: calc.copiedFlash ? calc.accentColor : (calc.result === "Error" ? calc.dangerColor : calc.fgPrimary)
                                 font.family: calc.monoFont
-                                font.pixelSize: 24
-                                font.bold: true
+                                font.pixelSize: 42
+                                fontSizeMode: Text.HorizontalFit
+                                minimumPixelSize: 17
+                                font.weight: Font.Light
                                 horizontalAlignment: Text.AlignRight
                                 elide: Text.ElideLeft
                             }
@@ -564,7 +565,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 28
                                 radius: calc.keyRadius
-                                color: sciMa.pressed ? "#22FFFFFF" : (sciMa.containsMouse ? calc.keyHover : "#08FFFFFF")
+                                color: sciMa.pressed ? "#22FFFFFF" : (sciMa.containsMouse ? calc.keyHover : "transparent")
 
                                 Text {
                                     anchors.centerIn: parent
@@ -602,7 +603,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 28
                                 radius: calc.keyRadius
-                                color: hMa.pressed ? "#24FFFFFF" : (hMa.containsMouse ? calc.keyHover : "#0BFFFFFF")
+                                color: hMa.pressed ? "#24FFFFFF" : (hMa.containsMouse ? calc.keyHover : "transparent")
 
                                 Text {
                                     anchors.centerIn: parent
@@ -648,7 +649,7 @@ Item {
                                     if (isEq) return calc.accentColor;
                                     if (kMa.pressed) return "#24FFFFFF";
                                     if (kMa.containsMouse) return calc.keyHover;
-                                    return isOp ? "#12FFFFFF" : calc.keyBg;
+                                    return "transparent";
                                 }
                                 opacity: (isEq && kMa.pressed) ? 0.85 : 1.0
                                 Behavior on color { ColorAnimation { duration: Motion.fast } }
@@ -658,7 +659,7 @@ Item {
                                     text: keyBtn.modelData.lbl
                                     color: keyBtn.isEq ? calc.fgOnAccent : (keyBtn.isOp ? calc.accentColor : (keyBtn.isFn ? calc.fgMuted : calc.fgPrimary))
                                     font.family: calc.monoFont
-                                    font.pixelSize: keyBtn.isOp || keyBtn.isEq ? 17 : 14
+                                    font.pixelSize: keyBtn.isFn ? 14 : 17
                                     font.weight: (keyBtn.isEq || keyBtn.isOp) ? Font.Bold : Font.Medium
                                 }
 
