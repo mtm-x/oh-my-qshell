@@ -100,7 +100,8 @@ PanelWindow {
     readonly property var launcherCatalog: [
         { id: "spotlight", name: "Spotlight" },
         { id: "split",     name: "Split" },
-        { id: "grid",      name: "Grid" }
+        { id: "grid",      name: "Grid" },
+        { id: "shelf",     name: "Shelf" }
     ]
 
     readonly property var lockCatalog: [
@@ -113,13 +114,15 @@ PanelWindow {
     readonly property var clockCatalog: [
         { id: "minimal",   name: "Minimal" },
         { id: "editorial", name: "Editorial" },
-        { id: "analog",    name: "Analog" }
+        { id: "analog",    name: "Analog" },
+        { id: "timeline",  name: "Timeline" }
     ]
 
     readonly property var powerCatalog: [
         { id: "palette", name: "Palette" },
         { id: "bento",   name: "Grid" },
-        { id: "strip",   name: "Strip" }
+        { id: "strip",   name: "Strip" },
+        { id: "type",    name: "Type" }
     ]
 
     readonly property var activeCatalog: {
@@ -145,6 +148,7 @@ PanelWindow {
         if (activeTab === 1) return (barStyle === "auto" || barStyle === "") ? activeThemeId : barStyle;
         if (activeTab === 2) {
             var ls = (launcherStyle === "auto" || launcherStyle === "") ? activeThemeId : launcherStyle;
+            if (ls === "shelf") return "shelf";
             if (ls === "grid" || ls === "kintsugi" || ls === "yozakura" || ls === "saffron") return "grid";
             if (ls === "split" || ls === "sumi-ink" || ls === "matcha" || ls === "terracotta") return "split";
             return "spotlight";
@@ -726,6 +730,30 @@ PanelWindow {
                     }
                 }
             }
+
+            // 4. Shelf (one icon row along the bottom)
+            Rectangle {
+                visible: lid === "shelf"
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 12
+                width: 216; height: 56; radius: 7
+                color: "#F4000000"; border.width: 1; border.color: "#22FFFFFF"
+                Rectangle { x: 10; y: 9; width: 34; height: 3; radius: 1; color: acc }
+                Rectangle { x: 8; y: 18; width: parent.width - 16; height: 1; color: "#18FFFFFF" }
+                Row {
+                    x: 8; y: 23
+                    Repeater {
+                        model: 8
+                        delegate: Rectangle {
+                            required property int index
+                            width: 25; height: 28; radius: 4
+                            color: index === 0 ? "#1CFFFFFF" : "transparent"
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 5; width: 12; height: 12; radius: 3; color: index === 0 ? acc : "#55FFFFFF" }
+                            Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 21; width: 14; height: 2; radius: 1; color: "#55FFFFFF" }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -844,11 +872,33 @@ PanelWindow {
                 Rectangle { width: 1; height: 46; color: acc; x: 57; y: 16; transformOrigin: Item.Bottom; rotation: 210 }
                 Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; color: acc }
             }
+
+            // 4. Timeline
+            Item {
+                id: tlPrev
+                visible: cid === "timeline"
+                anchors.centerIn: parent; width: 208; height: 76
+                readonly property real nowX: Math.round(width * (pickerWin.sampleDate.getHours() * 60 + pickerWin.sampleDate.getMinutes()) / 1440)
+                Text { x: Math.max(0, Math.min(tlPrev.width - width, tlPrev.nowX - width / 2)); text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: pickerWin.monoFont; font.pixelSize: 24; font.weight: Font.Light }
+                Repeater {
+                    model: 25
+                    delegate: Rectangle {
+                        required property int index
+                        x: Math.round(tlPrev.width * index / 24); y: 50 - height
+                        width: 1; height: index % 6 === 0 ? 6 : 3
+                        color: x <= tlPrev.nowX ? acc : "#44FFFFFF"
+                    }
+                }
+                Rectangle { y: 50; width: tlPrev.width; height: 1; color: "#30FFFFFF" }
+                Rectangle { y: 50; width: tlPrev.nowX; height: 1; color: acc }
+                Rectangle { x: tlPrev.nowX; y: 38; width: 1; height: 13; color: pickerWin.fgPrimary }
+                Text { y: 60; text: pickerWin.nowDateShort; color: pickerWin.fgMuted; font.family: pickerWin.uiFont; font.pixelSize: 8 }
+            }
         }
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    // PREVIEW 5: POWER MENU (Palette · Grid · Strip)
+    // PREVIEW 5: POWER MENU (Palette · Grid · Strip · Type)
     // ═══════════════════════════════════════════════════════════════════
     Component {
         id: powerPreviewComp
@@ -914,6 +964,22 @@ PanelWindow {
                             color: index === 0 ? "#1EFFFFFF" : "transparent"
                             Text { anchors.centerIn: parent; text: modelData; color: index === 0 ? acc : (index === 5 ? "#ef4444" : "#99FFFFFF"); font.family: pickerWin.monoFont; font.pixelSize: 11 }
                         }
+                    }
+                }
+            }
+
+            // 4. Type (large words, no box)
+            Column {
+                visible: pid === "type"
+                anchors.centerIn: parent
+                Repeater {
+                    model: ["Lock", "Sleep", "Hibernate", "Logout", "Reboot", "Power"]
+                    delegate: Text {
+                        required property string modelData
+                        required property int index
+                        text: modelData
+                        color: index === 0 ? pickerWin.fgPrimary : "#66FFFFFF"
+                        font.family: pickerWin.uiFont; font.pixelSize: 17; font.weight: Font.DemiBold
                     }
                 }
             }

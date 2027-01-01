@@ -31,12 +31,13 @@ Item {
     property bool open: false
     property int focusedIdx: 0
     property int confirmIdx: -1
-    property string activeStyle: "palette" // palette | bento | strip
+    property string activeStyle: "palette" // palette | bento | strip | type
 
     readonly property var styleCatalog: [
         { id: "palette", name: "Palette" },
         { id: "bento",   name: "Grid" },
-        { id: "strip",   name: "Strip" }
+        { id: "strip",   name: "Strip" },
+        { id: "type",    name: "Type" }
     ]
 
     function normalizeStyle(raw) {
@@ -44,6 +45,7 @@ Item {
         if (s === "palette" || s === "rail" || s === "split") return "palette";
         if (s === "bento" || s === "radial") return "bento";
         if (s === "strip" || s === "capsule" || s === "classic") return "strip";
+        if (s === "type") return "type";
         return "palette";
     }
 
@@ -178,6 +180,7 @@ Item {
                     sourceComponent: {
                         if (pm.activeStyle === "bento") return bentoComp;
                         if (pm.activeStyle === "strip") return stripComp;
+                        if (pm.activeStyle === "type") return typeComp;
                         return paletteComp;
                     }
                 }
@@ -406,6 +409,57 @@ Item {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: pm.triggerAction(sTile.index)
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 4. TYPE (Large Words, No Box) ──
+                Component {
+                    id: typeComp
+                    Column {
+                        Repeater {
+                            model: pm.actions
+
+                            delegate: Item {
+                                id: tRow
+                                required property var modelData
+                                required property int index
+                                readonly property bool sel: index === pm.focusedIdx
+                                readonly property bool armed: index === pm.confirmIdx
+                                width: 340
+                                height: 64
+
+                                Text {
+                                    anchors.right: tWord.left
+                                    anchors.rightMargin: 20
+                                    anchors.baseline: tWord.baseline
+                                    text: tRow.modelData.keyLabel
+                                    color: tRow.sel ? (tRow.modelData.danger ? pm.dangerColor : pm.accentColor) : "#80FFFFFF"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 14
+                                }
+
+                                Text {
+                                    id: tWord
+                                    x: 48
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: tRow.modelData.label + (tRow.armed ? "?" : "")
+                                    color: tRow.armed ? pm.dangerColor : (tRow.sel ? pm.fgPrimary : (tMa.containsMouse ? "#B0FFFFFF" : "#66FFFFFF"))
+                                    font.family: "Inter"
+                                    font.pixelSize: 46
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: -1
+                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                }
+
+                                MouseArea {
+                                    id: tMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: pm.triggerAction(tRow.index)
                                 }
                             }
                         }

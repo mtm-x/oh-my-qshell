@@ -35,9 +35,10 @@ Item {
     readonly property string uiFont: "Inter"
     readonly property string monoFont: "JetBrainsMono Nerd Font"
 
-    // 3 genuinely distinct layouts: spotlight | split | grid
+    // 4 layouts: spotlight | split | grid | shelf
     readonly property string resolvedLayout: {
         var s = (lp.launcherStyle === "auto" || lp.launcherStyle === "") ? lp.themeId : lp.launcherStyle;
+        if (s === "shelf") return "shelf";
         if (s === "grid" || s === "kintsugi" || s === "yozakura" || s === "saffron") return "grid";
         if (s === "split" || s === "sumi-ink" || s === "matcha" || s === "terracotta") return "split";
         return "spotlight";
@@ -970,6 +971,7 @@ Item {
                     sourceComponent: {
                         if (lp.resolvedLayout === "split") return splitView;
                         if (lp.resolvedLayout === "grid") return gridView;
+                        if (lp.resolvedLayout === "shelf") return shelfView;
                         return spotlightView;
                     }
                 }
@@ -1221,6 +1223,138 @@ Item {
                                                 hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: lp.activateItem(gCell.modelData, false)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── 4. SHELF (One Row of Icons Along the Bottom) ──
+                Component {
+                    id: shelfView
+                    Item {
+                        anchors.fill: parent
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 48
+                            width: 960
+                            height: 220
+                            radius: lp.cardRadius
+                            color: lp.oledSurface
+                            border.width: 1
+                            border.color: lp.hairline
+
+                            MouseArea { anchors.fill: parent }
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 16
+                                spacing: 12
+
+                                Loader {
+                                    Layout.fillWidth: true
+                                    sourceComponent: headerBlock
+                                    onLoaded: item.navCols = 8
+                                }
+
+                                ListView {
+                                    id: shelf
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    orientation: ListView.Horizontal
+                                    model: lp.filteredItems
+                                    currentIndex: lp.selectedIdx
+                                    clip: true
+                                    boundsBehavior: Flickable.StopAtBounds
+
+                                    Connections {
+                                        target: lp
+                                        function onKeyboardMoved() {
+                                            shelf.positionViewAtIndex(lp.selectedIdx, ListView.Contain);
+                                        }
+                                    }
+
+                                    WheelHandler {
+                                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                        onWheel: function(ev) {
+                                            var d = ev.angleDelta.y !== 0 ? ev.angleDelta.y : ev.angleDelta.x;
+                                            var end = Math.max(0, shelf.contentWidth - shelf.width);
+                                            shelf.contentX = Math.max(0, Math.min(end, shelf.contentX - d));
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: shelf.count === 0 && lp.query !== "" && lp.calcResult === ""
+                                        text: "No results"
+                                        color: lp.fgMuted
+                                        font.family: lp.uiFont
+                                        font.pixelSize: 14
+                                    }
+
+                                    delegate: Item {
+                                        id: sCell
+                                        required property var modelData
+                                        required property int index
+                                        readonly property bool sel: index === lp.selectedIdx
+                                        width: shelf.width / 8
+                                        height: shelf.height
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 3
+                                            anchors.rightMargin: 3
+                                            radius: lp.innerRadius
+                                            color: sCell.sel ? "#18FFFFFF" : (sMa.containsMouse ? "#0CFFFFFF" : "transparent")
+
+                                            IconImage {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                y: 14
+                                                visible: (sCell.modelData.iconUrl || "") !== ""
+                                                source: sCell.modelData.iconUrl || ""
+                                                implicitSize: 52
+                                                mipmap: true
+                                            }
+
+                                            Text {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                y: 14
+                                                height: 52
+                                                verticalAlignment: Text.AlignVCenter
+                                                visible: (sCell.modelData.iconUrl || "") === ""
+                                                text: sCell.modelData.glyph || sCell.modelData.initial || "·"
+                                                color: sCell.sel ? lp.accentColor : lp.fgMuted
+                                                font.family: lp.monoFont
+                                                font.pixelSize: 24
+                                            }
+
+                                            Text {
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.margins: 6
+                                                y: 76
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: sCell.modelData.name || ""
+                                                color: sCell.sel ? lp.fgPrimary : "#c6c1b8"
+                                                font.family: lp.uiFont
+                                                font.pixelSize: 12
+                                                font.weight: sCell.sel ? Font.DemiBold : Font.Normal
+                                                wrapMode: Text.Wrap
+                                                maximumLineCount: 2
+                                                elide: Text.ElideRight
+                                            }
+
+                                            MouseArea {
+                                                id: sMa
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: lp.activateItem(sCell.modelData, false)
                                             }
                                         }
                                     }

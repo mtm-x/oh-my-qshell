@@ -24,20 +24,22 @@ Item {
 
     property bool open: false
     property bool use12Hour: false
-    property string clockStyle: "minimal" // minimal | editorial | analog
+    property string clockStyle: "minimal" // minimal | editorial | analog | timeline
 
     signal openStylePicker()
 
     readonly property var styles: [
         { id: "minimal",   name: "Minimal" },
         { id: "editorial", name: "Editorial" },
-        { id: "analog",    name: "Analog" }
+        { id: "analog",    name: "Analog" },
+        { id: "timeline",  name: "Timeline" }
     ]
 
     function normalizeStyle(raw) {
         var s = (raw || "").trim();
         if (s === "editorial" || s === "stacked" || s === "flip" || s === "folio") return "editorial";
         if (s === "analog" || s === "orbit") return "analog";
+        if (s === "timeline") return "timeline";
         return "minimal";
     }
 
@@ -104,6 +106,7 @@ Item {
             mm: mm,
             sec: ss,
             ampm: suffix,
+            dayMinutes: rawH * 60 + d.getMinutes(),
             hours: rawH % 12,
             minutes: d.getMinutes(),
             seconds: d.getSeconds(),
@@ -153,7 +156,7 @@ Item {
                         clk.use12Hour = !clk.use12Hour; ev.accepted = true;
                     } else if (ev.key === Qt.Key_S) {
                         clk.close(); clk.openStylePicker(); ev.accepted = true;
-                    } else if (ev.key >= Qt.Key_1 && ev.key <= Qt.Key_3) {
+                    } else if (ev.key >= Qt.Key_1 && ev.key <= Qt.Key_4) {
                         clk.setStyle(clk.styles[ev.key - Qt.Key_1].id); ev.accepted = true;
                     }
                 }
@@ -170,6 +173,7 @@ Item {
                     sourceComponent: {
                         if (clk.clockStyle === "editorial") return editorialComp;
                         if (clk.clockStyle === "analog") return analogComp;
+                        if (clk.clockStyle === "timeline") return timelineComp;
                         return minimalComp;
                     }
                 }
@@ -455,6 +459,91 @@ Item {
                             anchors.centerIn: parent
                             width: 7; height: 7; radius: 4
                             color: clk.accentColor
+                        }
+                    }
+                }
+
+                // ── 4. TIMELINE (The Day as a Line, Time Sits Above Now) ──
+                Component {
+                    id: timelineComp
+                    Item {
+                        id: tl
+                        width: Math.min(960, clkStage.width - 120)
+                        height: 212
+                        readonly property int mins: clkStage.now.dayMinutes
+                        readonly property int remaining: 1440 - mins
+                        readonly property real nowX: Math.round(width * mins / 1440)
+                        readonly property int lineY: 136
+
+                        Row {
+                            id: tlTime
+                            x: Math.max(0, Math.min(tl.width - width, tl.nowX - width / 2))
+                            spacing: 8
+
+                            Text {
+                                id: tlDigits
+                                text: clkStage.now.hh + ":" + clkStage.now.mm
+                                color: clk.fgPrimary
+                                font.family: clk.numFont
+                                font.pixelSize: 72
+                                font.weight: Font.Light
+                            }
+                            Text {
+                                visible: clk.use12Hour
+                                anchors.baseline: tlDigits.baseline
+                                text: clkStage.now.ampm
+                                color: clk.fgMuted
+                                font.family: clk.numFont
+                                font.pixelSize: 14
+                            }
+                        }
+
+                        Repeater {
+                            model: 25
+                            delegate: Rectangle {
+                                required property int index
+                                readonly property bool major: index % 6 === 0
+                                x: Math.round(tl.width * index / 24)
+                                y: tl.lineY - height
+                                width: 1
+                                height: major ? 14 : 7
+                                color: index * 60 <= tl.mins ? clk.accentColor : "#44FFFFFF"
+                            }
+                        }
+
+                        Rectangle { y: tl.lineY; width: tl.width; height: 2; color: "#26FFFFFF" }
+                        Rectangle { y: tl.lineY; width: tl.nowX; height: 2; color: clk.accentColor }
+                        Rectangle { x: tl.nowX - 1; y: tl.lineY - 30; width: 2; height: 32; color: clk.fgPrimary }
+
+                        Repeater {
+                            model: clk.use12Hour ? ["12 AM", "6 AM", "12 PM", "6 PM", "12 AM"] : ["00", "06", "12", "18", "24"]
+                            delegate: Text {
+                                required property string modelData
+                                required property int index
+                                x: tl.width * index / 4 - width * index / 4
+                                y: tl.lineY + 12
+                                text: modelData
+                                color: clk.fgMuted
+                                font.family: clk.numFont
+                                font.pixelSize: 12
+                            }
+                        }
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.bottom: parent.bottom
+                            text: clkStage.now.fullDate
+                            color: clk.fgPrimary
+                            font.family: clk.uiFont
+                            font.pixelSize: 14
+                        }
+                        Text {
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            text: (tl.remaining >= 60 ? Math.floor(tl.remaining / 60) + "h " : "") + (tl.remaining % 60) + "m left today"
+                            color: clk.fgMuted
+                            font.family: clk.uiFont
+                            font.pixelSize: 14
                         }
                     }
                 }
