@@ -656,7 +656,8 @@ Item {
             var path = parts[0] || "";
             var stamp = parts.slice(1).join("|") || path;
             if (!path) return;
-            var url = lp.toFileUrl(path);
+            // Banner path never changes, so the version makes Qt drop its cached copy
+            var url = lp.toFileUrl(path) + "?v=" + Qt.md5(stamp);
             if (stamp !== lp._wallStamp || url !== lp.wallSource) {
                 lp._wallStamp = stamp;
                 lp.wallSource = url;
@@ -738,7 +739,7 @@ Item {
                                 text: lp.effectiveMode === "windows" ? "󰖯" : (lp.effectiveMode === "run" ? "󰆍" : "󰍉")
                                 color: lp.accentColor
                                 font.family: lp.monoFont
-                                font.pixelSize: 16
+                                font.pixelSize: 17
                             }
 
                             TextInput {
@@ -748,7 +749,7 @@ Item {
                                 selectionColor: lp.accentColor
                                 selectedTextColor: lp.fgOnAccent
                                 font.family: lp.uiFont
-                                font.pixelSize: 16
+                                font.pixelSize: 17
                                 clip: true
                                 selectByMouse: true
                                 text: lp.query
@@ -781,7 +782,7 @@ Item {
                                         : (lp.effectiveMode === "run" ? "Run command" : "Search")
                                     color: lp.fgDim
                                     font.family: lp.uiFont
-                                    font.pixelSize: 16
+                                    font.pixelSize: 17
                                 }
                             }
 
@@ -820,7 +821,17 @@ Item {
                                         width: mTxt.implicitWidth + 16
                                         height: 26
                                         radius: lp.innerRadius
-                                        color: active ? "#16FFFFFF" : (mMa.containsMouse ? "#0BFFFFFF" : "transparent")
+                                        color: "transparent"
+
+                                        Rectangle {
+                                            anchors.bottom: parent.bottom
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: mTxt.implicitWidth
+                                            height: 2
+                                            radius: 1
+                                            color: lp.accentColor
+                                            visible: mTab.active
+                                        }
 
                                         Text {
                                             id: mTxt
@@ -828,7 +839,7 @@ Item {
                                             text: mTab.modelData.label
                                             color: mTab.active ? lp.fgPrimary : (mMa.containsMouse ? "#c6c1b8" : lp.fgMuted)
                                             font.family: lp.uiFont
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.weight: mTab.active ? Font.DemiBold : Font.Normal
                                         }
 
@@ -895,7 +906,7 @@ Item {
                                     text: rowItem.modelData.glyph || rowItem.modelData.initial || "·"
                                     color: rowItem.sel ? lp.accentColor : lp.fgMuted
                                     font.family: lp.monoFont
-                                    font.pixelSize: 15
+                                    font.pixelSize: 14
                                 }
                             }
 
@@ -908,7 +919,7 @@ Item {
                                     text: rowItem.modelData.name || ""
                                     color: rowItem.sel ? lp.fgPrimary : "#d8d4cc"
                                     font.family: lp.uiFont
-                                    font.pixelSize: 13
+                                    font.pixelSize: 14
                                     font.weight: rowItem.sel ? Font.DemiBold : Font.Normal
                                     elide: Text.ElideRight
                                 }
@@ -919,7 +930,7 @@ Item {
                                     text: rowItem.modelData.subtitle || ""
                                     color: lp.fgMuted
                                     font.family: lp.uiFont
-                                    font.pixelSize: 11
+                                    font.pixelSize: 12
                                     elide: Text.ElideRight
                                 }
                             }
@@ -929,7 +940,7 @@ Item {
                                 text: rowItem.modelData.wsName || ""
                                 color: rowItem.sel ? lp.accentColor : lp.fgDim
                                 font.family: lp.monoFont
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                                 font.bold: true
                             }
 
@@ -1022,15 +1033,14 @@ Item {
                     Item {
                         anchors.fill: parent
 
-                        Rectangle {
+                        ClippingRectangle {
                             anchors.centerIn: parent
                             width: 780
-                            height: 480
+                            height: 492
                             radius: lp.cardRadius
                             color: lp.oledSurface
                             border.width: 1
                             border.color: lp.hairline
-                            clip: true
 
                             MouseArea { anchors.fill: parent }
 
@@ -1073,7 +1083,7 @@ Item {
                                     }
                                 }
 
-                                // Right: Wallpaper backdrop + focused item details
+                                // Right: wallpaper at full colour
                                 Rectangle {
                                     Layout.preferredWidth: 276
                                     Layout.fillHeight: true
@@ -1096,55 +1106,6 @@ Item {
                                         cache: true
                                         smooth: true
                                         sourceSize: Qt.size(640, 480)
-                                        opacity: 0.34
-                                    }
-
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        gradient: Gradient {
-                                            GradientStop { position: 0.0; color: "#78040406" }
-                                            GradientStop { position: 1.0; color: "#EE040406" }
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        anchors.margins: 24
-                                        spacing: 10
-                                        visible: lp.selectedItem !== null
-
-                                        Item { Layout.fillHeight: true }
-
-                                        IconImage {
-                                            visible: lp.selectedItem && (lp.selectedItem.iconUrl || "") !== ""
-                                            source: lp.selectedItem ? (lp.selectedItem.iconUrl || "") : ""
-                                            implicitSize: 52
-                                            mipmap: true
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: lp.selectedItem ? (lp.selectedItem.name || "") : ""
-                                            color: lp.fgPrimary
-                                            font.family: lp.uiFont
-                                            font.pixelSize: 17
-                                            font.weight: Font.DemiBold
-                                            wrapMode: Text.WordWrap
-                                            maximumLineCount: 2
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            visible: lp.selectedItem && (lp.selectedItem.subtitle || "") !== ""
-                                            text: lp.selectedItem ? (lp.selectedItem.subtitle || "") : ""
-                                            color: lp.fgMuted
-                                            font.family: lp.uiFont
-                                            font.pixelSize: 12
-                                            wrapMode: Text.WordWrap
-                                            maximumLineCount: 3
-                                            elide: Text.ElideRight
-                                        }
                                     }
                                 }
                             }
@@ -1248,7 +1209,7 @@ Item {
                                                     text: gCell.modelData.name || ""
                                                     color: gCell.sel ? lp.fgPrimary : "#c6c1b8"
                                                     font.family: lp.uiFont
-                                                    font.pixelSize: 11
+                                                    font.pixelSize: 12
                                                     font.weight: gCell.sel ? Font.DemiBold : Font.Normal
                                                     elide: Text.ElideRight
                                                 }
