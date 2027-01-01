@@ -30,12 +30,10 @@ PanelWindow {
 
     property int activeTab: 0 // 0=Theme, 1=Bar, 2=Launcher, 3=Lock, 4=Clock, 5=Power
     onActiveTabChanged: {
-        pickerWin.hoveredIdx = -1;
-        pickerWin.syncIndexForTab(pickerWin.activeTab);
+        // Wait until the new tab's list is in place, or focus lands on the wrong card
+        Qt.callLater(pickerWin.settle);
     }
     property int pickerIndex: 0
-    property int hoveredIdx: -1
-    readonly property int focusIdx: pickerWin.hoveredIdx >= 0 ? pickerWin.hoveredIdx : pickerWin.pickerIndex
 
     signal closeRequested()
     signal selectTheme(string themeId)
@@ -107,13 +105,9 @@ PanelWindow {
 
     readonly property var lockCatalog: [
         { id: "horizon",   name: "Horizon" },
-        { id: "atelier",   name: "Atelier" },
-        { id: "gallery",   name: "Gallery" },
         { id: "monument",  name: "Monument" },
         { id: "editorial", name: "Editorial" },
-        { id: "medallion", name: "Medallion" },
-        { id: "sumi",      name: "Sumi" },
-        { id: "monolith",  name: "Monolith" }
+        { id: "sumi",      name: "Sumi" }
     ]
 
     readonly property var clockCatalog: [
@@ -136,9 +130,6 @@ PanelWindow {
         if (activeTab === 5) return powerCatalog;
         return themeCatalog;
     }
-
-    readonly property int gridCols: activeCatalog.length <= 3 ? 3 : 4
-    readonly property bool singleRowTab: activeCatalog.length <= 4
 
     readonly property string activeStyleValue: {
         if (activeTab === 1) return barStyle;
@@ -177,6 +168,22 @@ PanelWindow {
     }
 
     function switchTab(tabIdx) { pickerWin.activeTab = ((tabIdx % 6) + 6) % 6; }
+
+    // Jump straight to the active card, without animating
+    function settle() {
+        pickerWin.syncIndexForTab(pickerWin.activeTab);
+        carousel.ready = false;
+        carousel.currentIndex = pickerWin.pickerIndex;
+        carousel.positionViewAtIndex(pickerWin.pickerIndex, ListView.Center);
+        carousel.ready = true;
+    }
+
+    readonly property var previews: [themePreviewComp, barPreviewComp, launcherPreviewComp, lockPreviewComp, clockPreviewComp, powerPreviewComp]
+
+    function step(d) {
+        var n = pickerWin.activeCatalog.length;
+        if (n > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex + d + n) % n;
+    }
 
     function commitIndex(idx) {
         var cat = pickerWin.activeCatalog;
@@ -217,7 +224,7 @@ PanelWindow {
 
         Component.onCompleted: {
             opacity = 1;
-            pickerWin.syncIndexForTab(pickerWin.activeTab);
+            Qt.callLater(pickerWin.settle);
             stage.forceActiveFocus();
         }
 
@@ -226,65 +233,65 @@ PanelWindow {
         Keys.onEscapePressed: pickerWin.closeRequested()
         Keys.onTabPressed: pickerWin.switchTab(pickerWin.activeTab + 1)
         Keys.onBacktabPressed: pickerWin.switchTab(pickerWin.activeTab - 1)
-        Keys.onReturnPressed: pickerWin.commitIndex(pickerWin.focusIdx)
-        Keys.onEnterPressed: pickerWin.commitIndex(pickerWin.focusIdx)
-        Keys.onLeftPressed: {
-            var n = pickerWin.activeCatalog.length;
-            if (n > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex - 1 + n) % n;
-        }
-        Keys.onRightPressed: {
-            var n = pickerWin.activeCatalog.length;
-            if (n > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex + 1) % n;
-        }
-        Keys.onUpPressed: {
-            var n = pickerWin.activeCatalog.length;
-            if (n > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex - pickerWin.gridCols + n) % n;
-        }
-        Keys.onDownPressed: {
-            var n = pickerWin.activeCatalog.length;
-            if (n > 0) pickerWin.pickerIndex = (pickerWin.pickerIndex + pickerWin.gridCols) % n;
-        }
+        Keys.onReturnPressed: pickerWin.commitIndex(pickerWin.pickerIndex)
+        Keys.onEnterPressed: pickerWin.commitIndex(pickerWin.pickerIndex)
+        Keys.onLeftPressed: pickerWin.step(-1)
+        Keys.onRightPressed: pickerWin.step(1)
+        Keys.onUpPressed: pickerWin.step(-1)
+        Keys.onDownPressed: pickerWin.step(1)
         Keys.onPressed: function(ev) {
             if (ev.key === Qt.Key_Q) { pickerWin.closeRequested(); ev.accepted = true; }
+            else if (ev.key === Qt.Key_H) { pickerWin.step(-1); ev.accepted = true; }
+            else if (ev.key === Qt.Key_L) { pickerWin.step(1); ev.accepted = true; }
+            else if (ev.key === Qt.Key_Space) { pickerWin.commitIndex(pickerWin.pickerIndex); ev.accepted = true; }
             else if (ev.key === Qt.Key_0 && pickerWin.supportsAuto) { pickerWin.commitAuto(); ev.accepted = true; }
             else if (ev.key >= Qt.Key_1 && ev.key <= Qt.Key_8) {
                 var idx = ev.key - Qt.Key_1;
-                if (idx < pickerWin.activeCatalog.length) pickerWin.commitIndex(idx);
+                if (idx < pickerWin.activeCatalog.length) pickerWin.pickerIndex = idx;
                 ev.accepted = true;
             }
         }
 
-        Rectangle {
+        // Focused theme wallpaper (or the current one) fills the background
+        Image {
             anchors.fill: parent
-            color: "#9E040406"
-            MouseArea {
-                anchors.fill: parent
-                onClicked: pickerWin.closeRequested()
-            }
+            source: (pickerWin.activeTab === 0 && pickerWin.themeCatalog[pickerWin.pickerIndex])
+                ? pickerWin.themeWallUrl(pickerWin.themeCatalog[pickerWin.pickerIndex].id) : pickerWin.currentWallSrc
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            sourceSize: Qt.size(560, 350)
+            opacity: 0.22
         }
 
         Rectangle {
+            anchors.fill: parent
+            color: "#B4040406"
+            MouseArea {
+                anchors.fill: parent
+                onClicked: pickerWin.closeRequested()
+                onWheel: function(w) { pickerWin.step(w.angleDelta.y > 0 ? -1 : 1); }
+            }
+        }
+
+        Item {
             id: deck
             anchors.centerIn: parent
             width: Math.min(960, pickerWin.width - 48)
-            height: Math.min(452, pickerWin.height - 64)
-            radius: pickerWin.deckRadius
-            color: pickerWin.oledSurface
-            border.width: 1
-            border.color: pickerWin.hairline
-
-            MouseArea { anchors.fill: parent }
+            height: 452
 
             ColumnLayout {
                 id: deckCol
-                anchors.fill: parent
-                anchors.margins: 24
-                spacing: 16
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.topMargin: 24
 
                 // Clean top tab bar
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 12
+
+                    Item { Layout.fillWidth: true }
 
                     Row {
                         spacing: 4
@@ -300,8 +307,17 @@ PanelWindow {
                                 width: tabTxt.implicitWidth + 22
                                 height: 30
                                 radius: pickerWin.innerRadius
-                                color: active ? "#16FFFFFF" : (tabMa.containsMouse ? "#0BFFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 110 } }
+                                color: "transparent"
+
+                                        Rectangle {
+                                            anchors.bottom: parent.bottom
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: tabTxt.implicitWidth
+                                            height: 2
+                                            radius: 1
+                                            color: pickerWin.accentColor
+                                            visible: tabBtn.active
+                                        }
 
                                 Text {
                                     id: tabTxt
@@ -325,148 +341,138 @@ PanelWindow {
                     }
 
                     Item { Layout.fillWidth: true }
+                }
+            }
+        }
 
-                    Rectangle {
-                        visible: pickerWin.supportsAuto
-                        Layout.preferredWidth: autoTxt.implicitWidth + 20
-                        Layout.preferredHeight: 28
-                        radius: pickerWin.innerRadius
-                        color: pickerWin.isTabAuto ? pickerWin.aTint(0.16) : (autoMa.containsMouse ? "#12FFFFFF" : "#0AFFFFFF")
-                        Behavior on color { ColorAnimation { duration: 110 } }
+        // One carousel for every tab: same look and behaviour as the wallpaper picker
+        Item {
+            id: cardDeck
+            anchors.horizontalCenter: deck.horizontalCenter
+            anchors.top: deck.top
+            anchors.topMargin: 76
+            width: Math.min(pickerWin.width - 48, 1320)
+            height: 370
 
-                        Text {
-                            id: autoTxt
-                            anchors.centerIn: parent
-                            text: pickerWin.isTabAuto ? "Follows Theme" : "Follow Theme"
-                            color: pickerWin.isTabAuto ? pickerWin.accentColor : pickerWin.fgMuted
-                            font.family: pickerWin.uiFont
-                            font.pixelSize: 11
-                            font.weight: pickerWin.isTabAuto ? Font.DemiBold : Font.Normal
+            ListView {
+                id: carousel
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 316
+                orientation: ListView.Horizontal
+                spacing: -22
+                interactive: false
+                model: pickerWin.activeCatalog
+                highlightMoveDuration: ready ? 170 : 0
+                highlightMoveVelocity: -1
+                highlightRangeMode: ListView.StrictlyEnforceRange
+                preferredHighlightBegin: (width - 486) / 2
+                preferredHighlightEnd: (width + 486) / 2
+                cacheBuffer: 960
+
+                property bool ready: false
+                Connections {
+                    target: pickerWin
+                    function onPickerIndexChanged() { carousel.currentIndex = pickerWin.pickerIndex; }
+                }
+
+                delegate: Item {
+                    id: tSlot
+                    required property var modelData
+                    required property int index
+                    readonly property int dist: Math.abs(index - pickerWin.pickerIndex)
+                    readonly property bool selected: dist === 0
+                    readonly property color acc: modelData.accent || pickerWin.accentColor
+                    width: 486
+                    height: carousel.height
+                    z: selected ? 30 : Math.max(1, 20 - dist)
+
+                    ClippingRectangle {
+                        anchors.centerIn: parent
+                        width: 468
+                        height: 288
+                        radius: pickerWin.deckRadius
+                        color: "#000000"
+                        border.width: tSlot.selected ? 2 : 1
+                        border.color: tSlot.selected ? tSlot.acc : "#1EFFFFFF"
+                        scale: tSlot.selected ? 1.05 : (tSlot.dist === 1 ? 0.83 : 0.68)
+                        opacity: tSlot.selected ? 1.0 : (tSlot.dist === 1 ? 0.56 : 0.22)
+                        Behavior on scale { NumberAnimation { duration: 175; easing.type: Easing.OutExpo } }
+                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+                        // Style previews are drawn small, then enlarged to fill the card
+                        Loader {
+                            readonly property real zoom: pickerWin.activeTab === 0 ? 1 : 1.8
+                            width: parent.width / zoom
+                            height: parent.height / zoom
+                            scale: zoom
+                            transformOrigin: Item.TopLeft
+                            property var itemData: tSlot.modelData
+                            property color itemAccent: tSlot.acc
+                            sourceComponent: pickerWin.previews[pickerWin.activeTab]
                         }
 
+                        // First click brings a card to the centre, second click applies it
                         MouseArea {
-                            id: autoMa
                             anchors.fill: parent
-                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: pickerWin.commitAuto()
+                            onClicked: {
+                                if (tSlot.selected) pickerWin.commitIndex(tSlot.index);
+                                else pickerWin.pickerIndex = tSlot.index;
+                            }
+                            onWheel: function(w) { pickerWin.step(w.angleDelta.y > 0 ? -1 : 1); }
                         }
                     }
                 }
+            }
 
-                // Fixed-stage Preview Area (outer deck never shifts width or height across tabs)
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                height: 28
+                spacing: 10
+                readonly property var cur: pickerWin.activeCatalog[pickerWin.pickerIndex] || ({})
 
-                    GridLayout {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        columns: pickerWin.gridCols
-                        rowSpacing: 16
-                        columnSpacing: 16
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: parent.cur.name || ""
+                    color: "#f4f1ea"
+                    font.family: pickerWin.uiFont
+                    font.pixelSize: 17
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    visible: parent.cur.id === pickerWin.effectiveCurrentId
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Active"
+                    color: parent.cur.accent || pickerWin.accentColor
+                    font.family: pickerWin.uiFont
+                    font.pixelSize: 12
+                }
+                // Let the theme choose this style (key: 0)
+                Rectangle {
+                    visible: pickerWin.supportsAuto
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: autoTxt.implicitWidth + 20
+                    height: 26
+                    radius: pickerWin.innerRadius
+                    color: pickerWin.isTabAuto ? pickerWin.aTint(0.20) : (autoMa.containsMouse ? "#24FFFFFF" : "#14FFFFFF")
 
-                        Repeater {
-                            model: pickerWin.activeCatalog
-
-                            delegate: Item {
-                                id: vCard
-                                required property var modelData
-                                required property int index
-
-                                readonly property bool isCur: {
-                                    if (pickerWin.activeTab === 0) return modelData.id === pickerWin.activeThemeId;
-                                    if (pickerWin.supportsAuto && pickerWin.isTabAuto) return false;
-                                    return modelData.id === pickerWin.effectiveCurrentId;
-                                }
-                                readonly property bool isFocus: index === pickerWin.focusIdx
-                                readonly property color cardAcc: (pickerWin.activeTab === 0 && modelData.accent) ? modelData.accent : pickerWin.accentColor
-
-                                z: isFocus ? 30 : (isCur ? 5 : 1)
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: pickerWin.singleRowTab ? (pickerWin.gridCols === 3 ? 232 : 200) : 168
-
-                            ColumnLayout {
-                                anchors.fill: parent
-                                spacing: 7
-                                scale: vCard.isFocus ? 1.075 : 0.95
-                                opacity: vCard.isFocus ? 1.0 : (vCard.isCur ? 0.92 : 0.72)
-
-                                Behavior on scale { NumberAnimation { duration: 190; easing.type: Easing.OutExpo } }
-                                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                                // Framed Visual Miniature Preview
-                                ClippingRectangle {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    radius: pickerWin.cardRadius
-                                    color: pickerWin.innerSurface
-                                    border.width: (vCard.isCur || vCard.isFocus) ? 2 : 1
-                                    border.color: vCard.isCur ? vCard.cardAcc : (vCard.isFocus ? "#70FFFFFF" : "#12FFFFFF")
-
-                                    Loader {
-                                        anchors.fill: parent
-                                        property var itemData: vCard.modelData
-                                        property color itemAccent: vCard.cardAcc
-                                        sourceComponent: {
-                                            if (pickerWin.activeTab === 0) return themePreviewComp;
-                                            if (pickerWin.activeTab === 1) return barPreviewComp;
-                                            if (pickerWin.activeTab === 2) return launcherPreviewComp;
-                                            if (pickerWin.activeTab === 3) return lockPreviewComp;
-                                            if (pickerWin.activeTab === 4) return clockPreviewComp;
-                                            return powerPreviewComp;
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: cardMa
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onEntered: pickerWin.hoveredIdx = vCard.index
-                                        onExited: if (pickerWin.hoveredIdx === vCard.index) pickerWin.hoveredIdx = -1
-                                        onClicked: pickerWin.commitIndex(vCard.index)
-                                    }
-                                }
-
-                                // Clean 1-line title (no marketing copy, no index numbers)
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: 3
-                                    Layout.rightMargin: 3
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: vCard.modelData.name || vCard.modelData.id
-                                        color: vCard.isCur ? vCard.cardAcc : (vCard.isFocus ? pickerWin.fgPrimary : "#9a968e")
-                                        font.family: pickerWin.uiFont
-                                        font.pixelSize: 12
-                                        font.weight: (vCard.isCur || vCard.isFocus) ? Font.DemiBold : Font.Medium
-                                        elide: Text.ElideRight
-                                    }
-
-                                    // Theme color strip on Theme tab only
-                                    Row {
-                                        visible: pickerWin.activeTab === 0 && !!(vCard.modelData.swatches)
-                                        spacing: 3
-                                        Repeater {
-                                            model: (pickerWin.activeTab === 0 && vCard.modelData.swatches) ? vCard.modelData.swatches : []
-                                            delegate: Rectangle {
-                                                required property var modelData
-                                                width: 8
-                                                height: 8
-                                                radius: 2
-                                                color: modelData
-                                                border.width: 1
-                                                border.color: "#22FFFFFF"
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    Text {
+                        id: autoTxt
+                        anchors.centerIn: parent
+                        text: pickerWin.isTabAuto ? "Follows theme" : "Follow theme"
+                        color: pickerWin.isTabAuto ? pickerWin.accentColor : "#f4f1ea"
+                        font.family: pickerWin.uiFont
+                        font.pixelSize: 12
                     }
+                    MouseArea {
+                        id: autoMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: pickerWin.commitAuto()
                     }
                 }
             }
@@ -481,95 +487,35 @@ PanelWindow {
         Item {
             readonly property var d: (parent && parent.itemData) ? parent.itemData : ({})
             readonly property color acc: d.accent || pickerWin.accentColor
-            readonly property color wBg: d.winBg || "#121216"
-            readonly property color bBg: d.barBg || "#09090b"
-            readonly property color fg: d.fg || "#f2efe9"
-            readonly property int r: Math.min(8, Math.max(2, Math.round((d.winRadius || 6) * 0.6)))
 
             Image {
                 anchors.fill: parent
                 source: pickerWin.themeWallUrl(d.id)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                cache: true
-                sourceSize: Qt.size(280, 175)
-                opacity: status === Image.Ready ? 0.78 : 0.0
+                sourceSize: Qt.size(560, 350)
             }
 
+            // One small window: shows accent, border and corner shape without hiding the wallpaper
             Rectangle {
-                anchors.fill: parent
-                color: "#38000000"
-            }
-
-            // Mini status bar
-            Rectangle {
-                anchors.top: parent.top
                 anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.topMargin: d.id === "sumi-ink" ? 0 : 7
-                anchors.leftMargin: d.id === "sumi-ink" ? 0 : 10
-                anchors.rightMargin: d.id === "sumi-ink" ? 0 : 10
-                height: 11
-                radius: d.id === "sumi-ink" ? 0 : 4
-                color: bBg
-                opacity: 0.94
+                anchors.bottom: parent.bottom
+                anchors.margins: 16
+                width: 132
+                height: 78
+                radius: d.winRadius || 6
+                color: "#000000"
+                border.width: 2
+                border.color: acc
 
-                Rectangle {
-                    anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                    width: 14; height: 3; radius: 1; color: acc
-                }
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 20; height: 3; radius: 1; color: fg; opacity: 0.75
-                }
-                Rectangle {
-                    anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                    width: 12; height: 3; radius: 1; color: fg; opacity: 0.45
-                }
-            }
-
-            // Mini tiled Hyprland windows showing real active border + background tone
-            Row {
-                anchors.fill: parent
-                anchors.topMargin: 24
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                anchors.bottomMargin: 12
-                spacing: 7
-
-                Rectangle {
-                    width: (parent.width - 7) * 0.58
-                    height: parent.height
-                    radius: r
-                    color: wBg
-                    opacity: 0.92
-                    border.width: 1
-                    border.color: acc
-
-                    Column {
-                        anchors.fill: parent; anchors.margins: 8; spacing: 5
-                        Rectangle { width: parent.width * 0.55; height: 4; radius: 2; color: acc }
-                        Rectangle { width: parent.width * 0.82; height: 3; radius: 1; color: fg; opacity: 0.45 }
-                        Rectangle { width: parent.width * 0.64; height: 3; radius: 1; color: fg; opacity: 0.28 }
-                        Rectangle { width: parent.width * 0.72; height: 3; radius: 1; color: fg; opacity: 0.22 }
-                    }
-                }
-
-                Rectangle {
-                    width: (parent.width - 7) * 0.42
-                    height: parent.height
-                    radius: r
-                    color: wBg
-                    opacity: 0.84
-                    border.width: 1
-                    border.color: "#1EFFFFFF"
-
-                    Column {
-                        anchors.fill: parent; anchors.margins: 8; spacing: 5
-                        Rectangle { width: parent.width * 0.65; height: 3; radius: 1; color: fg; opacity: 0.4 }
-                        Rectangle { width: parent.width * 0.85; height: 3; radius: 1; color: fg; opacity: 0.22 }
-                        Rectangle { width: parent.width * 0.50; height: 3; radius: 1; color: fg; opacity: 0.22 }
-                    }
+                Column {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.margins: 14
+                    spacing: 8
+                    Rectangle { width: 44; height: 5; radius: 2; color: acc }
+                    Rectangle { width: 92; height: 4; radius: 2; color: d.fg || "#f4f1ea"; opacity: 0.6 }
+                    Rectangle { width: 70; height: 4; radius: 2; color: d.fg || "#f4f1ea"; opacity: 0.35 }
                 }
             }
         }
@@ -590,7 +536,7 @@ PanelWindow {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
-                sourceSize: Qt.size(280, 175)
+                sourceSize: Qt.size(560, 350)
                 opacity: 0.62
             }
 
@@ -685,7 +631,7 @@ PanelWindow {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
-                sourceSize: Qt.size(280, 175)
+                sourceSize: Qt.size(560, 350)
                 opacity: 0.42
             }
 
@@ -725,7 +671,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 scale: 1.24
                 width: 168; height: 106; radius: 7
-                color: "#F408080B"; border.width: 1; border.color: "#22FFFFFF"; clip: true
+                color: "#F408080B"; border.width: 1; border.color: "#22FFFFFF"
                 Row {
                     anchors.fill: parent
                     Column {
@@ -743,16 +689,11 @@ PanelWindow {
                             }
                         }
                     }
-                    Item {
-                        width: 68; height: parent.height
-                        Image { anchors.fill: parent; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: true; sourceSize: Qt.size(140, 140); opacity: 0.65 }
-                        Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0.0; color: "#40040406" } GradientStop { position: 1.0; color: "#EE040406" } } }
-                        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 1; color: "#18FFFFFF" }
-                        Column { anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 8; spacing: 4
-                            Rectangle { width: 14; height: 14; radius: 4; color: acc }
-                            Rectangle { width: 38; height: 3; radius: 1; color: pickerWin.fgPrimary }
-                            Rectangle { width: 28; height: 2; radius: 1; color: "#66FFFFFF" }
-                        }
+                    ClippingRectangle {
+                        width: 67; height: parent.height - 2; y: 1
+                        color: "transparent"
+                        topRightRadius: 6; bottomRightRadius: 6
+                        Image { anchors.fill: parent; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: true; sourceSize: Qt.size(140, 140) }
                     }
                 }
             }
@@ -789,7 +730,7 @@ PanelWindow {
     }
 
     // ═══════════════════════════════════════════════════════════════════
-    // PREVIEW 3: LOCK SCREEN (8 Real Hyprlock Styles with Live Wallpaper)
+    // PREVIEW 3: LOCK SCREEN (4 Real Hyprlock Styles with Live Wallpaper)
     // ═══════════════════════════════════════════════════════════════════
     Component {
         id: lockPreviewComp
@@ -803,8 +744,8 @@ PanelWindow {
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
-                sourceSize: Qt.size(280, 175)
-                opacity: (kid === "atelier" || kid === "horizon") ? 0.8 : (kid === "monument" ? 0.45 : 0.24)
+                sourceSize: Qt.size(560, 350)
+                opacity: kid === "horizon" ? 0.8 : (kid === "monument" ? 0.45 : 0.24)
             }
 
             // Horizon
@@ -814,30 +755,6 @@ PanelWindow {
                 Column { anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 11; spacing: 4
                     Text { text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: pickerWin.uiFont; font.weight: Font.Medium; font.pixelSize: 20 }
                     Rectangle { width: 62; height: 9; radius: 4; color: "#CC07070A"; border.width: 1; border.color: "#28FFFFFF" }
-                }
-            }
-
-            // Atelier
-            Item {
-                visible: kid === "atelier"; anchors.fill: parent
-                Rectangle { anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.right: parent.right; width: parent.width * 0.42; color: "#F207070A"
-                    Column { anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                        Text { anchors.right: parent.right; text: pickerWin.nowHH; color: pickerWin.fgPrimary; font.family: pickerWin.uiFont; font.weight: Font.Bold; font.pixelSize: 18 }
-                        Text { anchors.right: parent.right; text: pickerWin.nowMM; color: acc; font.family: pickerWin.uiFont; font.weight: Font.Bold; font.pixelSize: 18 }
-                        Rectangle { width: 46; height: 8; radius: 4; color: "#18FFFFFF" }
-                    }
-                }
-            }
-
-            // Gallery
-            Item {
-                visible: kid === "gallery"; anchors.fill: parent
-                Column { anchors.centerIn: parent; spacing: 6
-                    ClippingRectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 92; height: 52; radius: 5; border.width: 1; border.color: "#24FFFFFF"
-                        Image { anchors.fill: parent; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: true; sourceSize: Qt.size(184, 104) }
-                    }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: pickerWin.monoFont; font.pixelSize: 14; font.bold: true }
-                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 64; height: 8; radius: 4; color: "#18FFFFFF" }
                 }
             }
 
@@ -863,18 +780,6 @@ PanelWindow {
                 }
             }
 
-            // Medallion
-            Item {
-                visible: kid === "medallion"; anchors.fill: parent
-                Column { anchors.centerIn: parent; spacing: 5
-                    ClippingRectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 38; height: 38; radius: 19; border.width: 2; border.color: acc
-                        Image { anchors.fill: parent; source: pickerWin.currentWallSrc; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: true; sourceSize: Qt.size(96, 96) }
-                    }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: pickerWin.uiFont; font.weight: Font.Medium; font.pixelSize: 16 }
-                    Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 58; height: 8; radius: 4; color: "#18FFFFFF" }
-                }
-            }
-
             // Sumi
             Item {
                 visible: kid === "sumi"; anchors.fill: parent
@@ -884,17 +789,7 @@ PanelWindow {
                 }
             }
 
-            // Monolith
-            Item {
-                visible: kid === "monolith"; anchors.fill: parent
-                Rectangle { anchors.centerIn: parent; width: 104; height: 74; radius: 8; color: "#F209090B"; border.width: 1; border.color: "#1EFFFFFF"
-                    Column { anchors.centerIn: parent; spacing: 6
-                        Text { anchors.horizontalCenter: parent.horizontalCenter; text: pickerWin.nowHH + ":" + pickerWin.nowMM; color: pickerWin.fgPrimary; font.family: pickerWin.monoFont; font.pixelSize: 18; font.bold: true }
-                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 66; height: 10; radius: 4; color: "#16FFFFFF"; border.width: 1; border.color: pickerWin.aTint(0.5) }
-                    }
-                }
-            }
-        }
+}
     }
 
     // ═══════════════════════════════════════════════════════════════════
