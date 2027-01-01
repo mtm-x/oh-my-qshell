@@ -317,10 +317,23 @@ Item {
                     }
                 }
 
-                // Dimmed frosted blur scrim
+                // Full-bleed ambient backdrop tinted by the currently focused wallpaper
+                Image {
+                    anchors.fill: parent
+                    source: (wp.items.length > 0 && wp.currentIndex >= 0 && wp.currentIndex < wp.items.length)
+                        ? wp.items[wp.currentIndex].thumbUrl : ""
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: true
+                    smooth: true
+                    opacity: 0.22
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                }
+
+                // Frosted dark cinema scrim (unboxed full-screen gallery)
                 Rectangle {
                     anchors.fill: parent
-                    color: "#9E040406"
+                    color: "#B4040406"
 
                     MouseArea {
                         anchors.fill: parent
@@ -331,23 +344,19 @@ Item {
                     }
                 }
 
-                // Centered Pitch-Black Coverflow Deck
-                Rectangle {
+                // Unboxed Floating Cinema Coverflow
+                Item {
                     id: deckShell
                     anchors.centerIn: parent
-                    width: Math.min(wpWin.screen.width - 80, 1180)
-                    height: 364
-                    radius: wp.cardRadius
-                    color: "#D809090D"
-                    border.width: 1
-                    border.color: "#18FFFFFF"
+                    width: Math.min(wpWin.screen.width - 48, 1320)
+                    height: 396
                     scale: wp.applying ? 1.04 : 0.96
 
                     Behavior on scale {
-                        NumberAnimation { duration: 150; easing.type: Easing.OutExpo }
+                        NumberAnimation { duration: 160; easing.type: Easing.OutExpo }
                     }
 
-                    // Absorb clicks + support mouse wheel scrubbing
+                    // Support mouse wheel scrubbing anywhere across the filmstrip
                     MouseArea {
                         anchors.fill: parent
                         onWheel: function(w) {
@@ -357,29 +366,25 @@ Item {
 
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 22
-                        anchors.rightMargin: 22
-                        anchors.topMargin: 22
-                        anchors.bottomMargin: 16
-                        spacing: 14
+                        spacing: 22
 
-                        // ── COVERFLOW CAROUSEL ──
+                        // ── FULL-BLEED UNBOXED COVERFLOW FILMSTRIP ──
                         ListView {
                             id: carousel
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             orientation: ListView.Horizontal
-                            spacing: -14
-                            clip: true
+                            spacing: -22
+                            clip: false
                             interactive: false
                             model: wp.items
                             currentIndex: wp.currentIndex
-                            highlightMoveDuration: positioned ? 150 : 0
+                            highlightMoveDuration: positioned ? 170 : 0
                             highlightMoveVelocity: -1
                             highlightRangeMode: ListView.StrictlyEnforceRange
-                            preferredHighlightBegin: (width - 416) / 2
-                            preferredHighlightEnd: (width + 416) / 2
-                            cacheBuffer: 840
+                            preferredHighlightBegin: (width - 486) / 2
+                            preferredHighlightEnd: (width + 486) / 2
+                            cacheBuffer: 960
 
                             property bool positioned: false
 
@@ -400,7 +405,7 @@ Item {
                                 id: slot
                                 required property var modelData
                                 required property int index
-                                width: 416
+                                width: 486
                                 height: carousel.height
 
                                 readonly property int dist: Math.abs(index - wp.currentIndex)
@@ -412,16 +417,16 @@ Item {
 
                                 Item {
                                     anchors.centerIn: parent
-                                    width: 396
-                                    height: 248
-                                    scale: slot.selected ? 1.0 : (slot.dist === 1 ? 0.84 : 0.72)
-                                    opacity: slot.selected ? 1.0 : (slot.dist === 1 ? 0.62 : 0.28)
+                                    width: 468
+                                    height: 288
+                                    scale: slot.selected ? 1.05 : (slot.dist === 1 ? 0.83 : 0.68)
+                                    opacity: slot.selected ? 1.0 : (slot.dist === 1 ? 0.56 : 0.22)
 
                                     Behavior on scale {
-                                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                        NumberAnimation { duration: 175; easing.type: Easing.OutExpo }
                                     }
                                     Behavior on opacity {
-                                        NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+                                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                                     }
 
                                     // Card frame + clipped wallpaper thumbnail
@@ -430,7 +435,7 @@ Item {
                                         radius: wp.cardRadius
                                         color: "#FF070709"
                                         border.width: slot.selected ? 2 : 1
-                                        border.color: slot.selected ? wp.accentColor : "#1CFFFFFF"
+                                        border.color: slot.selected ? wp.accentColor : "#1EFFFFFF"
 
                                         Image {
                                             anchors.fill: parent
@@ -439,8 +444,8 @@ Item {
                                             asynchronous: true
                                             cache: true
                                             smooth: true
-                                            sourceSize.width: 400
-                                            sourceSize.height: 250
+                                            sourceSize.width: 560
+                                            sourceSize.height: 350
                                         }
 
                                         // Subtle bottom dark gradient vignette
@@ -448,10 +453,10 @@ Item {
                                             anchors.left: parent.left
                                             anchors.right: parent.right
                                             anchors.bottom: parent.bottom
-                                            height: 44
+                                            height: 48
                                             gradient: Gradient {
                                                 GradientStop { position: 0.0; color: "transparent" }
-                                                GradientStop { position: 1.0; color: "#AA040406" }
+                                                GradientStop { position: 1.0; color: "#B8040406" }
                                             }
                                         }
 
@@ -473,7 +478,7 @@ Item {
                                                     height: 20
                                                     width: pinTagTxt.implicitWidth + 12
                                                     radius: wp.innerRadius
-                                                    color: "#E0070709"
+                                                    color: "#D8040406"
                                                     border.width: 1
                                                     border.color: isActiveTheme ? wp.accentColor : modelData.accent
 
@@ -481,7 +486,7 @@ Item {
                                                         id: pinTagTxt
                                                         anchors.centerIn: parent
                                                         text: pinTag.modelData.name || pinTag.modelData.id
-                                                        color: "#f2efe9"
+                                                        color: "#f4f1ea"
                                                         font.family: "Inter"
                                                         font.pixelSize: 10
                                                         font.weight: Font.Medium
@@ -499,7 +504,7 @@ Item {
                                             height: 20
                                             width: curTagTxt.implicitWidth + 10
                                             radius: wp.innerRadius
-                                            color: "#E0070709"
+                                            color: "#D8040406"
                                             border.width: 1
                                             border.color: wp.accentColor
 
@@ -532,60 +537,47 @@ Item {
                             }
                         }
 
-                        // ── FOOTER STRIP (NAME · INDEX · PIN TO THEME · UNPIN · SHUFFLE) ──
+                        // ── FLOATING CAPTION BAR (CENTERED BELOW HERO CARD) ──
                         RowLayout {
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 6
-                            Layout.rightMargin: 6
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: Math.min(520, deckShell.width - 32)
                             spacing: 10
 
-                            // Wallpaper name
                             Text {
                                 Layout.fillWidth: true
                                 text: wp.items.length > 0 ? wp.items[wp.currentIndex].name : ""
-                                color: "#f2efe9"
+                                color: "#f4f1ea"
                                 font.family: "Inter"
-                                font.pixelSize: 13
+                                font.pixelSize: 14
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
                             }
 
-                            // Quiet counter
                             Text {
                                 text: wp.items.length > 0 ? ((wp.currentIndex + 1) + " / " + wp.items.length) : ""
-                                color: "#76726c"
+                                color: "#8c867e"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                             }
 
-                            // Unpin active theme (soft tonal, zero chalk border)
                             Rectangle {
                                 visible: wp.activeThemePinPath !== "" && !wp.currentItemPinnedHere
-                                Layout.preferredWidth: unpinRow.implicitWidth + 18
+                                Layout.preferredWidth: unpinRow.implicitWidth + 16
                                 Layout.preferredHeight: 28
                                 radius: wp.innerRadius
-                                color: unpinMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF"
+                                color: unpinMa.containsMouse ? "#20FFFFFF" : "#12FFFFFF"
 
                                 Row {
                                     id: unpinRow
                                     anchors.centerIn: parent
-                                    spacing: 6
-
+                                    spacing: 5
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: "Unpin " + (wp.activeThemeInfo.name || wp.themeId)
-                                        color: "#c6c1b8"
+                                        text: "Unpin"
+                                        color: "#d4d0c8"
                                         font.family: "Inter"
                                         font.pixelSize: 11
                                         font.weight: Font.Medium
-                                    }
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "U"
-                                        color: "#6e6a64"
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 10
                                     }
                                 }
 
@@ -598,37 +590,27 @@ Item {
                                 }
                             }
 
-                            // Pin-to-Theme toggle button (T)
                             Rectangle {
                                 Layout.preferredWidth: pinBtnRow.implicitWidth + 18
                                 Layout.preferredHeight: 28
                                 radius: wp.innerRadius
                                 color: wp.currentItemPinnedHere
-                                    ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, pinMa.containsMouse ? 0.24 : 0.16)
-                                    : (pinMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF")
+                                    ? Qt.rgba(wp.accentColor.r, wp.accentColor.g, wp.accentColor.b, pinMa.containsMouse ? 0.28 : 0.18)
+                                    : (pinMa.containsMouse ? "#20FFFFFF" : "#12FFFFFF")
 
                                 Row {
                                     id: pinBtnRow
                                     anchors.centerIn: parent
-                                    spacing: 6
-
+                                    spacing: 5
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: wp.currentItemPinnedHere
                                             ? ("Pinned · " + (wp.activeThemeInfo.name || wp.themeId))
-                                            : ("Pin to " + (wp.activeThemeInfo.name || wp.themeId))
-                                        color: wp.currentItemPinnedHere ? wp.accentColor : "#f2efe9"
+                                            : ("Pin · " + (wp.activeThemeInfo.name || wp.themeId))
+                                        color: wp.currentItemPinnedHere ? wp.accentColor : "#f4f1ea"
                                         font.family: "Inter"
                                         font.pixelSize: 11
                                         font.weight: Font.Medium
-                                    }
-
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "T"
-                                        color: wp.currentItemPinnedHere ? wp.accentColor : "#6e6a64"
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 10
                                     }
                                 }
 
@@ -641,17 +623,16 @@ Item {
                                 }
                             }
 
-                            // Shuffle button
                             Rectangle {
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 28
                                 radius: wp.innerRadius
-                                color: shufMa.containsMouse ? "#18FFFFFF" : "#10FFFFFF"
+                                color: shufMa.containsMouse ? "#20FFFFFF" : "#12FFFFFF"
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰒟"
-                                    color: shufMa.containsMouse ? wp.accentColor : "#b6b2aa"
+                                    color: shufMa.containsMouse ? wp.accentColor : "#b4aea4"
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
