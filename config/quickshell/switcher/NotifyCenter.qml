@@ -1052,7 +1052,7 @@ Item {
                 right: 12
             }
 
-            implicitWidth: 360
+            implicitWidth: 392
             implicitHeight: Math.min(480, toastCol.implicitHeight + 8)
 
             ColumnLayout {
@@ -1070,7 +1070,7 @@ Item {
                         required property var modelData
                         readonly property color sigColor: modelData.critical ? nc.dangerColor : nc.accentColor
                         Layout.fillWidth: true
-                        implicitHeight: Math.max(52, toastInner.implicitHeight + 24)
+                        implicitHeight: Math.max(52, toastInner.implicitHeight + 32)
 
                         readonly property int notifId: modelData.id
                         readonly property bool hovered: toastHover.hovered
@@ -1130,37 +1130,24 @@ Item {
                             onTriggered: nc.dismissToast(toastCard.modelData.id)
                         }
 
-                        // Surgical 2px left theme-accent bar (matches OsdOverlay)
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            anchors.topMargin: 12
-                            anchors.bottomMargin: 12
-                            width: 2
-                            radius: 1
-                            color: toastCard.sigColor
-                            Behavior on color { ColorAnimation { duration: Motion.fast } }
-                        }
-
                         ColumnLayout {
                             id: toastInner
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: 16
+                            anchors.leftMargin: 18
                             anchors.rightMargin: 16
-                            spacing: 8
+                            spacing: 12
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 12
+                                spacing: 14
 
                                 // Notification photo/artwork
                                 ClippingRectangle {
                                     visible: toastCard.modelData.image !== ""
-                                    Layout.preferredWidth: 36
-                                    Layout.preferredHeight: 36
+                                    Layout.preferredWidth: 44
+                                    Layout.preferredHeight: 44
                                     Layout.alignment: Qt.AlignVCenter
                                     radius: nc.innerRadius
                                     color: nc.cardBg
@@ -1170,7 +1157,7 @@ Item {
                                         source: toastCard.modelData.image
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
-                                        sourceSize: Qt.size(72, 72)
+                                        sourceSize: Qt.size(88, 88)
                                         mipmap: true
                                     }
                                 }
@@ -1180,7 +1167,7 @@ Item {
                                     visible: toastCard.modelData.image === "" && toastCard.modelData.iconUrl !== ""
                                     Layout.alignment: Qt.AlignVCenter
                                     source: toastCard.modelData.iconUrl
-                                    implicitSize: 22
+                                    implicitSize: 28
                                     mipmap: true
                                 }
 
@@ -1191,12 +1178,12 @@ Item {
                                     text: toastCard.modelData.critical ? "󰀦" : "󰂚"
                                     color: toastCard.sigColor
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 17
+                                    font.pixelSize: 24
                                 }
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: 2
+                                    spacing: 4
 
                                     RowLayout {
                                         Layout.fillWidth: true
@@ -1235,8 +1222,8 @@ Item {
                                         text: toastCard.modelData.summary
                                         color: nc.fgPrimary
                                         font.family: "Inter"
-                                        font.pixelSize: 12
-                                        font.bold: true
+                                        font.pixelSize: 14
+                                        font.weight: Font.DemiBold
                                         wrapMode: Text.Wrap
                                         maximumLineCount: 2
                                         elide: Text.ElideRight
@@ -1246,9 +1233,9 @@ Item {
                                         Layout.fillWidth: true
                                         visible: toastCard.modelData.body !== ""
                                         text: toastCard.modelData.body
-                                        color: Qt.rgba(nc.fgPrimary.r, nc.fgPrimary.g, nc.fgPrimary.b, 0.80)
+                                        color: "#b4aea4"
                                         font.family: "Inter"
-                                        font.pixelSize: 12
+                                        font.pixelSize: 14
                                         wrapMode: Text.Wrap
                                         maximumLineCount: 3
                                         elide: Text.ElideRight
