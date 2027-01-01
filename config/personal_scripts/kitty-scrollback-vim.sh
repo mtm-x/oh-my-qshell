@@ -23,7 +23,7 @@ if [[ "$input_line" =~ ^[0-9]+$ ]] && [ "$input_line" -gt 0 ]; then
     if [[ "$cursor_line" =~ ^[0-9]+$ ]] && [ "$cursor_line" -gt 0 ]; then
         target_line=$(( input_line + cursor_line - 1 ))
         target_col=$(( cursor_col > 0 ? cursor_col : 1 ))
-        pos_cmd="call cursor(${input_line}, 1) | normal! zt | call cursor(${target_line}, ${target_col})"
+        pos_cmd="call winrestview({'topline': ${input_line}, 'lnum': ${target_line}}) | execute 'normal! ${target_col}|'"
     else
         # User scrolled up: lock viewport to the exact scrolled position and put cursor in the middle
         pos_cmd="call cursor(${input_line}, 1) | normal! ztM"
