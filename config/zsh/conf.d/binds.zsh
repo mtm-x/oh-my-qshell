@@ -1,3 +1,8 @@
+bindkey -e
+WORDCHARS='_'
+bindkey '^W' backward-kill-word
+bindkey '^_' undo
+
 bindkey "^[[1;5C" forward-word
 bindkey "^[[1;5D" backward-word
 bindkey "^[[5C" forward-word
